@@ -1,6 +1,9 @@
+import { CUT, PAPERS } from './papers.ts';
 import { HIGH, LOW } from './shadow-map.ts';
 import { LEVEL_BELOW } from './tear.ts';
 
+const CREAM = PAPERS.indexOf('cream');
+const DARK = PAPERS.indexOf('dark');
 const f = (value: number): string => value.toFixed(5);
 
 /** Where a height lies between the lowest and the highest that the look knows. */
@@ -8,22 +11,36 @@ const HEIGHTS = /* glsl */ `
 float asShare(float z) { return (z - ${f(LOW)}) / ${f(HIGH - LOW)}; }
 float asHeight(float share) { return ${f(LOW)} + share * ${f(HIGH - LOW)}; }`;
 
+/** Each corner knows its thing and its paper. Cream is the card of what moves: it becomes what the thing is cut from. */
 export const VERTEX = /* glsl */ `
+attribute float thing;
 attribute float paper;
+uniform mat4 places[THINGS];
+uniform int cards[THINGS];
+uniform bool holes;
+uniform vec3 palette[${CUT * 2}];
 uniform mat4 shadowMatrix;
 varying vec3 vAt;
 varying vec3 vOwn;
 flat varying int vPaper;
+flat varying vec3 vCard;
 #ifdef ROUND
   varying vec3 vNormal;
 #endif
 void main() {
-  vec4 at = modelMatrix * vec4(position, 1.0);
+  int number = int(thing + 0.5);
+  mat4 place = places[number];
+  vec4 at = place * vec4(position, 1.0);
   vAt = at.xyz;
   vOwn = position;
-  vPaper = int(paper + 0.5);
+  int whole = int(paper + 0.5);
+  int cut = whole >= ${CUT} ? ${CUT} : 0;
+  vPaper = whole - cut;
+  if (vPaper == ${CREAM} || (vPaper == ${DARK} && !holes)) vPaper = cards[number];
+  vPaper += cut;
+  vCard = palette[vPaper];
   #ifdef ROUND
-    vNormal = mat3(modelMatrix) * normal;
+    vNormal = mat3(place) * normal;
   #endif
   #ifdef SEEN_BY_SUN
     gl_Position = shadowMatrix * at;
@@ -90,7 +107,7 @@ uniform vec3 sunLight;
 varying vec3 vAt;
 varying vec3 vOwn;
 flat varying int vPaper;
-uniform vec3 palette[32];
+flat varying vec3 vCard;
 #ifdef ROUND
   varying vec3 vNormal;
 #endif
@@ -118,7 +135,7 @@ void main() {
   vec3 n = facing();
   float facesSun = dot(n, toSun);
   float open = facesSun > 0.0 ? textureLod(shadowDepth, inShadowMap(vAt + n * 0.03), 0.0) : 0.0;
-  gl_FragColor = vec4(palette[vPaper] * sunLight * max(facesSun, 0.0) * open, asShare(vAt.z));
+  gl_FragColor = vec4(vCard * sunLight * max(facesSun, 0.0) * open, asShare(vAt.z));
 }`;
 
 export const SCREEN = /* glsl */ `
@@ -138,11 +155,11 @@ void main() {
 }`;
 
 /** The places around a point where the sun is asked, evenly spread over a disc. */
-const spread = (count: number): string =>
+const spread = (count: number, ask: string): string =>
   Array.from({ length: count }, (_, i) => {
     const [far, angle] = [Math.sqrt((i + 0.5) / count), i * 2.399963];
-    return `vec2(${f(far * Math.cos(angle))}, ${f(far * Math.sin(angle))})`;
-  }).join(', ');
+    return `${ask}(vec2(${f(far * Math.cos(angle))}, ${f(far * Math.sin(angle))}));`;
+  }).join('\n  ');
 const LOOKS = 8;
 const TAPS = 12;
 
@@ -158,8 +175,17 @@ uniform vec4 creases;
   uniform vec3 eye;
 #endif
 
-const vec2 LOOKS[${LOOKS}] = vec2[](${spread(LOOKS)});
-const vec2 TAPS[${TAPS}] = vec2[](${spread(TAPS)});
+// written out one by one, because Windows warns about looking at a shadow map in a loop
+#define LOOK(disc) { \\
+  vec2 go = disc * most; \\
+  float blocker = asHeight(textureLod(shadowHeight, p.xy + shadowAlong.xy * go.x + shadowAcross.xy * go.y, 0.0).r); \\
+  if (blocker - at.z > dot(climb, go) + 0.05) { up += blocker - at.z; found += 1.0; } \\
+}
+#define TAP(disc) { \\
+  vec2 go = disc * soft; \\
+  float rises = clamp(dot(climb, go), -0.25, 0.25); \\
+  light += textureLod(shadowDepth, p + shadowAlong * go.x + shadowAcross * go.y + vec3(0.0, 0.0, rises * shadowRise), 0.0); \\
+}
 
 /** How much of the sun is seen from here. Its edge is as soft as the blocker is far, and never harder than a pixel. */
 float sunAt(vec3 at, vec3 n) {
@@ -174,20 +200,11 @@ float sunAt(vec3 at, vec3 n) {
 
   float most = max(${f(HIGH)} - at.z, 0.0);
   float up = 0.0, found = 0.0;
-  for (int i = 0; i < ${LOOKS}; i++) {
-    vec2 go = LOOKS[i] * most;
-    float blocker = asHeight(textureLod(shadowHeight, p.xy + shadowAlong.xy * go.x + shadowAcross.xy * go.y, 0.0).r);
-    if (blocker - at.z > dot(climb, go) + 0.05) { up += blocker - at.z; found += 1.0; }
-  }
+  ${spread(LOOKS, 'LOOK')}
   vec2 least = 1.1 / vec2(length(shadowAlong.xy * shadowTexels), length(shadowAcross.xy * shadowTexels));
   vec2 soft = max(vec2(found > 0.0 ? up / found : 0.0), least);
   float light = 0.0;
-  for (int i = 0; i < ${TAPS}; i++) {
-    vec2 go = TAPS[i] * soft;
-    float rises = clamp(dot(climb, go), -0.25, 0.25);
-    vec3 there = p + shadowAlong * go.x + shadowAcross * go.y + vec3(0.0, 0.0, rises * shadowRise);
-    light += textureLod(shadowDepth, there, 0.0);
-  }
+  ${spread(TAPS, 'TAP')}
   return light / float(${TAPS});
 }
 
@@ -211,7 +228,7 @@ void main() {
   float left = cutAway(vAt);
   vec3 flatly = facing();
   vec3 n = flatly;
-  vec3 paper = palette[vPaper];
+  vec3 paper = vCard;
   bool plain = vPaper < 4 || vPaper == 7 || vPaper == 8;
   float fold = 0.0;
   if (plain) {

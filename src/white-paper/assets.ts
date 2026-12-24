@@ -13,6 +13,22 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import townUrl from './assets/town.glb?url';
 
+/** The highest triangles first. The camera looks down, so what they cover is not lit for nothing. */
+export function highFirst(geometry: BufferGeometry): BufferGeometry {
+  const { index } = geometry;
+  if (!index) throw new Error('a shape without an index');
+  const places = geometry.getAttribute('position');
+  const high = (corner: number): number => places.getZ(index.getX(corner));
+  const order = Array.from({ length: index.count / 3 }, (_, i) => {
+    const top = Math.max(high(i * 3), high(i * 3 + 1), high(i * 3 + 2));
+    return { i, step: Math.round(top / 0.02) };
+  }).sort((a, b) => b.step - a.step);
+  const sorted = index.array.slice();
+  for (const [to, { i }] of order.entries())
+    for (const k of [0, 1, 2]) sorted[to * 3 + k] = index.getX(i * 3 + k);
+  return geometry.setIndex(new BufferAttribute(sorted, 1));
+}
+
 /** Plain numbers in metres, so that every piece can be drawn by the same shader. */
 function unpacked(mesh: Mesh): BufferGeometry {
   const { position, normal, _paper } = mesh.geometry.attributes;

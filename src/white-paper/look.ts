@@ -5,7 +5,7 @@ import type { Look } from '../play/look.ts';
 import { loadShapes, toothOfCard } from './assets.ts';
 import { type Frame, frameFor, onDial, spotsIn } from './framing.ts';
 import { Light } from './light.ts';
-import { PaperTown } from './scene.ts';
+import { PaperTown, THINGS } from './scene.ts';
 import { towardSun } from './sun.ts';
 
 /** More pixels than this cost a phone more than the eye gets. */
@@ -26,7 +26,7 @@ export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promi
   renderer.toneMapping = NoToneMapping;
   renderer.autoClear = false;
   const way = new URLSearchParams(location.search).get('shadow') === 'turning' ? 'turning' : 'page';
-  const light = new Light(renderer, toothOfCard(), way);
+  const light = new Light(renderer, toothOfCard(), way, THINGS.length);
   const town = new PaperTown(layout, light, await loadShapes());
   const camera = new PerspectiveCamera(8, 1, 10, 400);
   camera.up.set(0, 0, 1);

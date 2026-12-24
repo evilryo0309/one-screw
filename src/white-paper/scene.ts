@@ -3,21 +3,22 @@ import {
   BufferGeometry,
   CanvasTexture,
   Euler,
-  type IUniform,
   LinearFilter,
   Matrix4,
+  type Mesh,
   Quaternion,
   Vector3,
-  Vector4,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Layout } from '../../town/layout.ts';
 import type { Shown } from '../play/look.ts';
+import { highFirst } from './assets.ts';
 import type { Outline } from './card.ts';
 import { FOLDS, fanPlaces, scaleCard } from './fan.ts';
 import { type Frame, holesOn, SCREW } from './framing.ts';
-import type { Light, PaperMesh } from './light.ts';
+import type { Light } from './light.ts';
 import { PAPERS } from './papers.ts';
-import { PIECES, type PieceName, papersOf, placedPieces } from './pieces.ts';
+import { PIECES, papersOf, placedPieces } from './pieces.ts';
 import { LEANS } from './sun.ts';
 import { REACH, tearAt } from './tear.ts';
 
@@ -58,33 +59,40 @@ function maskOf(cracks: readonly Outline[]): CanvasTexture {
   return mask;
 }
 
+/** All that stands or moves by itself, by the numbers that the corners carry. */
+export const THINGS = [...PIECES, 'screw', 'tear', 'scale', 'fan'] as const;
+type Thing = (typeof THINGS)[number];
+const numberOf = (thing: Thing): number => THINGS.indexOf(thing);
+
+const numbered = (geometry: BufferGeometry, thing: Thing): BufferGeometry => {
+  const corners = geometry.getAttribute('position').count;
+  return geometry.setAttribute(
+    'thing',
+    new BufferAttribute(new Uint8Array(corners).fill(numberOf(thing)), 1),
+  );
+};
+
 /** Every piece of the town, the fan and the screw. It puts them where one picture wants them. */
 export class PaperTown {
   readonly #layout: Layout;
   readonly #light: Light;
-  readonly #pieces: Readonly<Record<PieceName, PaperMesh>>;
-  readonly #screw: PaperMesh;
-  readonly #fan: PaperMesh;
-  readonly #scale: PaperMesh;
-  readonly #tear: PaperMesh;
-  readonly #inside = new Vector4();
+  readonly #fan: Mesh;
+  readonly #scale: Mesh;
+  readonly #tear: Mesh;
   #torn = '';
   #scaled = '';
 
   constructor(layout: Layout, light: Light, shapes: ReadonlyMap<string, BufferGeometry>) {
     this.#layout = layout;
     this.#light = light;
-    const shape = (name: string): BufferGeometry => {
+    const shape = (name: Thing): BufferGeometry => {
       const found = shapes.get(name);
       if (!found) throw new Error(`the models have no ${name}`);
-      return found;
+      return numbered(found, name);
     };
-    this.#pieces = Object.fromEntries(
-      PIECES.map((name) => [name, light.add(shape(name), { tears: name === 'ground' })]),
-    ) as Record<PieceName, PaperMesh>;
-    this.#screw = light.add(shape('screw'), { round: true });
-    this.#tear = light.add(new BufferGeometry(), { inside: this.#inside });
-    this.#scale = light.add(new BufferGeometry());
+    // all that is not the page is one mesh, because each mesh costs the processor time in every picture
+    light.add(highFirst(mergeGeometries(PIECES.filter((name) => name !== 'ground').map(shape))));
+    light.add(shape('screw'), { round: true });
     const folds = Array.from({ length: FOLDS }, (_, i) => [0, 1, 3, 0, 3, 2].map((k) => i * 2 + k)).flat();
     const fan = new BufferGeometry()
       .setAttribute('position', new BufferAttribute(new Float32Array((FOLDS + 1) * 6), 3))
@@ -93,37 +101,47 @@ export class PaperTown {
         new BufferAttribute(new Uint8Array((FOLDS + 1) * 2).fill(PAPERS.indexOf('amber')), 1),
       )
       .setIndex(folds);
-    this.#fan = light.add(fan);
+    this.#fan = light.add(numbered(fan, 'fan'));
+    this.#scale = light.add(new BufferGeometry());
+    light.add(highFirst(shape('ground')), { tears: true });
+    this.#tear = light.add(new BufferGeometry(), { inside: true });
   }
 
   show(shown: Shown, frame: Frame): void {
     const places = placedPieces(this.#layout, shown);
     const papers = papersOf(shown);
     for (const name of PIECES) {
-      this.#pieces[name].mesh.matrix.copy(places[name]);
-      this.#pieces[name].cutFrom(papers[name], shown.holes);
+      this.#place(name).copy(places[name]);
+      this.#light.cut(numberOf(name), papers[name]);
     }
+    this.#light.uniforms.holes.value = shown.holes;
     this.#openFan(shown, frame);
     this.#standScrew(shown, frame);
     this.#tearPage(shown);
   }
 
+  #place(thing: Thing): Matrix4 {
+    const place = this.#light.places[numberOf(thing)];
+    if (!place) throw new Error(`the light knows no ${thing}`);
+    return place;
+  }
+
   #openFan({ seconds, marks }: Shown, { fan }: Frame): void {
     const at = upright(fan.at, fan.plan.right * DEGREE, fan.size);
-    this.#fan.mesh.matrix.copy(at);
-    this.#scale.mesh.matrix.copy(at);
-    const places = this.#fan.mesh.geometry.getAttribute('position') as BufferAttribute;
+    this.#place('fan').copy(at);
+    this.#place('scale').copy(at);
+    const places = this.#fan.geometry.getAttribute('position') as BufferAttribute;
     (places.array as Float32Array).set(fanPlaces(fan.plan, seconds));
     places.needsUpdate = true;
     const key = JSON.stringify([marks, fan.plan]);
     if (key === this.#scaled) return;
     this.#scaled = key;
-    this.#scale.mesh.geometry.dispose();
-    this.#scale.mesh.geometry = scaleCard(fan.plan, marks).geometry();
+    this.#scale.geometry.dispose();
+    this.#scale.geometry = numbered(scaleCard(fan.plan, marks).geometry(), 'scale');
   }
 
   #standScrew({ screw, moment }: Shown, { fan }: Frame): void {
-    const { matrix } = this.#screw.mesh;
+    const matrix = this.#place('screw');
     const turn = fan.plan.right * DEGREE;
     if (screw.on !== 'part') {
       const [x, y, z] = fan.at;
@@ -136,11 +154,11 @@ export class PaperTown {
   }
 
   #tearPage({ end, moment }: Shown): void {
-    const { tear, tearMask, tearReach } = this.#light.uniforms as Record<string, IUniform>;
+    const { tear, tearMask, tearReach, inside } = this.#light.uniforms;
     const crash = end?.crash;
-    this.#tear.mesh.visible = crash !== undefined;
+    this.#tear.visible = crash !== undefined;
     if (!end || !crash) {
-      tear?.value.set(0, 0, 0, 0);
+      tear.value.set(0, 0, 0, 0);
       return;
     }
     const { canal } = this.#layout;
@@ -150,23 +168,23 @@ export class PaperTown {
     const mover = first === 'tram' || first === 'flour' || first === 'boat' ? moment[first] : undefined;
     const faces = mover?.faces ?? 0;
     const onWater = first === 'boat';
-    if (onWater) this.#inside.set(west, -99, east, 99);
-    else if (x < (west + east) / 2) this.#inside.set(-99, -99, west, 99);
-    else this.#inside.set(east, -99, 99, 99);
+    if (onWater) inside.value.set(west, -99, east, 99);
+    else if (x < (west + east) / 2) inside.value.set(-99, -99, west, 99);
+    else inside.value.set(east, -99, 99, 99);
     const key = JSON.stringify([crash, faces]);
     if (key !== this.#torn) {
       this.#torn = key;
-      const [w, s, e, n] = this.#inside.toArray();
+      const [w, s, e, n] = inside.value.toArray();
       const { cracks, card } = tearAt(faces, [w - x, s - y, e - x, n - y]);
-      this.#tear.mesh.geometry.dispose();
-      this.#tear.mesh.geometry = card.geometry();
-      tearMask?.value?.dispose();
-      if (tearMask) tearMask.value = maskOf(cracks);
-      if (tearReach) tearReach.value = REACH;
+      this.#tear.geometry.dispose();
+      this.#tear.geometry = numbered(card.geometry(), 'tear');
+      tearMask.value?.dispose();
+      tearMask.value = maskOf(cracks);
+      tearReach.value = REACH;
     }
     const level = onWater ? canal.water : 0;
     const open = Math.min(0.35 + (0.65 * end.age) / OPENS_IN, 1);
-    tear?.value.set(x, y, level, open);
-    this.#tear.mesh.matrix.compose(new Vector3(x, y, level), new Quaternion(), new Vector3(open, open, 1));
+    tear.value.set(x, y, level, open);
+    this.#place('tear').compose(new Vector3(x, y, level), new Quaternion(), new Vector3(open, open, 1));
   }
 }

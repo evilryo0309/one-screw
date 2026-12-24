@@ -16,6 +16,7 @@ import {
   RedFormat,
   Scene,
   ShaderMaterial,
+  type Texture,
   UnsignedByteType,
   UnsignedIntType,
   Vector2,
@@ -25,15 +26,15 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { COLOURS, CUT, cutOf, PAPERS, type Paper } from './papers.ts';
+import { COLOURS, type Colour, CUT, cutOf, PAPERS, type Paper } from './papers.ts';
 import { BLUR, GLOW, PAPER, SCREEN, SUN_SEES, VERTEX } from './shaders.ts';
 import { lightMap, pageMap, sunReach } from './shadow-map.ts';
 
 /** The two ways to look at the town from the sun. ?shadow= names one. */
 export type ShadowWay = 'page' | 'turning';
 
-const SUN: readonly [number, number, number] = [1.42, 1.33, 1.17];
-const SKY: readonly [number, number, number] = [0.365, 0.375, 0.4];
+const SUN: Colour = [1.42, 1.33, 1.17];
+const SKY: Colour = [0.365, 0.375, 0.4];
 /** The page was folded into panels of A4: panel width and first fold, across and along. */
 const CREASES = [4.2, 0.35, 5.94, 0.3] as const;
 /** How far the map on the page goes beyond the screen, to catch the shadows of what stands outside it. */
@@ -43,67 +44,61 @@ const TOWN = [-9.5, 9.5, -6.5, 6.5] as const;
 /** Pixels of the screen for each pixel of the light that paper throws on paper. */
 const COARSE = 6;
 
-export interface PieceLooks {
+export interface Kind {
   readonly round?: boolean;
+  /** The page itself, which a crash tears. */
   readonly tears?: boolean;
-  readonly inside?: Vector4;
+  /** It stays on the ground that is torn. */
+  readonly inside?: boolean;
 }
+type Passes = Readonly<Record<'sun' | 'glow' | 'paper', ShaderMaterial>>;
 
 /** One shape with its three pictures: what the sun sees, the light it throws, and the paper itself. */
-export class PaperMesh {
+class Lit {
   readonly mesh: Mesh;
-  readonly passes: Readonly<Record<'sun' | 'glow' | 'paper', ShaderMaterial>>;
-  readonly #palette: Vector3[];
+  readonly whole: Passes;
+  /** A shader that can leave pixels out is slow, so it is used only while the page is torn. */
+  readonly torn: Passes;
 
-  constructor(geometry: BufferGeometry, light: Light, { round, tears, inside }: PieceLooks) {
-    this.#palette = Array.from({ length: CUT * 2 }, () => new Vector3());
-    const defines = {
-      ...(round && { ROUND: '' }),
-      ...(tears && { TEARS: '' }),
-      ...(inside && { INSIDE: '' }),
+  constructor(
+    geometry: BufferGeometry,
+    uniforms: Record<string, IUniform>,
+    things: number,
+    { round, tears, inside }: Kind,
+  ) {
+    const passes = (cut: boolean): Passes => {
+      const pass = (fragmentShader: string, more = {}) =>
+        new ShaderMaterial({
+          uniforms,
+          vertexShader: VERTEX,
+          fragmentShader,
+          defines: {
+            THINGS: things,
+            ...(round && { ROUND: '' }),
+            ...(inside && { INSIDE: '' }),
+            ...(cut && { TEARS: '' }),
+            ...more,
+          },
+          side: DoubleSide,
+          blending: NoBlending,
+          alphaToCoverage: cut,
+        });
+      return { sun: pass(SUN_SEES, { SEEN_BY_SUN: '' }), glow: pass(GLOW), paper: pass(PAPER) };
     };
-    const uniforms = {
-      ...light.uniforms,
-      palette: { value: this.#palette },
-      ...(inside && { inside: { value: inside } }),
-    };
-    const pass = (fragmentShader: string, more = {}, alphaToCoverage = false) =>
-      new ShaderMaterial({
-        uniforms,
-        vertexShader: VERTEX,
-        fragmentShader,
-        defines: { ...defines, ...more },
-        side: DoubleSide,
-        blending: NoBlending,
-        alphaToCoverage,
-      });
-    this.passes = {
-      sun: pass(SUN_SEES, { SEEN_BY_SUN: '' }),
-      glow: pass(GLOW),
-      paper: pass(PAPER, {}, tears),
-    };
-    this.mesh = new Mesh(geometry, this.passes.paper);
+    this.whole = passes(false);
+    this.torn = tears ? passes(true) : this.whole;
+    this.mesh = new Mesh(geometry, this.whole.paper);
     this.mesh.matrixAutoUpdate = false;
     this.mesh.frustumCulled = false;
-    this.cutFrom('cream');
-  }
-
-  /** Cream is the card of what moves. Here it becomes the card that this piece is cut from now. */
-  cutFrom(paper: Paper, holes = true): void {
-    for (const [i, name] of PAPERS.entries()) {
-      const own = name === 'cream' ? paper : name === 'dark' && !holes ? paper : name;
-      this.#palette[i]?.set(...COLOURS[own]);
-      this.#palette[i + CUT]?.set(...cutOf(own));
-    }
   }
 }
 
 /** All that lights the paper: the sun with its shadows, the sky, and the paper around. */
 export class Light {
-  readonly scene = new Scene();
   readonly #renderer: WebGLRenderer;
   readonly #way: ShadowWay;
-  readonly #pieces: PaperMesh[] = [];
+  readonly #scene = new Scene();
+  readonly #lit: Lit[] = [];
   readonly #quad = new FullScreenQuad();
   readonly #blur = new ShaderMaterial({
     uniforms: { picture: { value: null }, way: { value: new Vector2() } },
@@ -115,11 +110,17 @@ export class Light {
   });
   readonly #shadow: WebGLRenderTarget;
   readonly #glow: readonly WebGLRenderTarget[];
-  readonly uniforms: Record<string, IUniform>;
+  /** Where each thing stands. The number of a thing is written into its corners. */
+  readonly places: readonly Matrix4[];
+  /** The number of the paper that each thing is cut from now. */
+  readonly #cards: number[];
+  readonly uniforms;
 
-  constructor(renderer: WebGLRenderer, tooth: DataTexture, way: ShadowWay) {
+  constructor(renderer: WebGLRenderer, tooth: DataTexture, way: ShadowWay, things: number) {
     this.#renderer = renderer;
     this.#way = way;
+    this.places = Array.from({ length: things }, () => new Matrix4());
+    this.#cards = this.places.map(() => PAPERS.indexOf('cream'));
     const depth = new DepthTexture(1, 1, UnsignedIntType);
     depth.compareFunction = LessEqualCompare;
     depth.minFilter = depth.magFilter = LinearFilter;
@@ -133,8 +134,14 @@ export class Light {
     this.#glow = [0, 1, 2, 3].map(
       (i) => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: i === 0 }),
     );
-    const value = <T>(v: T): IUniform<T> => ({ value: v });
+    const palette = (of: (paper: Paper) => Colour) =>
+      Array.from({ length: CUT }, (_, i) => new Vector3(...of(PAPERS[i] ?? 'white')));
+    const value = <T>(v: T): { value: T } => ({ value: v });
     this.uniforms = {
+      places: value(this.places),
+      cards: value(this.#cards),
+      holes: value(true),
+      palette: value([...palette((paper) => COLOURS[paper]), ...palette(cutOf)]),
       shadowMatrix: value(new Matrix4()),
       shadowAlong: value(new Vector3()),
       shadowAcross: value(new Vector3()),
@@ -152,17 +159,24 @@ export class Light {
       screen: value(new Vector2()),
       creases: value(new Vector4(...CREASES)),
       eye: value(new Vector3()),
-      tearMask: value(null),
+      tearMask: value<Texture | null>(null),
+      /** Where the crash is, how high the page lies there, and how far the tear is open. */
       tear: value(new Vector4()),
       tearReach: value(1),
+      /** The ground that tears: west, south, east and north. */
+      inside: value(new Vector4()),
     };
   }
 
-  add(geometry: BufferGeometry, looks: PieceLooks = {}): PaperMesh {
-    const piece = new PaperMesh(geometry, this, looks);
-    this.#pieces.push(piece);
-    this.scene.add(piece.mesh);
-    return piece;
+  add(geometry: BufferGeometry, kind: Kind = {}): Mesh {
+    const lit = new Lit(geometry, this.uniforms, this.places.length, kind);
+    this.#lit.push(lit);
+    this.#scene.add(lit.mesh);
+    return lit.mesh;
+  }
+
+  cut(thing: number, paper: Paper): void {
+    this.#cards[thing] = PAPERS.indexOf(paper);
   }
 
   resize(): void {
@@ -175,8 +189,8 @@ export class Light {
         ? [size.x * BEYOND[0], size.y * BEYOND[1]]
         : [Math.sqrt(pixels), Math.sqrt(pixels)];
     this.#shadow.setSize(Math.min(Math.round(w), most), Math.min(Math.round(h), most));
-    this.uniforms.shadowTexels?.value.set(this.#shadow.width, this.#shadow.height);
-    this.uniforms.screen?.value.copy(size);
+    this.uniforms.shadowTexels.value.set(this.#shadow.width, this.#shadow.height);
+    this.uniforms.screen.value.copy(size);
     const shrink = COARSE * this.#renderer.getPixelRatio();
     for (const target of this.#glow) target.setSize(Math.ceil(size.x / shrink), Math.ceil(size.y / shrink));
   }
@@ -186,13 +200,13 @@ export class Light {
     camera.updateMatrixWorld();
     const onScreen = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const map = this.#way === 'page' ? pageMap(onScreen, sun, BEYOND) : lightMap(sun, TOWN);
-    u.shadowMatrix?.value.copy(map.matrix);
-    u.shadowAlong?.value.copy(map.along);
-    u.shadowAcross?.value.copy(map.across);
-    u.toSun?.value.copy(sun);
-    u.sunReach?.value.set(...sunReach(sun));
-    u.eye?.value.copy(camera.position);
-    if (u.shadowRise) u.shadowRise.value = map.rise;
+    u.shadowMatrix.value.copy(map.matrix);
+    u.shadowAlong.value.copy(map.along);
+    u.shadowAcross.value.copy(map.across);
+    u.shadowRise.value = map.rise;
+    u.toSun.value.copy(sun);
+    u.sunReach.value.set(...sunReach(sun));
+    u.eye.value.copy(camera.position);
 
     this.#pass('sun', this.#shadow, camera, new Color(0, 0, 0));
     this.#pass('glow', this.#glow[0] ?? null, camera, new Color(0.5, 0.5, 0.5));
@@ -201,17 +215,13 @@ export class Light {
     this.#pass('paper', null, camera, new Color(1, 1, 1));
   }
 
-  #pass(
-    pass: keyof PaperMesh['passes'],
-    to: WebGLRenderTarget | null,
-    camera: PerspectiveCamera,
-    behind: Color,
-  ): void {
-    for (const piece of this.#pieces) piece.mesh.material = piece.passes[pass];
+  #pass(pass: keyof Passes, to: WebGLRenderTarget | null, camera: PerspectiveCamera, behind: Color): void {
+    const torn = this.uniforms.tear.value.w > 0;
+    for (const lit of this.#lit) lit.mesh.material = (torn ? lit.torn : lit.whole)[pass];
     this.#renderer.setRenderTarget(to);
     this.#renderer.setClearColor(behind, 0.15);
     this.#renderer.clear();
-    this.#renderer.render(this.scene, camera);
+    this.#renderer.render(this.#scene, camera);
   }
 
   /** Two blurs, across and down, from one picture through the spare one to another. */
