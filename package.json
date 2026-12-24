@@ -14,6 +14,7 @@
     "layout": "node town/write-layout.ts",
     "prove": "node tools/prove.ts",
     "tap": "node tools/measure-tap.ts",
+    "camera": "node tools/check-camera.ts",
     "models": "node models/build.mjs",
     "build": "vite build",
     "look": "node tools/shoot.ts"

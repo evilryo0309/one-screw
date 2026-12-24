@@ -25,19 +25,19 @@ export const accidents = [
     cams: {
       mill: { starts: 0, moves: [{ at: 0, to: 1, takes: 0.5 }] },
       signal: { starts: 1, moves: [{ at: 3, to: 0, takes: 0.6 }] },
-      crane: { starts: 0, moves: [{ at: 9.9, to: 1, takes: 1.6 }] },
+      crane: { starts: 0, moves: [{ at: 8.3, to: 1, takes: 1.6 }] },
       bridge: {
         starts: 0,
         moves: [
-          { at: 11.6, to: 1, takes: 0.8 },
-          { at: 14.8, to: 0, takes: 0.8 },
+          { at: 10, to: 1, takes: 0.8 },
+          { at: 13.2, to: 0, takes: 0.8 },
         ],
       },
     },
   },
   {
     id: 'the low crate',
-    departures: { tram: 0.5 },
+    departures: { tram: 10 },
     cams: {
       signal: {
         starts: 0,
@@ -47,12 +47,12 @@ export const accidents = [
         ],
       },
       mill: { starts: 0, moves: [{ at: 4.1, to: 1, takes: 0.5 }] },
-      crane: { starts: 0, moves: [{ at: 5.5, to: 1, takes: 2 }] },
+      crane: { starts: 0, moves: [{ at: 6.8, to: 1, takes: 2 }] },
       bridge: {
         starts: 0,
         moves: [
-          { at: 7.5, to: 1, takes: 0.8 },
-          { at: 11, to: 0, takes: 0.8 },
+          { at: 8.8, to: 1, takes: 0.8 },
+          { at: 12.3, to: 0, takes: 0.8 },
         ],
       },
     },

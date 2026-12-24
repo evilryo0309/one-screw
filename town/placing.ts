@@ -32,7 +32,7 @@ const DEGREE = Math.PI / 180;
 /** The middle of the open bed, seen from the middle of the cart. */
 const BED = { back: 0.19, floor: 0.27 };
 const LEDGE = { out: 0.74, high: 0.68 };
-const HOOK = { above: 0.42, pulledUp: 1.72 };
+const HOOK = { above: 0.42, pulledUp: 1.95 };
 
 const stand = (at: Point, faces: number, lift = 0, roll = 0): Place => ({ at, faces, lift, roll });
 

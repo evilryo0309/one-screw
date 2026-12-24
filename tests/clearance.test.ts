@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { play } from '../src/rules/play.ts';
 import type { Point } from '../src/rules/town.ts';
+import { boxesOf } from '../town/boxes.ts';
 import { layout } from '../town/layout.ts';
+import { momentOf } from '../town/moment.ts';
+import { quiet } from './small-town.ts';
 
 type Block = { id: string; at: Point; size: readonly number[]; faces: number };
 
@@ -38,6 +42,24 @@ test('the crate swings over open ground', () => {
     .filter((block) => crane.swing.points.some((point) => gap(block, point) < crane.crateRadius + 0.1))
     .map(({ id }) => id);
   assert.deepEqual(inTheWay, []);
+});
+
+test('the crate goes over the front of the waiting boat, and comes down behind its middle', () => {
+  const [start] = play(layout, quiet()).states;
+  assert.ok(start);
+  const boat = boxesOf(layout, momentOf(layout, quiet(), start)).filter(({ part }) => part === 'boat');
+  const reach = crane.crate.size[0] / 2;
+  // The boat points to the front rail, so its own length runs along y and its width along x.
+  const hits = crane.swing.points
+    .filter(([, y]) => y < layout.canal.boatAt[1])
+    .filter(([x, y, z]) =>
+      boat.some(
+        ({ at, x: along, y: across, z: high }) =>
+          x + reach > at[0] + across[0] && y + reach > at[1] - along[1] && z < at[2] + high[1],
+      ),
+    );
+  assert.equal(boat.length, 2);
+  assert.deepEqual(hits, []);
 });
 
 test('nothing hangs over the edge of the tray, and nothing stands in the canal', () => {

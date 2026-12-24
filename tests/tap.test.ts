@@ -33,3 +33,13 @@ test('a finger gets the shorter side of what a part covers on the screen', () =>
     20,
   );
 });
+
+test('a thing that reaches behind the camera has no place on the screen, and no finger can hit it', () => {
+  assert.deepEqual(project(view, [11, 0, 0]), [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY]);
+  const long = [
+    [0, -2, 0],
+    [12, 2, 6],
+  ] as const;
+  assert.equal(smallestSide(view, long), 0);
+  assert.equal(smallestSide(view, [long[1], [14, 0, 0]]), 0);
+});

@@ -32,7 +32,8 @@ for (const [i, accident] of accidents.entries())
     assert.ok(run.states.length - 1 >= 5.9 * layout.clock.ticksPerSecond);
   });
 
-test('a finger has 44 px or more for every part, everywhere it goes, on a phone held upright', () => {
-  const small = PARTS.filter((part) => tapSize(layout, layout.views.phone, part) < 44);
-  assert.deepEqual(small, []);
-});
+for (const [name, view] of Object.entries(layout.views))
+  test(`a finger has 44 px or more for every part, everywhere it goes, on the ${name}`, () => {
+    const small = PARTS.filter((part) => tapSize(layout, view, part) < 44);
+    assert.deepEqual(small, []);
+  });

@@ -9,7 +9,7 @@ const still: Moment = {
   flour: { at: [-4.4, 2.5, 0], faces: -90 },
   boat: { at: [1.3, 2.1, -0.35], faces: -90 },
   bridge: 0,
-  crane: { faces: 56, crate: [-2.3, 0.2, 0.15] },
+  crane: { faces: -107, crate: [-2.2, 0.3, 0.15] },
   mill: { turned: 0, sack: 0 },
   signal: 0,
 };
@@ -48,15 +48,26 @@ test('a sack that was not dropped yet waits on the mill, above the cart', () => 
 
 test('the rope hangs straight down from the arm to the crate that the crane carries', () => {
   const crate = [1.3, 2.4, 0.15] as const;
-  const { rope, hook } = placesOf(layout, { ...still, crane: { faces: 56.17, crate } });
+  const { rope, hook } = placesOf(layout, { ...still, crane: { faces: -7.59, crate } });
   near(rope.at.slice(0, 2), [1.3, 2.54], 0.12);
   assert.equal(rope.lift, -90);
   near([hook.at[2] + (rope.length ?? 0)], [rope.at[2]]);
   assert.ok(hook.at[2] > 0.65 && hook.at[2] < 1.2, `${hook.at}`);
 });
 
+test('the hook stays above the crate all the way, also where the crate goes over the boat', () => {
+  const { points } = layout.crane.swing;
+  const { armFrom, armTo, crate: box } = layout.crane;
+  const low = points.filter((crate, i) => {
+    const faces = armFrom + ((armTo - armFrom) * i) / (points.length - 1);
+    const { hook } = placesOf(layout, { ...still, crane: { faces, crate } });
+    return hook.at[2] < crate[2] + box.size[2] + 0.4;
+  });
+  assert.deepEqual(low, []);
+});
+
 test('the hook is pulled up once the boat has taken the crate away', () => {
-  const { hook } = placesOf(layout, { ...still, crane: { faces: 56.17, crate: [1.3, -1.96, 0] } });
+  const { hook } = placesOf(layout, { ...still, crane: { faces: -7.59, crate: [1.3, -1.96, 0] } });
   assert.ok(hook.at[2] > 1.5, `${hook.at}`);
 });
 

@@ -1,7 +1,7 @@
 import type { Mover, MoverId, Path, Point, Town } from '../src/rules/town.ts';
 import data from './layout.json' with { type: 'json' };
 
-type Range = readonly [low: number, high: number];
+export type Range = readonly [low: number, high: number];
 type Size = readonly [along: number, across: number, high: number];
 
 export interface Building {
@@ -41,7 +41,7 @@ export interface Layout extends Town {
     readonly height: number;
     readonly armFrom: number;
     readonly armTo: number;
-    readonly crate: { readonly size: Size; readonly carriedAt: number; readonly landsAt: number };
+    readonly crate: { readonly size: Size; readonly landsAt: number };
   };
   readonly mill: {
     readonly at: Point;
@@ -62,7 +62,7 @@ export interface Layout extends Town {
   };
   readonly tracks: { readonly ring: Path; readonly tram: Path };
   readonly buildings: readonly Building[];
-  readonly views: { readonly phone: View; readonly desktop: View };
+  readonly views: { readonly phone: View; readonly sideways: View; readonly desktop: View };
 }
 
 export const layout = data as unknown as Layout;

@@ -17,19 +17,38 @@ const unit = (a: Vector): Vector => {
 };
 const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
-/** Pixels from the top left of the screen, as an ordinary camera with z up sees the point. */
-export function project(view: View, point: Point): readonly [x: number, y: number] {
-  const [width, height] = view.screen;
+/** The camera's own axes, and how many pixels one metre takes at one metre away. */
+function cameraOf(view: View): { ahead: Vector; right: Vector; up: Vector; scale: number } {
   const ahead = unit(minus(view.lookAt, view.at));
   const right = unit(cross(ahead, [0, 0, 1]));
-  const up = cross(right, ahead);
+  return {
+    ahead,
+    right,
+    up: cross(right, ahead),
+    scale: view.screen[1] / 2 / Math.tan(radians(view.fov) / 2),
+  };
+}
+
+/** Pixels from the top left of the screen, as an ordinary camera with z up sees the point. Infinity behind the camera. */
+export function project(view: View, point: Point): readonly [x: number, y: number] {
+  const { ahead, right, up, scale } = cameraOf(view);
   const from = minus(point, view.at);
-  const scale = height / 2 / Math.tan(radians(view.fov) / 2) / dot(from, ahead);
-  return [width / 2 + dot(from, right) * scale, height / 2 - dot(from, up) * scale];
+  const depth = dot(from, ahead);
+  if (depth <= 0) return [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+  const near = scale / depth;
+  return [view.screen[0] / 2 + dot(from, right) * near, view.screen[1] / 2 - dot(from, up) * near];
+}
+
+/** The way a camera looks through one pixel, the other way round from project. */
+export function rayAt(view: View, x: number, y: number): Vector {
+  const { ahead, right, up, scale } = cameraOf(view);
+  const [u, v] = [(x - view.screen[0] / 2) / scale, (view.screen[1] / 2 - y) / scale];
+  return [0, 1, 2].map((i) => (ahead[i] ?? 0) + (right[i] ?? 0) * u + (up[i] ?? 0) * v) as unknown as Vector;
 }
 
 export function smallestSide(view: View, points: readonly Point[]): number {
   const seen = points.map((point) => project(view, point));
+  if (seen.some(([x]) => x === Number.POSITIVE_INFINITY)) return 0;
   const xs = seen.map(([x]) => x);
   const ys = seen.map(([, y]) => y);
   return Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
@@ -89,6 +108,9 @@ export function shapesOf(layout: Layout, part: PartId): Point[][] {
     }
   }
 }
+
+/** The least a finger needs, in CSS pixels. */
+export const LEAST_TAP = 44;
 
 export const tapSize = (layout: Layout, view: View, part: PartId): number =>
   Math.min(...shapesOf(layout, part).map((shape) => smallestSide(view, shape)));

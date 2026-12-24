@@ -110,10 +110,11 @@ function number(s, text, x, y, h, colour, wide) {
   paved(-0.42, -3.5, 0.97, 2.06);
   paved(2.05, -3.5, 0.42, 2.06);
   paved(2.05, -0.18, 0.42, 3.58);
-  paved(-3.85, -0.36, 1.15, 1.12);
+  paved(-3.5, -2.2, 1.2, 0.9);
   // where the crate waits
-  s.on('paint').rect(X(-2.68), Y(0.58), 0.76, 0.76, C.stone, 0.05);
-  s.box(X(-2.62), Y(0.52), 0.64, 0.64, 0.03, 0.03, C.joint);
+  const [pileX, pileY] = town.crane.swing.points[0];
+  s.on('paint').rect(X(pileX) - 0.38, Y(pileY) - 0.38, 0.76, 0.76, C.stone, 0.05);
+  s.box(X(pileX) - 0.32, Y(pileY) - 0.32, 0.64, 0.64, 0.03, 0.03, C.joint);
   // rail beds: few, wide sleepers, close in tone to what they lie on
   for (const id of ['tram', 'ring']) {
     const d = run(town.tracks[id].points);
@@ -169,7 +170,8 @@ function number(s, text, x, y, h, colour, wide) {
       (x > -0.8 && x < 2.6) ||
       (x > 2.8 && y < -1.4) ||
       near(x, y, 0.62) ||
-      (x > -3.95 && x < -1.8 && y > -0.45 && y < 0.85) ||
+      (x > -2.7 && x < -1.7 && y > -0.2 && y < 0.8) ||
+      (x > -3.6 && x < -2.2 && y > -2.3 && y < -1.2) ||
       (x < -4.9 && x > -5.7 && y < 1.7 && y > -0.4)
     )
       continue;

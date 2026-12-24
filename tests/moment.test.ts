@@ -16,14 +16,15 @@ test('at the start the tram points to the front, the bridge is flat and the crat
   assert.deepEqual(moment.tram, { at: [4.2, 2.1, 0], faces: -90 });
   assert.deepEqual(moment.boat, { at: [1.3, 2.1, -0.35], faces: -90 });
   assert.equal(moment.bridge, 0);
-  assert.equal(moment.crane.faces, 189.8658);
-  assert.deepEqual(moment.crane.crate, [-2.3005, 0.1999, 0.15]);
+  // The hold is (2.7, -0.36) from the crane, so the arm is 2.7239 long. The pile is 0.8 to its west, so 2.6037 south.
+  assert.equal(moment.crane.faces, -107.0794);
+  assert.deepEqual(moment.crane.crate, [-2.2, 0.2962, 0.15]);
 });
 
 test('when the crane has swung, the crate goes with the boat and the arm points at the hold', () => {
   const accident = quiet({ crane: [{ at: 0, to: 1, takes: 1 }], bridge: [{ at: 0, to: 1, takes: 1 }] });
   const moment = at(60, accident);
-  assert.equal(moment.crane.faces, 56.169);
+  assert.equal(moment.crane.faces, -7.5946);
   assert.equal(moment.bridge, 75);
   // The crate landed 0.44 m behind the middle of the boat, and the boat has gone on.
   assert.equal((moment.crane.crate[1] - moment.boat.at[1]).toFixed(2), '0.44');

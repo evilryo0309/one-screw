@@ -44,19 +44,39 @@ const bakery = (at: number): Stop => ({ name: 'bakery', at, until: { seconds: 0.
 const tramStart: Corner = { x: 4.2, y: 2.1 };
 const tramCorner: Corner = { x: 4.2, y: TRAM_LINE, r: CURVE };
 
-const pivot = { x: 0, y: 0.6 };
-const reachOut = 2.335;
-const pile = { x: -2.3, y: 0.2 };
-const swingFrom = round(180 + (Math.atan2(pivot.y - pile.y, pivot.x - pile.x) * 180) / Math.PI);
-const swingTo = round((Math.acos(canalMiddle / reachOut) * 180) / Math.PI);
-const SWING_STEPS = 48;
+/** The crane stands behind the rails and the quay, where it hides nothing from any of the cameras. */
+const pivot = { x: -1.4, y: 2.9 };
+const hold = { x: canalMiddle, y: 2.54 };
+const reachOut = Math.hypot(hold.x - pivot.x, hold.y - pivot.y);
+const angleOf = (across: number): number => round((Math.acos(across / reachOut) * -180) / Math.PI);
+const swingFrom = angleOf(-0.8);
+const swingTo = angleOf(hold.x - pivot.x);
+
+const CARRIED_LOW = 0.15;
+const OVER_THE_CABIN = 0.98;
+const eased = (f: number): number => {
+  const u = Math.min(Math.max(f, 0), 1);
+  return u * u * (3 - 2 * u);
+};
+/** Low over the rails, up before the boat, and down into its hold. */
+const crateHeight = (f: number): number =>
+  f < 0.9
+    ? CARRIED_LOW + (OVER_THE_CABIN - CARRIED_LOW) * eased((f - 0.45) / 0.35)
+    : OVER_THE_CABIN * eased((1 - f) / 0.1);
+
+const SWING_STEPS = 60;
 const swing = Array.from({ length: SWING_STEPS + 1 }, (_, i): Point => {
-  const angle = degrees(swingFrom + ((swingTo - swingFrom) * i) / SWING_STEPS);
-  return [round(pivot.x + Math.cos(angle) * reachOut), round(pivot.y + Math.sin(angle) * reachOut), 0];
+  const f = i / SWING_STEPS;
+  const angle = degrees(swingFrom + (swingTo - swingFrom) * f);
+  return [
+    round(pivot.x + Math.cos(angle) * reachOut),
+    round(pivot.y + Math.sin(angle) * reachOut),
+    round(crateHeight(f)),
+  ];
 });
 
-/** Where the crate's way crosses the north rails. */
-const plateX = round(pivot.x - Math.sqrt(reachOut ** 2 - (NORTH - pivot.y) ** 2));
+/** Where the crate's way crosses the quay rails. */
+const plateY = round(pivot.y - Math.sqrt(reachOut ** 2 - (QUAY - pivot.x) ** 2));
 
 export const plan: Layout = {
   units: {
@@ -134,10 +154,10 @@ export const plan: Layout = {
     height: 2.5,
     armFrom: swingFrom,
     armTo: swingTo,
-    crate: { size: [0.6, 0.6, 0.5], carriedAt: 0.15, landsAt: 0 },
-    swing: { length: round(degrees(swingFrom - swingTo) * reachOut), points: swing },
+    crate: { size: [0.6, 0.6, 0.5], landsAt: 0 },
+    swing: { length: round(degrees(swingTo - swingFrom) * reachOut), points: swing },
     crateRadius: 0.35,
-    plate: { at: [plateX, NORTH, 0], radius: 0.65 },
+    plate: { at: [QUAY, plateY, 0], radius: 0.65 },
   },
   mill: {
     at: [-5.75, 2.2, 0],
@@ -162,7 +182,7 @@ export const plan: Layout = {
   },
   buildings: [
     { id: 'bakery', at: [-5.75, -1, 0], size: [1.1, 1.7, 1.3], faces: 0 },
-    { id: 'station', at: [-3.3, 0.15, 0], size: [0.7, 1, 0.85], faces: -90 },
+    { id: 'station', at: [-2.9, -1.75, 0], size: [0.7, 1, 0.85], faces: 90 },
     { id: 'boat house', at: [2.95, 2.95, 0], size: [0.8, 1, 0.8], faces: -90 },
     { id: 'harbour light', at: [0.1, -3, 0], size: [0.5, 0.5, 1.2], faces: 0 },
     { id: 'beach hotel', at: [4.2, -2.65, 0], size: [1.1, 1.2, 1], faces: 90 },
@@ -173,14 +193,21 @@ export const plan: Layout = {
       at: [28.5, -3.87, 32.71],
       lookAt: [1.32, -0.05, 0],
       fov: 24,
-      town: { x: [8, 382], y: [70, 640] },
+      town: { x: [8, 382], y: [64, 640] },
+    },
+    sideways: {
+      screen: [844, 390],
+      at: [9.75, -17.22, 18.68],
+      lookAt: [0.98, 1.58, 0],
+      fov: 20,
+      town: { x: [60, 610], y: [0, 390] },
     },
     desktop: {
       screen: [1280, 800],
       at: [8, -15.94, 17.51],
       lookAt: [0.63, 0.62, 0],
       fov: 24,
-      town: { x: [24, 1044], y: [24, 776] },
+      town: { x: [24, 1044], y: [4, 776] },
     },
   },
 };

@@ -1,6 +1,7 @@
 """Plain boxes at the places in town/layout.json, to judge the plan before any model is made.
+The moment comes from tools/print-moment.ts.
 
-blender --background --factory-startup --python tools/blockout.py -- <moment.json> <phone|desktop> <out.jpg>
+blender --background --factory-startup --python tools/blockout.py -- <moment.json> <phone|sideways|desktop> <out.jpg>
 """
 import json
 import math
@@ -55,15 +56,11 @@ def mesh(name, verts, faces, material):
 BOX = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
 
 
-def box(name, x, y, z, material, at=(0, 0, 0), faces=0.0, tilt=0.0):
+def box(name, x, y, z, material, at=(0, 0, 0), faces=0.0, lift=0.0, roll=0.0):
     thing = mesh(name, [(a, b, c) for a in x for b in y for c in z], BOX, material)
     thing.location = at
-    thing.rotation_euler = (0, -math.radians(tilt), math.radians(faces))
+    thing.rotation_euler = (math.radians(roll), -math.radians(lift), math.radians(faces))
     return thing
-
-
-def mid(size):
-    return (-size / 2, size / 2)
 
 
 def ribbon(name, points, offset, width, z, material):
@@ -73,7 +70,8 @@ def ribbon(name, points, offset, width, z, material):
         d = (Vector(b[:2]) - Vector(a[:2])).normalized()
         n = Vector((-d.y, d.x))
         for side in (offset - width / 2, offset + width / 2):
-            verts.append((p[0] + n.x * side, p[1] + n.y * side, z))
+            # a hair higher at each step, because the ring crosses its own start
+            verts.append((p[0] + n.x * side, p[1] + n.y * side, z + i * 2e-5))
     count = len(points) - 1
     mesh(name, verts, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(count)], material)
 
@@ -84,55 +82,28 @@ box("west bank", (tray["x"][0], canal["x"][0]), tray["y"], deep, GRASS)
 box("east bank", (canal["x"][1], tray["x"][1]), tray["y"], deep, GRASS)
 box("water", canal["x"], tray["y"], (tray["z"][0], canal["water"]), WATER)
 box("table", (-60, 60), (-60, 60), (-1.1, tray["z"][0]), WOOD)
-key = town["key"]
-box("key", (0, key["size"][0]), mid(key["size"][1]), mid(key["size"][2]), YELLOW, key["at"], key["faces"])
 for level, (name, track) in enumerate(town["tracks"].items()):
     ribbon(name + " bed", track["points"], 0, 0.9, 0.01 + level * 0.005, CREAM)
     for side in (-0.3, 0.3):
         ribbon(name + " rail", track["points"], side, 0.08, 0.05, STEEL)
-for b in town["buildings"]:
-    l, w, h = b["size"]
-    box(b["id"], mid(l), mid(w), (0, h), CREAM, b["at"], b["faces"])
-    box(b["id"] + " roof", mid(l * 1.15), mid(w * 1.15), (h, h + 0.2), ROOF, b["at"], b["faces"])
+PAINTS = {
+    "tram": RED, "flour": YELLOW, "boat": BLUE, "leaf": IRON, "post": IRON, "beam": IRON,
+    "mast": GREEN, "cab": GREEN, "jib": GREEN, "crate": WOOD, "rope": STEEL,
+    "tower": WHITE, "cap": ROOF, "sail": RED, "signal post": WHITE, "arm": RED, "key": YELLOW,
+}
 
-for name, material in (("tram", RED), ("flour", YELLOW), ("boat", BLUE)):
-    l, w, h = town["movers"][name]["size"]
-    stands = moment[name]
-    box(name, mid(l), mid(w), (0, h * 0.6), material, stands["at"], stands["faces"])
-    box(name + " top", mid(l * 0.7), mid(w * 0.8), (h * 0.6, h), WHITE, stands["at"], stands["faces"])
 
-bridge = town["bridge"]
-span = bridge["deck"]["x"][1] - bridge["deck"]["x"][0]
-wide = bridge["deck"]["y"][1] - bridge["deck"]["y"][0]
-box("leaf", (0, span), mid(wide), (-0.06, 0.03), IRON, bridge["hinge"], 0, moment["bridge"])
-fx, fy, fz = bridge["frame"]
-for side in (-1, 1):
-    box("post", mid(fx), (side * fy / 2 - 0.07, side * fy / 2 + 0.07), (0, fz), IRON, bridge["hinge"])
-box("beam", mid(fx * 0.9), mid(fy), (fz - 0.16, fz - 0.01), IRON, bridge["hinge"])
+def paint_of(piece):
+    if piece in PAINTS:
+        return PAINTS[piece]
+    if piece.endswith(" top"):
+        return WHITE
+    return ROOF if piece.endswith(" roof") else CREAM
 
-crane = town["crane"]
-box("crane mast", mid(crane["base"] * 0.5), mid(crane["base"] * 0.5), (0, crane["height"]), GREEN, crane["at"])
-box("crane cab", mid(crane["base"]), mid(crane["base"]), (0, 0.8), GREEN, crane["at"])
-arm = math.dist(crane["swing"]["points"][0][:2], crane["at"][:2])
-top = crane["height"]
-box("crane arm", (-0.6, arm + 0.1), mid(0.2), (top - 0.19, top + 0.01), GREEN, crane["at"], moment["crane"]["faces"])
-crate = moment["crane"]["crate"]
-cl, cw, ch = crane["crate"]["size"]
-box("crate", mid(cl), mid(cw), (0, ch), WOOD, crate, moment["crane"]["faces"])
-if crate[2] > crane["crate"]["landsAt"]:
-    box("rope", mid(0.04), mid(0.04), (ch, top - 0.2 - crate[2]), STEEL, crate)
 
-mill = town["mill"]
-box("mill", mid(mill["base"]), mid(mill["base"]), (0, mill["height"]), WHITE, mill["at"], mill["faces"])
-box("mill cap", mid(1.1), mid(1.1), (mill["height"], mill["height"] + 0.5), ROOF, mill["at"], mill["faces"])
-for quarter in range(4):
-    sail = box("sail", mid(0.05), (0.15, mill["sails"]), (0, 0.35), RED, mill["hub"])
-    sail.rotation_euler = (math.radians(moment["mill"]["turned"] + 90 * quarter), 0, math.radians(mill["faces"]))
-
-signal = town["signal"]
-box("signal post", mid(0.16), mid(0.16), (0, signal["height"]), WHITE, signal["at"], signal["faces"])
-arm_at = (signal["at"][0], signal["at"][1], signal["height"] - 0.35)
-box("signal arm", (0, signal["arm"]), mid(0.06), mid(0.25), RED, arm_at, signal["faces"], moment["signal"])
+# The same boxes that town/judge-view.ts measures.
+for b in moment["boxes"]:
+    box(b["piece"], b["x"], b["y"], b["z"], paint_of(b["piece"]), b["at"], b["faces"], b["lift"], b["roll"])
 
 view = town["views"][view_name]
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))

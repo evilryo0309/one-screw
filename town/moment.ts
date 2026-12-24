@@ -48,7 +48,7 @@ export function momentOf(layout: Layout, accident: Accident, state: State): Mome
       faces: between(crane.armFrom, crane.armTo, swung),
       crate: landed
         ? [hold[0] + boat.at[0] - quay[0], hold[1] + boat.at[1] - quay[1], crane.crate.landsAt]
-        : [hook[0], hook[1], crane.crate.carriedAt],
+        : hook,
     },
     mill: {
       turned: (360 * camSeconds(layout, state, 'mill')) / mill.secondsPerTurn,

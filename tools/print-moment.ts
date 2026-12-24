@@ -1,5 +1,6 @@
 import { play } from '../src/rules/play.ts';
 import { accidents } from '../town/accidents.ts';
+import { boxesOf } from '../town/boxes.ts';
 import { layout } from '../town/layout.ts';
 import { momentOf } from '../town/moment.ts';
 
@@ -11,4 +12,7 @@ if (!accident)
   );
 const states = play(layout, accident).states;
 const state = states[Math.min(Math.round(Number(seconds) * layout.clock.ticksPerSecond), states.length - 1)];
-if (state) console.log(JSON.stringify(momentOf(layout, accident, state)));
+if (state) {
+  const moment = momentOf(layout, accident, state);
+  console.log(JSON.stringify({ ...moment, boxes: boxesOf(layout, moment) }));
+}

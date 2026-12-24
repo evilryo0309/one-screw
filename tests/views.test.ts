@@ -1,35 +1,40 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Point } from '../src/rules/town.ts';
+import { answers, PARTS } from '../src/rules/answers.ts';
+import { accidents } from '../town/accidents.ts';
+import { leastSeen, OPEN_AT_LEAST, outside, WALL } from '../town/judge-view.ts';
 import { layout } from '../town/layout.ts';
-import { project } from '../town/tap.ts';
 
-const { tray, key, mill, crane, signal, buildings, views } = layout;
-/** The edge of the tray, with its round corners. */
-const rim = Array.from({ length: 72 }, (_, i) => (i * 5 * Math.PI) / 180).flatMap((angle) => {
-  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  const x = (cos > 0 ? tray.x[1] - tray.corner : tray.x[0] + tray.corner) + cos * tray.corner;
-  const y = (sin > 0 ? tray.y[1] - tray.corner : tray.y[0] + tray.corner) + sin * tray.corner;
-  return tray.z.map((z): Point => [x, y, z]);
+const { views } = layout;
+const runs = accidents.map((accident) => ({ accident, found: answers(layout, accident) }));
+
+for (const [name, view] of Object.entries(views)) {
+  test(`on the ${name} the whole town stays in its part of the screen, clear of the dial`, () => {
+    const out = outside(layout, accidents, view);
+    assert.deepEqual(
+      out.filter((piece) => piece !== WALL),
+      [],
+    );
+  });
+
+  test(`on the ${name} no part is ever lost behind the others, left alone or saved`, () => {
+    const looks = runs.flatMap(({ accident, found }) => leastSeen(layout, accident, view, found));
+    assert.equal(looks.length, 2 * PARTS.length * accidents.length);
+    const lost = looks
+      .filter(({ share }) => share < OPEN_AT_LEAST)
+      .map(({ accident, part, share, at }) => `${accident}: ${part} ${Math.round(share * 100)}% at ${at} s`);
+    assert.deepEqual(lost, []);
+  });
+}
+
+test('upright and on the desktop the front wall of the tray is on the screen too', () => {
+  for (const view of [views.phone, views.desktop])
+    assert.ok(!outside(layout, accidents, view).includes(WALL));
 });
 
-const farthest: Point[] = [
-  ...rim,
-  ...[-1, 1].map((side): Point => [key.at[0] + key.size[0], key.at[1] + (side * key.size[1]) / 2, key.at[2]]),
-  [mill.hub[0], mill.hub[1], mill.hub[2] + mill.sails],
-  [mill.at[0], mill.at[1], mill.height + 0.5],
-  [crane.at[0], crane.at[1], crane.height],
-  [signal.at[0], signal.at[1], signal.height],
-  ...buildings.map(({ at, size }): Point => [at[0], at[1], size[2] + 0.4]),
-];
-
-for (const [name, view] of Object.entries(views))
-  test(`on the ${name} the whole town stays in its part of the screen, clear of the dial`, () => {
-    const outside = farthest
-      .map((point) => project(view, point).map(Math.round))
-      .filter(
-        ([x = 0, y = 0]) =>
-          x < view.town.x[0] || x > view.town.x[1] || y < view.town.y[0] || y > view.town.y[1],
-      );
-    assert.deepEqual(outside, []);
-  });
+test('a camera that comes too close is told what it cuts off', () => {
+  const { at, lookAt } = views.phone;
+  const near = at.map((v, i) => (v + (lookAt[i] ?? 0)) / 2) as unknown as typeof at;
+  const out = outside(layout, accidents, { ...views.phone, at: near });
+  for (const piece of ['ground', WALL, 'sail', 'beach hotel']) assert.ok(out.includes(piece), piece);
+});
