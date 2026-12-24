@@ -1,0 +1,50 @@
+# Living island
+
+A real small island in an open sea in the last hour of sun, seen from a balloon. There is no tray, no table and no toy. Waves break on the rocks, wind lays the grass over, clouds pass below the camera and gulls pass below the clouds.
+
+| File                        | What it shows                         |
+| --------------------------- | ------------------------------------- |
+| `phone.png`, `phone@2x.png` | The second lift at 12.72 s, 390 x 844 |
+| `desktop.png`               | The same moment, 1280 x 800           |
+
+## The idea
+
+- **The dial is a sundial on its own rock in the sea, and the screw is its pin.** The screw's shadow is the hand. The ring of twenty stones turns until the wanted second lies in the shadow. Amber blocks fill the seconds that have run. The empty groove holds sea water.
+- **One world, not a picture with a control under it.** The dial has one place in the sea. The phone sees it below the town and the desktop sees it to the right.
+- **Nature is large, the town is small.** The canal is a strait between two islands. The mountain is worn by a rain simulation. The wind-up key is an old bronze thing on the east beach.
+- **The moving parts keep the clean, strong colours.** Red tram, yellow flour cart, blue and white boat, white crane with a blue cabin, red signal arm. The land stays green, sand and stone.
+
+## Cameras
+
+Both are new, and `npm run camera -- looks/living-island/views.json` holds for both. The tightest part is the flour cart on the phone, 45 px against the 44 px floor. That tool does not see clouds, trees or tall models, so the late boat (13.36 s) and the low crate (7.32 s) were also drawn in both views and looked at. Nothing covers either crash. A sideways phone has no camera yet.
+
+## Make it again
+
+```
+blender --background --factory-startup --python looks/living-island/clouds.py -- phone 64
+blender --background --factory-startup --python looks/living-island/clouds.py -- desktop 64
+sh looks/living-island/shot.sh phone phone@2x.png 2 192
+sh looks/living-island/shot.sh phone phone.png 1 256
+sh looks/living-island/shot.sh desktop desktop.png 1 224
+```
+
+The clouds come first, because the pictures need them. For another moment, print it with `tools/print-moment.ts`, add `"at_seconds"` to the JSON and give the file as the last argument. `land.py` holds coast, mountain, sea and grass, `town.py` houses, moving parts, dial and screw, `air.py` clouds, gulls, sheep and people, `light.py` the hour, `grade.py` haze and colour.
+
+## What a browser will lose
+
+- **Soft light between things.** The light that bounces off sand and walls is traced here. For what stands still it can be baked. Moving parts would get one shadow map and flat fill light, so they sit less firmly on the ground.
+- **The sea, partly.** Colour by depth, foam at the shore and the gold glitter are already a shader. True reflections of the island go, and the glitter will flicker on a phone unless it is softened.
+- **The grass.** About 83,000 blades of grass and wheat let the sun shine through them. A phone gets a painted ground with perhaps a tenth of the blades, and the glow becomes a trick in the shader.
+- **The clouds, when the camera moves.** They are flat pictures made for one view. They can drift, but a large turn of the camera shows that they are flat.
+- **What stays:** the shapes, the palette, the low sun with long shadows, the haze, the cloud shadows, the amber glow and the colour curve.
+
+Neither 60 frames a second nor 3 MB has been measured. The scene has about 384,000 triangles in about 1,420 objects. A page must join, repeat or drop most of them.
+
+## Weak points
+
+- The town is smaller on the desktop than in the other looks, because the sea is half of the picture.
+- The numbers turn with the ring, so some stand on their head. At 12.72 s the 15 and the 10 do.
+- The screw's shadow is soft and ends before it reaches the amber. As a hand it is weaker than a pointer.
+- On the phone the sea is busy with small glints, and they compete with the small parts.
+- Houses and vehicles are still simple, rounded models. Close up they look more like a toy than the land does.
+- The phone shows less of the golden hour than the desktop, because it looks down more steeply.
