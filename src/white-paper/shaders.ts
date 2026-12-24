@@ -161,7 +161,7 @@ const spread = (count: number, ask: string): string =>
     return `${ask}(vec2(${f(far * Math.cos(angle))}, ${f(far * Math.sin(angle))}));`;
   }).join('\n  ');
 const LOOKS = 8;
-const TAPS = 12;
+const TAPS = 20;
 
 export const PAPER = /* glsl */ `
 ${LIGHT}

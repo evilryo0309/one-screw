@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { answers } from '../src/rules/answers.ts';
 import { play } from '../src/rules/play.ts';
 import type { PartId } from '../src/rules/town.ts';
+import { scaleCard } from '../src/white-paper/fan.ts';
 import { frameFor, holesOn, onDial, spotsIn } from '../src/white-paper/framing.ts';
 import { accidents } from '../town/accidents.ts';
 import { crashSeen, isPlain, leastSeen, OPEN_AT_LEAST } from '../town/judge-view.ts';
@@ -32,6 +33,18 @@ for (const [width, height] of WINDOWS) {
     for (let second = 0; second <= 20; second++) {
       const [x, y] = frame.onFan(second, 1.37);
       assert.ok(x >= 0 && x <= width && y >= 0 && y <= height, `${second} s is at ${x}, ${y}`);
+    }
+  });
+
+  test(`${name}: the card below the fan has air round it on every side`, () => {
+    const { places } = scaleCard(fan.plan, {});
+    const turned = (fan.plan.right * Math.PI) / 180;
+    const [cos, sin] = [Math.cos(turned) * fan.size, Math.sin(turned) * fan.size];
+    for (let i = 0; i < places.length; i += 3) {
+      const [px = 0, py = 0, pz = 0] = places.slice(i, i + 3);
+      const [ax, ay, az] = fan.at;
+      const [x, y] = project(view, [ax + px * cos - py * sin, ay + px * sin + py * cos, az + pz * fan.size]);
+      assert.ok(x >= 4 && x <= width - 4 && y >= 4 && y <= height - 4, `a corner is at ${x}, ${y}`);
     }
   });
 

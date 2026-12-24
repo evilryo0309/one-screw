@@ -26,10 +26,10 @@ interface Pinned {
   readonly start: number;
   readonly sweep: number;
 }
-const PHONE: Pinned = { at: [195, 688], rim: 183, start: -13, sweep: 154 };
-const DESKTOP: Pinned = { at: [1204, 508], rim: 206, start: -73, sweep: 100 };
+const PHONE: Pinned = { at: [195, 681], rim: 183, start: -13, sweep: 154 };
+const DESKTOP: Pinned = { at: [1186, 508], rim: 206, start: -73, sweep: 100 };
 /** On its side a phone has little room, so this is counted from the bottom right corner. */
-const SIDEWAYS: Pinned = { at: [-117, -98], rim: 111, start: -13, sweep: 154 };
+const SIDEWAYS: Pinned = { at: [-121, -98], rim: 111, start: -13, sweep: 154 };
 
 export interface Fan {
   readonly at: Point;
