@@ -41,7 +41,7 @@ SEEN = OUT / view_name
 SEEN.mkdir(exist_ok=True)
 EYE = Vector(view["at"])
 """A house's light below this is not worth a pixel of its picture."""
-DARKEST = 0.012
+DARKEST = 0.006
 scene = bpy.context.scene
 
 harbour.FOG_FROM = EYE.length + 1.5
@@ -365,6 +365,8 @@ if "feet" in wanted:
 
 """The screw's own lamps hang on its head."""
 LIT_BY = {"thread": "screw"}
+"""The longest edge of a piece, in metres. Long smooth sides show every corner's light."""
+LONGEST = {"tram": 0.17}
 
 if "pieces" in wanted:
     settings["pieces"] = list(PARTS)
@@ -382,7 +384,7 @@ if "pieces" in wanted:
         for things, glows in ((solids, False), (lamps, True)):
             if not things:
                 continue
-            data, mats = one_mesh(things, home, None if glows else 0.24)
+            data, mats = one_mesh(things, home, None if glows else LONGEST.get(name, 0.24))
             points, normals = corners(data)
             faces = np.empty(len(data.polygons), np.int32)
             data.polygons.foreach_get("material_index", faces)

@@ -120,7 +120,8 @@ ${THROWN}
 
 vec3 houseAt(sampler2D light, vec4 rect, vec2 uv, float burn) {
   vec2 own = (vec2(uv.x, 1.0 - uv.y) - rect.xy) / (rect.zw - rect.xy);
-  vec2 inside = step(0.0, own) * step(own, vec2(1.0));
+  // the picture ends where the light is nearly gone, and a beam's last glimmer must not end in a straight line
+  vec2 inside = smoothstep(0.0, 0.08, own) * smoothstep(0.0, 0.08, 1.0 - own);
   return lightOf(texture2D(light, vec2(own.x, 1.0 - own.y)).rgb) * (inside.x * inside.y * burn);
 }
 
@@ -132,26 +133,26 @@ void main() {
   vec2 bends = vec2(screen.y / screen.x, 1.0);
   vec2 right = vec2(-ahead.y, ahead.x);
   vec2 edge = min(baked, 1.0 - baked);
-  float seen01 = smoothstep(0.0, 0.05, min(edge.x, edge.y));
+  float onPicture = smoothstep(0.0, 0.05, min(edge.x, edge.y));
   vec3 houses = houseAt(houseLight[0], houseRect[0], baked, burns[0])
     + houseAt(houseLight[1], houseRect[1], baked, burns[1])
     + houseAt(houseLight[2], houseRect[2], baked, burns[2]);
 
   if (skin.a < 0.5) {
     // long across the view and short along it, as small waves look from here
-    vec2 on = vec2(dot(at.xz, right) * 0.55, dot(at.xz, ahead) * 1.5);
-    vec2 wave = (texture2D(ripple, on * 0.31 + seconds * vec2(0.010, 0.017)).rg - 0.5) * 0.35
-      + (texture2D(ripple, on * 1.13 - seconds * vec2(0.021, 0.013)).rg - 0.5) * 0.9
-      + (texture2D(ripple, on * 2.9 + seconds * vec2(0.031, 0.022)).rg - 0.5) * 0.9;
+    vec2 on = vec2(dot(at.xz, right) * 0.75, dot(at.xz, ahead) * 1.5);
+    vec2 wave = (texture2D(ripple, on * 0.31 + seconds * vec2(0.010, 0.017)).rg - 0.5) * 0.4
+      + (texture2D(ripple, on * 1.7 - seconds * vec2(0.021, 0.013)).rg - 0.5) * 0.9
+      + (texture2D(ripple, on * 4.7 + seconds * vec2(0.031, 0.022)).rg - 0.5) * 1.3;
     vec2 bent = wave * vec2(0.0065, 0.026) * bends;
     vec3 water = lightOf(texture2D(sea, baked + bent * plate).rgb) + lightOf(texture2D(veil, baked).rgb) + houses;
-    water = mix(FAR_SEA, water, seen01);
+    water = mix(FAR_SEA, water, onPicture);
     vec4 seen = texture2D(mirror, uv + bent + vec2(0.0, seaShift));
-    gl_FragColor = vec4(developed(mix(water, seen.rgb * 0.62, seen.a * 0.8)), 1.0);
+    gl_FragColor = vec4(developed(mix(water, seen.rgb * 0.48, seen.a * 0.8)), 1.0);
     return;
   }
 
-  vec3 light = mix(FAR_SEA, lightOf(texture2D(still, baked).rgb) + houses, seen01) * hushed(at);
+  vec3 light = mix(FAR_SEA, lightOf(texture2D(still, baked).rgb) + houses, onPicture) * hushed(at);
   vec3 paints = texture2D(paint, baked).rgb;
   vec4 thrown = thrownOn(at, up);
   light = light * thrown.a + paints * paints * (thrown.rgb + suddenOn(at, up));
@@ -168,6 +169,7 @@ void main() {
 `;
 
 const PIECES = night.pieces.length + 1;
+const isScrew = ['screw', 'thread'].map((name) => `piece == ${night.pieces.indexOf(name)}`).join(' || ');
 
 export const PIECE_VERTEX = /* glsl */ `
 attribute vec4 _paint;
@@ -180,10 +182,13 @@ varying vec3 up;
 varying vec4 paint;
 varying vec4 own;
 varying vec3 kind;
+/** From the middle of the screw to here, and nothing for every other piece. */
+varying vec3 fromAxis;
 void main() {
   int piece = int(_kind.x * 255.0 + 0.5);
   vec4 place = pieces[piece] * modelMatrix * vec4(position, 1.0);
   at = place.xyz;
+  fromAxis = (${isScrew}) ? at - pieces[piece][3].xyz : vec3(0.0);
   up = mat3(pieces[piece]) * mat3(modelMatrix) * normal;
   place.y *= flip;
   paint = _paint;
@@ -199,6 +204,7 @@ varying vec3 up;
 varying vec4 paint;
 varying vec4 own;
 varying vec3 kind;
+varying vec3 fromAxis;
 uniform sampler2D lamplight;
 uniform sampler2D houseField;
 uniform sampler2D around;
@@ -226,7 +232,8 @@ void main() {
 #ifdef MIRRORED
   // the boat's keel, and a screw that is drawn close to the eye
   if (at.y < -0.36 || at.y > 4.5) discard;
-  light *= mix(1.0, 3.2, kind.z);
+  // what hangs high would lie on the stones as brightly as a thing that stands there
+  light *= mix(1.0, 2.4, kind.z) * exp(-max(at.y - 1.3, 0.0) * 1.8);
 #endif
   if (kind.z < 0.5) {
 #ifdef MIRRORED
@@ -250,7 +257,13 @@ void main() {
     vec3 seen = reflected(reflect(eye, n));
     // bare metal shines with the lamps that hang on it, most of all where it leans back to the eye
     vec3 between = normalize(vec3(0.0, 1.0, 0.0) - eye);
-    light += colour * lightOf(own.rgb) * paint.a * (0.12 + 1.1 * pow(max(dot(n, between), 0.0), 8.0));
+    float shine = 0.12 + 1.1 * pow(max(dot(n, between), 0.0), 8.0);
+    if (dot(fromAxis, fromAxis) > 0.0) {
+      // steel from a lathe has fine rings round its axis, which draw the light out into a bow tie
+      float along = dot(normalize(cross(n, fromAxis)), between);
+      shine = 0.10 + 0.95 * pow(max(1.0 - along * along, 0.0), 14.0);
+    }
+    light += colour * lightOf(own.rgb) * paint.a * shine;
     light += colour * falls * (1.0 - paint.a) + seen * mix(vec3(kind.y * (0.04 + 0.5 * edge)), colour, paint.a);
   }
   light *= hushed(at);
@@ -296,7 +309,8 @@ void main() {
   float soft = max(1.0 - r, 0.0);
   float amount = soft * soft * soft * (0.45 + 0.012 / (r * r + 0.02));
   float along = max(1.0 - abs(uv2.x), 0.0);
-  amount = mix(amount, exp(-uv2.y * uv2.y * 130.0) * along * along * along, streak);
+  // a ray is a thin blade: broad at its root and sharp at its end
+  amount = mix(amount, exp(-uv2.y * uv2.y * 26.0 / (along * along + 0.004)) * along * along, streak);
   vec3 light = developed(rgb * amount) - developed(vec3(0.0));
   gl_FragColor = vec4(light, 1.0);
 }
@@ -534,7 +548,7 @@ void main() {
   float far = abs(length(on) - 0.74);
   float core = 1.0 - smoothstep(0.022, 0.036, far);
   float glow = exp(-far * 13.0) * (1.0 - smoothstep(0.86, 1.0, length(on)));
-  vec3 light = vec3(1.0, 0.10, 0.06) * (core + glow * 0.62) + vec3(0.0, 0.30, 0.24) * core;
-  gl_FragColor = vec4(light * power, 1.0);
+  vec3 light = vec3(1.0, 0.115, 0.075) * core + vec3(0.85, 0.05, 0.03) * glow * 0.55;
+  gl_FragColor = vec4(light, core * 0.94) * power;
 }
 `;

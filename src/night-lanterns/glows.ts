@@ -5,6 +5,7 @@ import {
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   OneFactor,
+  OneMinusSrcAlphaFactor,
   OneMinusSrcColorFactor,
   PlaneGeometry,
   Vector3,
@@ -20,6 +21,9 @@ export const LIGHTENS = {
   transparent: true,
   depthWrite: false,
 } as const;
+
+/** Paint that also glows: `alpha` says how much of the picture under it is covered. */
+export const COVERS = { ...LIGHTENS, blendDst: OneMinusSrcAlphaFactor } as const;
 
 const swapped = ([x = 0, y = 0, z = 0]: readonly number[]): Point => [x, z, -y];
 

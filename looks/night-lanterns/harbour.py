@@ -157,9 +157,9 @@ def land():
     ground, wall = paving(), blocks()
     for name, shape in (("west", west), ("east", east)):
         plate(name + " quay", [shape], (-0.9, -0.03), wall, 0.01)
-        plate(name + " paving", [shape], (-0.05, 0.0), ground, 0.004)
+        no_moon(plate(name + " paving", [shape], (-0.05, 0.0), ground, 0.004))
         # inner side of the kerb is on the left of a counter-clockwise outline
-        sweep(name + " kerb", shape, [(-0.03, -0.09), (0.20, -0.09), (0.20, 0.018), (0.185, 0.03), (-0.015, 0.03), (-0.03, 0.015)], COPING, True)
+        no_moon(sweep(name + " kerb", shape, [(-0.03, -0.09), (0.20, -0.09), (0.20, 0.018), (0.185, 0.03), (-0.015, 0.03), (-0.03, 0.015)], COPING, True))
 
 
 def ways():
@@ -232,11 +232,16 @@ def sky():
     thing = add("moon", moon)
     # high at the far left corner, so roofs and rails get a cold edge in both views
     thing.rotation_euler = Vector((0.62, -0.52, -0.72)).to_track_quat("-Z", "Y").to_euler()
-    # from the side its glitter would fill half the sea and outshine every lamp
-    dry = bpy.data.collections.new("not the sea")
-    dry.objects.link(bpy.data.objects["sea"])
-    dry.collection_objects[0].light_linking.link_state = "EXCLUDE"
-    thing.light_linking.receiver_collection = dry
+    thing.light_linking.receiver_collection = bpy.data.collections.new("without the moon")
+    no_moon(bpy.data.objects["sea"])
+
+
+def no_moon(thing):
+    """From the side its glitter would fill half the sea and lie like snow on the paving."""
+    dark = bpy.data.collections["without the moon"]
+    dark.objects.link(thing)
+    for each in dark.collection_objects:
+        each.light_linking.link_state = "EXCLUDE"
 
 
 # ---------------------------------------------------------------- houses
@@ -388,7 +393,7 @@ def harbour_light(turn):
         window("-y", 0.202, 0, 0.0, 0.13, 0.24, WINDOW, (0, 0), True, sill=False)
         window("+x", 0.185, 0, 0.40, 0.08, 0.12, WINDOW, (0, 0), sill=False)
         window("-y", 0.180, 0, 0.62, 0.08, 0.12, WINDOW, (0, 0), sill=False)
-        for flip, long, power in ((0, 8.2, 0.22), (180, 4.0, 0.10)):
+        for flip, long, power in ((0, 8.2, 0.18), (180, 4.0, 0.09)):
             a = math.radians(turn + flip)
             way = (math.cos(a), math.sin(a), -0.045)
             beam((0.10 * way[0], 0.10 * way[1], 1.08), way, long, 0.07, long * 0.095, (1.0, 0.86, 0.66), power)
@@ -523,17 +528,22 @@ def flour_sacks():
 
 
 def sack(at, turn=0.0, k=1.0):
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=7, use_grid_fill=True)
-    for v in bm.verts:
-        p = v.co * 2
-        q = Vector((p.x * math.sqrt(1 - p.y ** 2 / 2 * 0.62), p.y * math.sqrt(1 - p.x ** 2 / 2 * 0.62), p.z * math.sqrt(max(0, 1 - (p.x ** 2 + p.y ** 2) * 0.40))))
-        crease = 1 - 0.18 * max(0, abs(p.x) - 0.72) / 0.28 * (1 - abs(p.y) * 0.3)
-        v.co = (q.x * 0.255 * k, q.y * 0.185 * k * crease, q.z * 0.125 * k * crease)
-    thing = finish(bm, "sack", LINEN, angle=60)
-    thing.location = at
-    thing.rotation_euler = (0, 0, math.radians(turn))
+    """A full sack with its corners pinched, and the mill's peony band round its middle."""
+    def round_it(name, mat, grown=1.0, half=1.0):
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1)
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=7, use_grid_fill=True)
+        for v in bm.verts:
+            p = v.co * 2
+            q = Vector((p.x * math.sqrt(1 - p.y ** 2 / 2 * 0.62), p.y * math.sqrt(1 - p.x ** 2 / 2 * 0.62), p.z * math.sqrt(max(0, 1 - (p.x ** 2 + p.y ** 2) * 0.40))))
+            crease = 1 - 0.18 * max(0, abs(p.x) - 0.72) / 0.28 * (1 - abs(p.y) * 0.3)
+            ear = 1 + 0.22 * (abs(p.x) * abs(p.y)) ** 8
+            v.co = (q.x * 0.255 * k * ear * half, q.y * 0.185 * k * crease * ear * grown, q.z * 0.125 * k * crease * grown)
+        thing = finish(bm, name, mat, angle=60)
+        thing.location = at
+        thing.rotation_euler = (0, 0, math.radians(turn))
+    round_it("sack", LINEN)
+    round_it("band", CART, 1.03, 0.20)
 
 
 def boat():
@@ -802,32 +812,65 @@ def rowing_boat(x, y, faces, long=1.5, rgb=WARM, watts=5, lit=True):
             lantern_box((-k * 0.86, 0, 0.64), rgb, watts, 0.075, 0.6)
 
 
-def far_shore(closer):
-    """The other side of the harbour: dark houses in the mist, a few people still awake."""
-    n = Nodes("far houses")
-    n.set(base=(0.012, 0.022, 0.045), rough=0.6)
-    n.fog(FOG_FROM, 0.045)
-    lit = glow("far window", (1.0, 0.36, 0.07), 0.42, 1.6)
-    rng = random.Random(5)
-    for centre in ((0.0, 0.0),):
-        a = 52.0
-        while a < 208:
-            wide = rng.uniform(1.0, 1.9)
-            r = 15.6 - closer + 1.2 * math.sin(a * 0.11)
-            if 113 < a < 119 or 160 < a < 163:
-                a += 3
-                continue
-            high, deep = rng.uniform(0.7, 1.7), 1.6
-            with group("far house", (centre[0] + r * math.cos(math.radians(a)), centre[1] + r * math.sin(math.radians(a)), SEA), a + 180):
-                box("quay", (-deep, 0.5), mid(wide + 0.5), (-0.4, 0.28), n.mat, 0)
-                verts = [(p, q, 0.25) for p in (-deep, 0) for q in (-wide / 2, wide / 2)] + [(p, q, 0.25 + high) for p in (-deep, 0) for q in (-wide / 2, wide / 2)]
-                verts += [(-deep, 0, 0.25 + high + wide * 0.45), (0, 0, 0.25 + high + wide * 0.45)]
-                hull("house", verts, [(0, 2, 3, 1), (0, 1, 5, 8, 4), (2, 6, 9, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5), (4, 8, 9, 6), (5, 7, 9, 8)], n.mat)
-                for z in [0.5 + 0.48 * k for k in range(int(high / 0.45))]:
-                    for q in [(k + 0.5) * wide / 3 - wide / 2 for k in range(3)]:
-                        if rng.random() < 0.30:
-                            box("light", (0.0, 0.02), mid(0.10, q), (z, z + 0.16), lit, 0)
-            a += math.degrees((wide + rng.uniform(0.02, 0.2)) / r)
+def on_screen(view, at):
+    """The pixel of the game's window on which a point lies."""
+    eye, to = Vector(view["at"]), Vector(view["lookAt"])
+    ahead = (to - eye).normalized()
+    right = ahead.cross(Vector((0, 0, 1))).normalized()
+    way = Vector(at) - eye
+    w, h = view["screen"]
+    zoom = h / 2 / math.tan(math.radians(view["fov"]) / 2) / way.dot(ahead)
+    return w / 2 + way.dot(right) * zoom, h / 2 - way.dot(right.cross(ahead)) * zoom
+
+
+def far_shore(view):
+    """The other side of the harbour: gabled houses along one quay in the mist, and a few people still awake. Nobody is
+    awake behind the page's own words and buttons."""
+    def quiet(at):
+        x, y = on_screen(view, at)
+        return any(x0 < x < x1 and y0 < y < y1 for x0, y0, x1, y1 in view["words"])
+
+    def misty(name, rgb):
+        n = Nodes(name)
+        n.set(base=rgb, rough=0.6)
+        n.fog(FOG_FROM, 0.045)
+        return n.mat
+
+    walls = [misty(f"far wall {i}", rgb) for i, rgb in enumerate(((0.030, 0.045, 0.085), (0.020, 0.032, 0.066), (0.040, 0.048, 0.080)))]
+    slate, kerb, block = misty("far slate", (0.060, 0.085, 0.150)), misty("far kerb", (0.10, 0.12, 0.17)), misty("far quay", (0.018, 0.026, 0.050))
+    lit, lantern = glow("far window", (1.0, 0.36, 0.07), 0.42, 1.6), glow("far lantern", (1.0, 0.42, 0.10), 1.3, 3.0)
+    rng = random.Random(11)
+    r, start = 15.4 - view["shore"]["nearer"], view["shore"]["from"]
+    front = arc(0, 0, r - 0.55, math.radians(start), math.radians(222), 80)
+    behind = arc(0, 0, r + 2.6, math.radians(222), math.radians(start), 80)
+    with group("far house", (0, 0, SEA)):
+        plate("quay", [front + behind], (-0.4, 0.24), block, 0)
+        sweep("kerb", front, [(-0.03, 0.22), (0.13, 0.22), (0.13, 0.28), (-0.03, 0.28)], kerb)
+    a, row = start + 2, 0
+    while a < 219:
+        wide, high = rng.uniform(1.15, 1.55), rng.uniform(0.85, 1.55)
+        deep, peak = 1.7, high + wide * 0.62
+        half = math.degrees(wide / 2 / r)
+        out, along = (Vector((math.cos(math.radians(a + half + t)), math.sin(math.radians(a + half + t)), 0)) for t in (0, 90))
+        with group("far house", tuple(r * out + Vector((0, 0, SEA + 0.24))), a + half + 180):
+            verts = [(p, q, z) for z in (0, high) for p in (-deep, 0) for q in (-wide / 2, wide / 2)] + [(-deep, 0, peak), (0, 0, peak)]
+            hull("house", verts, [(0, 2, 3, 1), (0, 1, 5, 8, 4), (2, 6, 9, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5), (4, 8, 9, 6), (5, 7, 9, 8)], rng.choice(walls))
+            for s in (-1, 1):
+                down = high - 0.06
+                verts = [(p, q, z + h) for h in (0.02, 0.08) for p in (-deep, 0.07) for q, z in ((0, peak), (s * (wide / 2 + 0.06), down))]
+                hull("roof", verts, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], slate)
+            box("chimney", (-0.75, -0.55), mid(0.2, rng.choice((-0.25, 0.25))), (high, peak + 0.22), rng.choice(walls), 0)
+            for z in [0.22 + 0.46 * k for k in range(int((high - 0.1) / 0.46))] + [high + 0.05]:
+                for q in ((0.0,) if z > high else (-wide / 3.4, 0.0, wide / 3.4)):
+                    if rng.random() < 0.26 and not quiet(r * out - q * along + Vector((0, 0, SEA + 0.34 + z))):
+                        box("light", (0.0, 0.02), mid(0.12, q), (z, z + 0.20), lit, 0)
+            if row % 3 == 1:
+                drum("lamp post", 0.018, (0, 0.5), block, (0.42, wide / 2, 0), 8)
+                if not quiet((r - 0.42) * out - wide / 2 * along + Vector((0, 0, SEA + 0.76))):
+                    ball("lamp", 0.045, (0.42, wide / 2, 0.52), lantern)
+        row += 1
+        # a street or a canal runs in after every few houses
+        a += 2 * half + (math.degrees(0.9 / r) if row % 4 == 0 else 0.15)
 
 
 def key():
@@ -930,7 +973,7 @@ def screw(at, eye, k=1.0):
         lathe("post", [(0, -0.6), (0.36, -0.6), (0.33, 0.16), (0.30, 0.20), (0, 0.20)], STONE, seg=32)
         drum("plate", 0.27, (0.20, 0.225), IRON)
         light((0.25, 0.1, 2.6), MOON, 110, 0.10, "SPOT", (-0.08, -0.03, -1), 24, 0.5)
-        beam((0.08, 0.03, 3.1), (-0.02, -0.01, -1), 2.95, 0.10, 0.40, MOON, 0.16)
+        beam((0.05, 0.02, 2.15), (-0.02, -0.01, -1), 2.0, 0.10, 0.36, MOON, 0.16)
         halo((0, 0, 0.95), 0.75, MOON, 0.18)
     bright = wet("screw steel", (0.74, 0.78, 0.86), 0.17, 1.0, 0.0, 0.08)
     places["screw"] = places["thread"] = {"at": (at[0], at[1], at[2] + 0.22 + LONG * k), "faces": SLOT}
@@ -955,10 +998,12 @@ def screw(at, eye, k=1.0):
     with piece("screw") as head:
         head.scale = (k, k, k)
         lathe("under head", [(0, -0.14), (0.12, -0.14), (0.31, -0.02), (0.31, 0.01), (0, 0.01)], bright, seg=48)
-        gap = 0.055
+        gap = 0.062
         open_at = math.acos(gap / 0.31)
         for s in (0, math.pi):
             plate("head", [arc(0, 0, 0.31, s + Q - open_at, s + Q + open_at, 28)], (0.0, 0.12), bright, 0.03, 4)
+        # the floor of the slot is what tells a screw from a rivet when it is seen from straight above
+        box("slot", mid(0.60), mid(2 * gap - 0.002), (0.0, 0.022), IRON, 0)
         toward = (Vector(eye) - Vector(at)).normalized()
         turned = Matrix.Rotation(-math.radians(SLOT), 3, "Z")
         only = bpy.data.collections.new("screw only")
@@ -973,7 +1018,7 @@ def screw(at, eye, k=1.0):
 
 def stage(view, eye):
     """What stands round the town has its own place for each camera, so that the dial is large and faces the player."""
-    far_shore(view["shore"])
+    far_shore(view)
     clock = view["clock"]
     clock_house(clock["at"], clock["faces"], clock["size"], clock["tilt"])
     screw((*view["post"]["at"], SEA), eye, view["post"]["size"])

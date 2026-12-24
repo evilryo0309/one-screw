@@ -36,7 +36,7 @@ import night from './assets/night.json' with { type: 'json' };
 import type { Assets, Seen } from './assets.ts';
 import { type Dial, handMatrix } from './clock.ts';
 import { crashOf } from './crash.ts';
-import { beams, halos, LIGHTENS, put, putHalo, squares } from './glows.ts';
+import { beams, COVERS, halos, LIGHTENS, put, putHalo, squares } from './glows.ts';
 import { burning, HOUSES, type House } from './houses.ts';
 import { piecesOf, placesIn } from './pieces.ts';
 import { inScene, matrixOf, onGround, type Pool } from './placing.ts';
@@ -215,7 +215,7 @@ export class Town {
         new Mesh(
           floor,
           made(shaders.FLOOR_VERTEX, shaders.RING_FRAGMENT, {
-            ...LIGHTENS,
+            ...COVERS,
             depthTest,
             uniforms: { power: { value: power } },
           }),
@@ -366,14 +366,15 @@ export class Town {
   #coldLight(screw: Shown['screw'], hole: readonly [number, number, number] | undefined): void {
     this.#coldGlow.visible = screw.on !== 'table';
     const wide = this.#matrices[indexOf('screw')]?.getMaxScaleOnAxis() ?? 1;
-    const size = screw.on === 'finger' ? 0.95 * wide : 1.25 * wide;
+    const size = 1.5 * wide;
     putHalo(this.#coldGlow.geometry, 0, indexOf('screw'), {
-      place: [0, 0, 0],
+      // behind the steel, so that it stands out dark and bright against its own light
+      place: [0, 0, -1.2],
       size: [size, size],
       turn: 0,
       streak: false,
       rgb: [0.45, 0.7, 1],
-      strength: screw.on === 'finger' ? 0.35 : 0.8,
+      strength: 0.55,
     });
     const cold = this.#all.cold.value;
     if (!hole) {
@@ -383,7 +384,7 @@ export class Town {
     // the lamp hangs over the hole, on the eye's side of it
     const at = inScene(hole);
     at.add(inScene(this.#view.at).sub(at).setLength(0.45));
-    cold.set(at.x, at.y, at.z, 0.5);
+    cold.set(at.x, at.y, at.z, 0.28);
   }
 
   #choose({ moment, lit }: Shown): void {

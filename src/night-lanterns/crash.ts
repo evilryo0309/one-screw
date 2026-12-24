@@ -24,9 +24,9 @@ export function crashOf(
   const middle: Point = [x, y, HIGH];
   const star = { place: middle, rgb: [1, 0.7, 0.34], strength: 14 * burst } as const;
   const glows: Glow[] = [
-    { ...star, size: [0.5, 0.16], turn: 0.35, streak: true },
-    { ...star, size: [0.34, 0.16], turn: 0.35 + Math.PI / 2, streak: true },
-    { place: middle, size: [0.34, 0.34], turn: 0, streak: false, rgb: [1, 0.57, 0.18], strength: 3 * burst },
+    { ...star, size: [0.42, 0.13], turn: 0.35, streak: true },
+    { ...star, size: [0.28, 0.13], turn: 0.35 + Math.PI / 2, streak: true },
+    { place: middle, size: [0.28, 0.28], turn: 0, streak: false, rgb: [1, 0.57, 0.18], strength: 3 * burst },
   ];
   for (let i = 0; i < SPARKS; i++) {
     const up = ((i * 7) % SPARKS) / SPARKS;
