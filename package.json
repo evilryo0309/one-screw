@@ -1,0 +1,22 @@
+{
+  "name": "one-screw",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A wind-up tin town runs for 20 seconds and ends in an accident. Turn time back, and put one screw into one moving part.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "types": "tsc -p .",
+    "lint": "biome check .",
+    "layout": "node town/write-layout.ts",
+    "prove": "node tools/prove.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}
