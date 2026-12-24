@@ -18,6 +18,7 @@ from kit import dye, fbm, mix, noise, ridged, step
 TOWN = json.loads((Path(__file__).parents[2] / "town" / "layout.json").read_text("utf8"))
 SEA = TOWN["canal"]["water"]
 DIAL = (10.15, -0.72)
+DIAL_SCALE = 1.0
 DIAL_R = 1.62
 
 WEST = [
@@ -33,12 +34,20 @@ EAST = [
     (5.3, -3.62), (4.4, -3.75), (3.65, -3.45), (3.2, -2.85), (3.0, -2.2), (2.55, -1.8), (2.04, -1.6),
 ]
 # x, y, radius, height: rocks that stand on their own in the sea
-AREA = (-12.2, 12.6, -5.2, 5.2)
+AREA = (-12.2, 7.6, -5.2, 5.2)
 STACKS = [
     (-11.9, 0.9, 0.55, 1.5), (-11.2, 1.5, 0.34, 0.7), (-12.4, 0.1, 0.28, 0.45), (-9.2, -4.2, 0.42, 0.75), (-10.1, -3.9, 0.24, 0.35),
-    (-9.3, 3.2, 0.42, 0.9), (-9.6, 2.5, 0.22, 0.35), (6.3, 2.9, 0.30, 0.36), (6.8, 2.4, 0.16, 0.16), (7.3, -3.3, 0.30, 0.34), (7.7, -2.6, 0.17, 0.17),
-    (-2.9, 4.3, 0.26, 0.34), (-5.3, -3.6, 0.30, 0.34), (-4.7, -3.95, 0.17, 0.18), (2.5, -3.7, 0.24, 0.24), (3.3, 4.5, 0.22, 0.22),
+    (-9.3, 3.2, 0.42, 0.9), (-9.6, 2.5, 0.22, 0.35), (6.3, 2.9, 0.30, 0.36), (6.8, 2.4, 0.16, 0.16),
+    (-2.9, 4.3, 0.26, 0.34), (-5.3, -3.6, 0.30, 0.34), (-4.7, -3.95, 0.17, 0.18), (3.3, 4.5, 0.22, 0.22),
 ]
+
+
+def place_dial(x, y, scale):
+    """Each screen has the dial's rock where that screen has open water. Call this before anything is built."""
+    global DIAL, DIAL_SCALE, DIAL_R, AREA
+    DIAL, DIAL_SCALE, DIAL_R = (x, y), scale, 1.62 * scale
+    x0, x1, y0, y1 = AREA
+    AREA = (min(x0, x - 3.2), max(x1, x + 3.2), min(y0, y - 3.2), max(y1, y + 3.2))
 
 
 def _in_and_far(points, x, y):
@@ -67,7 +76,8 @@ def shores(x, y):
     west, east = _in_and_far(WEST, x + dx, y + dy), _in_and_far(EAST, x + dx, y + dy)
     r = np.hypot(x - DIAL[0], y - DIAL[1])
     a = np.arctan2(y - DIAL[1], x - DIAL[0])
-    skerry = DIAL_R + 0.26 + 0.30 * (fbm(np.cos(a) * 1.6 + 9, np.sin(a) * 1.6, 3, 8) - 0.35) - r
+    reef = 0.10 + 0.95 * step(0.50, 0.80, fbm(np.cos(a) * 1.3 + 9, np.sin(a) * 1.3, 3, 8)) + 0.34 * (fbm(np.cos(a) * 4 + 3, np.sin(a) * 4, 3, 9) - 0.4)
+    skerry = DIAL_R + 0.20 + reef - r
     return west, east, skerry
 
 
@@ -173,6 +183,17 @@ def crag(x, y):
     return np.maximum(peak, knoll)
 
 
+def reef_rock(x, y):
+    """Broken slabs that lean one way, with deep joints between them."""
+    u, v = x * 0.86 + y * 0.5, y * 0.86 - x * 0.5
+    u, v = u + 0.25 * (fbm(u * 2, v * 2, 3, 33) - 0.5), v + 0.25 * (fbm(u * 2 + 9, v * 2, 3, 34) - 0.5)
+    slab, joint = v / 0.34, u / 0.55 + 0.37 * np.floor(v / 0.34)
+    lot = kit._hash(np.floor(joint).astype(np.int64), np.floor(slab).astype(np.int64), 35)
+    fs, fj = slab - np.floor(slab), joint - np.floor(joint)
+    seam = step(0.0, 0.16, np.minimum(np.minimum(fs, 1 - fs), np.minimum(fj, 1 - fj) * 1.6))
+    return (0.05 + 0.26 * lot + 0.16 * fs) * (0.35 + 0.65 * seam) + 0.07 * (ridged(x * 6, y * 6, 3, 32) - 0.6) - 0.02
+
+
 def heights(x, y):
     west, east, skerry = shores(x, y)
     inland = np.maximum(west, east)
@@ -197,19 +218,20 @@ def heights(x, y):
     z = mix(z, bed + 0.05 * (noise(x * 9, y * 9, 2) - 0.5), 0.45 * tall * step(0.8, 0.3, west))
     z = z + tall * 0.09 * (ridged(x * 6, y * 6, 3, 82) - 0.6)
     r = np.hypot(x - DIAL[0], y - DIAL[1])
-    shelf = -0.8 + 0.62 * step(-0.16, 0.12, skerry) + 0.10 * (fbm(x * 3.5, y * 3.5, 3, 31) - 0.5) * step(DIAL_R - 0.1, DIAL_R + 0.1, r)
+    rough = step(DIAL_R + 0.10, DIAL_R + 0.42, r)
+    shelf = -0.8 + 0.62 * step(-0.16, 0.12, skerry) + rough * step(-0.05, 0.25, skerry) * reef_rock(x, y)
     return np.where(skerry > -0.6, np.maximum(shelf, z), z), dict(west=west, east=east, skerry=skerry, ways=ways, clear=clear, sand=sand, inland=inland)
 
 
 # ---------- the painted ground ----------
 GRASS_DEEP = np.array((0.070, 0.165, 0.028))
-GRASS = np.array((0.190, 0.350, 0.050))
+GRASS = np.array((0.200, 0.365, 0.046))
 GRASS_GOLD = np.array((0.54, 0.50, 0.095))
 SAND = np.array((0.78, 0.50, 0.235))
 SAND_WET = np.array((0.30, 0.20, 0.115))
 ROCK = np.array((0.105, 0.084, 0.072))
 ROCK_LIGHT = np.array((0.37, 0.285, 0.21))
-GRAVEL = np.array((0.46, 0.365, 0.27))
+GRAVEL = np.array((0.62, 0.505, 0.385))
 EARTH = np.array((0.38, 0.265, 0.15))
 STONE = np.array((0.46, 0.40, 0.32))
 
@@ -256,7 +278,7 @@ def colours(x, y, z, facts):
     c = dye(c, SAND * (0.86 + 0.2 * fine[..., None]), dune)
     c = dye(c, SAND_WET, step(SEA + 0.10, SEA + 0.02, z) * dune)
     # rock wherever it is steep or bare
-    bare = np.maximum(step(1.55, 2.15, slope + 1.3 * (tuft - 0.5)), step(0.15, 0.04, inland + 0.10 * (tuft - 0.5)) * (1 - sand))
+    bare = np.maximum(step(1.55, 2.15, slope + 1.3 * (tuft - 0.5)), step(0.15, 0.04, inland + 0.10 * (tuft - 0.5)) * (1 - sand)) * (1 - 0.9 * dune)
     stone = dye(ROCK, ROCK_LIGHT, step(0.35, 0.7, 0.45 * fbm(x * 4, y * 4, 4, 58) + 0.4 * ridged(x * 7, y * 7, 3, 63) + 0.15 * noise(x * 2, z * 14, 59)))
     lichen = step(0.60, 0.72, fbm(x * 5 + 20, y * 5, 3, 60))
     stone = dye(stone, np.array((0.42, 0.24, 0.05)), 0.55 * lichen * step(0.0, 0.3, z))
@@ -275,7 +297,7 @@ def colours(x, y, z, facts):
     c = dye(c, slab, np.maximum.reduce([quay, station, yard, crane]))
     # the ballast of the ways
     grit = noise(x * 55, y * 55, 62)
-    stones = dye(GRAVEL * 0.45, GRAVEL * 1.35, grit)
+    stones = dye(GRAVEL * 0.62, GRAVEL * 1.25, grit)
     oil = step(0.13, 0.0, np.abs(ways - 0.0)) * 0.35
     c = dye(c, stones * (1 - oil[..., None]), step(0.44, 0.33, ways + 0.16 * (tuft - 0.5)))
     # the skerry
@@ -322,11 +344,30 @@ def _textured(nt, img, x0, x1, y0, y1):
     return tex.outputs[0]
 
 
+def _cracks(nt):
+    """Broken stone: layers that lie almost flat, and grain."""
+    layers = kit.grain(nt, 2.6, 7, 0.5, stretch=(0.8, 0.8, 2.6))
+    return kit.maths(nt, "ADD", kit.maths(nt, "MULTIPLY", kit.ramp(nt, layers, 0.34, 0.66), 0.65), kit.maths(nt, "MULTIPLY", kit.ramp(nt, kit.grain(nt, 9.0, 6, 0.3), 0.34, 0.66), 0.35))
+
+
+def _chiselled(nt, colour, share):
+    """Multiplies a colour by broken stone, as far as `share` says."""
+    tone = kit.blend(nt, _cracks(nt), (0.42, 0.40, 0.42), (1.75, 1.62, 1.48))
+    lay = nt.nodes.new("ShaderNodeMix")
+    lay.data_type, lay.blend_type = "RGBA", "MULTIPLY"
+    nt.links.new(colour, lay.inputs[6]), nt.links.new(tone, lay.inputs[7])
+    if isinstance(share, (int, float)):
+        lay.inputs[0].default_value = share
+    else:
+        nt.links.new(share, lay.inputs[0])
+    return lay.outputs[2]
+
+
 def ground():
     """The islands as one mesh, with one painted map."""
     d = 0.04
     x, y = grid(*AREA, d)
-    z = kept("ground heights", lambda: heights(x, y)[0])
+    z = kept(f"ground heights {DIAL} {DIAL_SCALE}", lambda: heights(x, y)[0])
     h, w = x.shape
     keep = z > SEA - 0.30
     index = np.arange(h * w).reshape(h, w)
@@ -339,13 +380,17 @@ def ground():
         fx, fy = grid(*AREA, 0.0125)
         return colours(fx, fy, *heights(fx, fy)).astype(np.float32)
 
-    img = picture("ground", kept("ground colours", paint_it))
-    nt.links.new(_textured(nt, img, *AREA), bsdf.inputs["Base Color"])
+    img = picture("ground", kept(f"ground colours {DIAL} {DIAL_SCALE}", paint_it))
+    # the map lies flat, so it smears on a cliff. There a grain with cracks and layers, the same from every side, takes over
+    lie = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], lie.inputs[0])
+    steep = kit.ramp(nt, lie.outputs[2], 0.86, 0.62)
+    nt.links.new(_chiselled(nt, _textured(nt, img, *AREA), steep), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.95
     bsdf.inputs["Specular IOR Level"].default_value = 0.2
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 0.025
-    nt.links.new(kit.grain(nt, 16, 5), bump.inputs["Height"])
+    nt.links.new(kit.maths(nt, "ADD", kit.grain(nt, 16, 5), kit.maths(nt, "MULTIPLY", kit.maths(nt, "MULTIPLY", _cracks(nt), steep), 1.6)), bump.inputs["Height"])
     nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
     thing = kit.soup("ground", verts, faces, mat)
     thing.data.shade_smooth()
@@ -365,37 +410,50 @@ def _vector(nt, op, a, b):
     return node.outputs[0]
 
 
+def _waves(nt, turn, long, bend=2.2):
+    """One train of waves, `long` metres from crest to crest, that runs towards `turn` degrees."""
+    place = nt.nodes.new("ShaderNodeMapping")
+    place.vector_type = "TEXTURE"
+    place.inputs["Rotation"].default_value = (0, 0, math.radians(turn))
+    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], place.inputs[0])
+    node = nt.nodes.new("ShaderNodeTexWave")
+    for key, value in (("Scale", 0.314 / long), ("Distortion", bend), ("Detail", 2.0), ("Detail Scale", 1.6), ("Detail Roughness", 0.5)):
+        node.inputs[key].default_value = value
+    nt.links.new(place.outputs[0], node.inputs["Vector"])
+    return node.outputs[1]
+
+
 def sea(wake=(), shades=()):
     """One flat sheet. What the shader needs about the coast is in one map: shallow, foam, calm."""
-    x0, x1, y0, y1 = -14.0, 15.0, -9.0, 9.0
+    x0, x1, y0, y1 = -18.0, 18.0, -13.0, 13.0
 
     def coast():
         x, y = grid(x0, x1, y0, y1, 0.02)
         west, east, skerry = shores(x, y)
         out = -np.maximum(np.maximum(west, east), skerry)
         for sx, sy, r, _ in STACKS:
-            out = np.minimum(out, np.hypot(x - sx, y - sy) - r)
+            out = np.minimum(out, np.hypot(x - sx, y - sy) - r * 0.70 + 0.10 * (fbm(x * 3, y * 3, 3, 76) - 0.5))
         canal = step(0.95, 0.70, np.abs(x - 1.3)) * step(-2.4, -1.5, y) * step(2.6, 1.5, y)
         sand = sandy(x, y) * step(0.0, 1.0, east + 1.5)
         wob = out + 0.30 * (fbm(x * 1.1, y * 1.1, 3, 70) - 0.5)
-        shallow = np.maximum(np.exp(-np.maximum(wob, 0) / 0.55) * 0.75, sand * np.exp(-np.maximum(wob, 0) / 1.0))
+        shallow = np.maximum(np.exp(-np.maximum(wob, 0) / 0.42) * 0.70, sand * np.exp(-np.maximum(wob, 0) / 0.95))
         shallow = np.maximum(shallow, canal * 0.30)
-        # surf: a solid edge, then two torn lines further out, heavier where the swell comes in from the south-west
-        lee = 0.45 + 0.55 * step(-0.4, 0.9, fbm(x * 0.5, y * 0.5, 2, 71) + 0.05 * (-x * 0.35 - y * 0.8))
-        edge = step(0.17, 0.0, out + 0.10 * (fbm(x * 6, y * 6, 3, 72) - 0.5))
-        line = lambda at, wide: np.exp(-(((wob - at) / wide) ** 2)) * step(0.36, 0.60, fbm(x * 2.0 + at * 9, y * 2.0, 3, 73))
-        foam = np.maximum(edge, np.maximum(0.80 * line(0.36, 0.07), 0.55 * line(0.72, 0.08)))
-        froth = 0.62 * step(0.75, 0.05, wob) * step(0.35, 0.75, fbm(x * 1.6, y * 1.6, 3, 74))
-        foam = np.maximum(foam, froth) * lee * (1 - 0.90 * canal)
-        foam = np.where(canal > 0.5, 0.35 * step(0.05, 0.0, out), foam)
+        # the lee: behind the reefs the water lies still, and the swell only runs far out
+        lee = step(8.5, 3.2, out + 1.6 * (fbm(x * 0.35, y * 0.35, 3, 71) - 0.5))
+        # foam lives on the shore line only: one torn hem, heavier under the cliffs than on the sand
+        ragged = fbm(x * 5, y * 5, 3, 72)
+        hem = step(0.15, 0.02, out + 0.16 * (ragged - 0.45))
+        swash = 0.42 * np.exp(-(((wob - 0.27) / 0.045) ** 2)) * step(0.46, 0.62, fbm(x * 1.7 + 4, y * 1.7, 3, 73))
+        foam = np.maximum(hem * (0.55 + 0.45 * step(0.35, 0.6, fbm(x * 1.4, y * 1.4, 3, 74))), swash) * (1 - 0.92 * canal)
+        foam = np.where(canal > 0.5, 0.25 * step(0.04, 0.0, out), foam)
         for ax, ay, spread, strong in wake:
             behind = y - ay
             arm = np.exp(-(((np.abs(x - ax) - 0.20 - spread * behind) / 0.07) ** 2)) * step(0, 0.1, behind) * step(2.4, 0.4, behind)
             churn = np.exp(-(((x - ax) / 0.16) ** 2)) * step(0, 0.1, behind) * step(1.8, 0.3, behind)
             foam = np.maximum(foam, strong * np.maximum(arm, churn) * (0.4 + 0.6 * noise(x * 14, y * 9, 75)))
-        return np.stack([shallow, np.clip(foam, 0, 1), np.maximum(canal, 0)], -1).astype(np.float32)
+        return np.stack([shallow, np.clip(foam, 0, 1), np.maximum(canal, lee)], -1).astype(np.float32)
 
-    img = picture("shore", kept(f"shore {wake}", coast))
+    img = picture("shore", kept(f"shore {wake} {DIAL} {DIAL_SCALE}", coast))
 
     mat, nt, bsdf = kit._nodes("sea")
     m = lambda op, *v: kit.maths(nt, op, *v)
@@ -403,9 +461,15 @@ def sea(wake=(), shades=()):
     nt.links.new(_textured(nt, img, x0, x1, y0, y1), part.inputs[0])
     near, white, calm = part.outputs[0], part.outputs[1], part.outputs[2]
     drift = kit.grain(nt, 0.10, 3, 0.4)
-    deep = kit.blend(nt, kit.ramp(nt, drift, 0.3, 0.7), (0.004, 0.030, 0.050), (0.008, 0.052, 0.070))
-    shelf = kit.blend(nt, kit.ramp(nt, near, 0.35, 0.95), (0.020, 0.150, 0.160), (0.150, 0.330, 0.270))
-    water = kit.blend(nt, kit.ramp(nt, near, 0.02, 0.42), deep, shelf)
+    deep = kit.blend(nt, kit.ramp(nt, drift, 0.3, 0.7), (0.002, 0.032, 0.056), (0.004, 0.056, 0.078))
+    # weed and stones show through where it is not deep
+    weed = kit.ramp(nt, kit.grain(nt, 1.5, 5, 0.8), 0.46, 0.60)
+    shelf = kit.blend(nt, kit.ramp(nt, near, 0.35, 0.95), (0.012, 0.120, 0.130), (0.120, 0.300, 0.240))
+    shelf = kit.blend(nt, m("MULTIPLY", weed, 0.62), shelf, (0.010, 0.060, 0.062))
+    water = kit.blend(nt, kit.ramp(nt, near, 0.02, 0.50), deep, shelf)
+    # long soft swell, seen as light and dark and not as sparks
+    roll = kit.ramp(nt, kit.grain(nt, 0.62, 3, 0.5, stretch=(1, 0.34, 1)), 0.38, 0.64)
+    water = kit.blend(nt, m("MULTIPLY", roll, 0.30), water, (0.012, 0.085, 0.100))
     # foam breaks into a net
     net = nt.nodes.new("ShaderNodeTexVoronoi")
     net.feature = "DISTANCE_TO_EDGE"
@@ -421,21 +485,23 @@ def sea(wake=(), shades=()):
     nt.links.new(warp, add.inputs[2])
     nt.links.new(add.outputs[0], net.inputs["Vector"])
     holes = m("SUBTRACT", 1.0, kit.ramp(nt, net.outputs[0], 0.02, 0.22))
-    froth = kit.ramp(nt, m("ADD", m("MULTIPLY", white, 1.25), m("MULTIPLY", m("SUBTRACT", holes, 0.75), 0.62)), 0.30, 0.72)
+    froth = kit.ramp(nt, m("ADD", m("MULTIPLY", white, 1.25), m("MULTIPLY", m("SUBTRACT", holes, 0.75), 0.78)), 0.26, 0.86)
     # white horses far out
-    caps = kit.ramp(nt, m("MULTIPLY", kit.grain(nt, 2.6, 4, 0.6, stretch=(1, 0.45, 1)), kit.ramp(nt, kit.grain(nt, 0.35, 2), 0.45, 0.65)), 0.60, 0.66, 0, 0.55)
-    froth = m("MAXIMUM", froth, m("MULTIPLY", caps, m("SUBTRACT", 1.0, calm)))
-    nt.links.new(kit.blend(nt, froth, water, (0.80, 0.80, 0.76)), bsdf.inputs["Base Color"])
-    nt.links.new(kit.ramp(nt, froth, 0, 1, 0.20, 0.85), bsdf.inputs["Roughness"])
+    caps = kit.ramp(nt, m("MULTIPLY", kit.grain(nt, 2.6, 4, 0.6, stretch=(1, 0.45, 1)), kit.ramp(nt, kit.grain(nt, 0.35, 2), 0.45, 0.65)), 0.60, 0.66, 0, 0.35)
+    froth = m("MAXIMUM", froth, m("MULTIPLY", caps, m("POWER", m("SUBTRACT", 1.0, calm), 2.0)))
+    # under the foam the water is full of air, and pale
+    water = kit.blend(nt, m("MULTIPLY", kit.ramp(nt, white, 0.05, 0.75), 0.55), water, (0.17, 0.33, 0.31))
+    nt.links.new(kit.blend(nt, froth, water, (0.62, 0.65, 0.62)), bsdf.inputs["Base Color"])
+    nt.links.new(m("MAXIMUM", kit.ramp(nt, froth, 0, 1, 0.16, 0.85), kit.ramp(nt, calm, 0, 1, 0.22, 0.30)), bsdf.inputs["Roughness"])
     bsdf.inputs["IOR"].default_value = 1.33
     tilt = nt.nodes.new("ShaderNodeBump")
     tilt.inputs["Distance"].default_value = 1.0
-    swell = kit.grain(nt, 1.05, 2, 0.5, stretch=(1, 0.42, 1))
+    swell = m("ADD", m("MULTIPLY", _waves(nt, -37, 1.25), 0.62), m("MULTIPLY", _waves(nt, -12, 0.66), 0.38))
     chop = kit.grain(nt, 4.4, 3, 0.7, stretch=(1, 0.55, 1))
     rip = kit.grain(nt, 13.0, 2, 0.4)
-    still = m("SUBTRACT", 1.0, m("MULTIPLY", calm, 0.55))
-    height = m("ADD", m("ADD", m("MULTIPLY", swell, 0.25), m("MULTIPLY", chop, 0.105)), m("MULTIPLY", rip, 0.014))
-    nt.links.new(m("ADD", m("MULTIPLY", height, still), m("MULTIPLY", froth, 0.01)), tilt.inputs["Height"])
+    still = lambda least: kit.ramp(nt, calm, 0, 1, 1.0, least)
+    height = m("ADD", m("ADD", m("MULTIPLY", m("MULTIPLY", swell, 0.105), still(0.30)), m("MULTIPLY", m("MULTIPLY", chop, 0.060), still(0.14))), m("MULTIPLY", m("MULTIPLY", rip, 0.010), still(0.35)))
+    nt.links.new(m("ADD", height, m("MULTIPLY", froth, 0.01)), tilt.inputs["Height"])
     nt.links.new(tilt.outputs[0], bsdf.inputs["Normal"])
     # the gold on the water: waves that lean between the eye and the sun, as a water shader in a page would do it
     vector = lambda op, a, b=None: _vector(nt, op, a, b)
@@ -445,9 +511,9 @@ def sea(wake=(), shades=()):
     lean.operation = "DOT_PRODUCT"
     nt.links.new(tilt.outputs[0], lean.inputs[0]), nt.links.new(half, lean.inputs[1])
     facing = m("MAXIMUM", lean.outputs["Value"], 0.0)
-    gold = m("ADD", m("MULTIPLY", m("POWER", facing, 34.0), 0.36), m("MULTIPLY", m("POWER", facing, 260.0), 1.5))
+    gold = m("ADD", m("MULTIPLY", m("POWER", facing, 34.0), 0.17), m("MULTIPLY", m("POWER", facing, 200.0), 0.9))
     gold = m("MULTIPLY", gold, m("SUBTRACT", 1.0, m("MULTIPLY", froth, 0.8)))
-    gold = m("MULTIPLY", gold, m("SUBTRACT", 1.0, m("MULTIPLY", calm, 0.75)))
+    gold = m("MULTIPLY", gold, m("SUBTRACT", 1.0, m("MULTIPLY", calm, 0.55)))
     if shades:
         spot = nt.nodes.new("ShaderNodeSeparateXYZ")
         nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"], spot.inputs[0])
@@ -485,7 +551,8 @@ def rocks():
         verts.append(p), faces.append(f + count), tint.append(col)
         count += len(v)
 
-    x, y = rng.uniform(-11.7, 12.3, 60000), rng.uniform(-4.7, 4.7, 60000)
+    x = np.concatenate([rng.uniform(-11.7, 7.4, 48000), rng.uniform(DIAL[0] - 3, DIAL[0] + 3, 9600)])
+    y = np.concatenate([rng.uniform(-4.7, 4.7, 48000), rng.uniform(DIAL[1] - 3, DIAL[1] + 3, 9600)])
     west, east, skerry = shores(x, y)
     inland = np.maximum(west, east)
     sand = sandy(x, y)
@@ -501,13 +568,27 @@ def rocks():
             continue
         placed = np.vstack([placed, (x[i], y[i], r)])
         put((shapes if r > 0.14 else small)[i % 7], (x[i], y[i], SEA + r * 0.12), (r * rng.uniform(0.9, 1.3), r, r * rng.uniform(0.8, 1.25)), rng.uniform(0, 6.3), rng.uniform(0.75, 1.15))
+    # stones that lie on the dial's reef, clear of the ring
+    a, far = rng.uniform(0, 2 * math.pi, 420), DIAL_R + 0.16 + rng.uniform(0, 1.25, 420)
+    x, y = DIAL[0] + far * np.cos(a), DIAL[1] + far * np.sin(a)
+    z, f = height_at(x, y)
+    for i in np.flatnonzero(f["skerry"] > 0.08):
+        r = 0.030 + 0.13 * rng.random() ** 2.2
+        if far[i] - r < DIAL_R + 0.10 or (np.hypot(placed[:, 0] - x[i], placed[:, 1] - y[i]) < (placed[:, 2] + r) * 0.85).any():
+            continue
+        placed = np.vstack([placed, (x[i], y[i], r)])
+        put(small[i % 7], (x[i], y[i], z[i] + r * 0.25), (r * rng.uniform(0.9, 1.4), r, r * rng.uniform(0.7, 1.0)), rng.uniform(0, 6.3), rng.uniform(0.8, 1.25))
     for i, (sx, sy, r, h) in enumerate(STACKS):
         put(shapes[i % 7], (sx, sy, SEA + h * 0.18), (r, r * 0.85, h), i * 1.3, 1.0)
         put(shapes[(i + 3) % 7], (sx + r * 0.7, sy - r * 0.5, SEA), (r * 0.55, r * 0.6, h * 0.45), i * 2.1, 0.9)
     mat, nt, bsdf = kit._nodes("rock")
     tone = nt.nodes.new("ShaderNodeVertexColor")
     tone.layer_name = "tint"
-    nt.links.new(tone.outputs[0], bsdf.inputs["Base Color"])
+    stone = _chiselled(nt, tone.outputs[0], 1.0)
+    nt.links.new(kit.used(nt, stone, (0.40, 0.33, 0.26), 0.45), bsdf.inputs["Base Color"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Distance"].default_value = 0.030
+    nt.links.new(_cracks(nt), bump.inputs["Height"]), nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
     bsdf.inputs["Roughness"].default_value = 0.8
     return kit.soup("rocks", np.concatenate(verts), np.concatenate(faces), mat, np.concatenate(tint)), placed
 
@@ -555,8 +636,8 @@ def grass(amount=1.0):
     good = wheat(wx, wy) > 0.5
     wx, wy = wx[good], wy[good]
     gust = wind(wx * 1.6 + 3, wy * 1.6)
-    ripe = dye(np.array((0.80, 0.52, 0.15)), np.array((1.0, 0.80, 0.38)), 0.35 + 0.65 * gust) * rng.uniform(0.8, 1.2, len(wx))[:, None]
-    v2, t2 = _blades(wx, wy, 0 * wx, rng.uniform(0.12, 0.17, len(wx)), 0.30 + 0.4 * gust, 0.0085, np.array((0.62, 0.40, 0.11)) + 0 * ripe, ripe, rng)
+    ripe = dye(np.array((0.95, 0.62, 0.15)), np.array((1.0, 0.84, 0.40)), 0.35 + 0.65 * gust) * rng.uniform(0.8, 1.2, len(wx))[:, None]
+    v2, t2 = _blades(wx, wy, 0 * wx, rng.uniform(0.12, 0.17, len(wx)), 0.30 + 0.4 * gust, 0.0085, np.array((0.80, 0.50, 0.13)) + 0 * ripe, ripe, rng)
     verts, tint = np.concatenate([v1, v2]), np.concatenate([t1, t2])
     faces = np.arange(len(verts), dtype=np.int32).reshape(-1, 3)
     return kit.soup("grass", verts, faces, kit.leafy("blade", (0, 0, 0), (0.62, 0.55, 0.12), 0.45, "tint"), tint)
@@ -567,7 +648,7 @@ def bushes(places):
     places: x, y, z, crown radius, trunk height, how flat, kind (0 pine, 1 broadleaf, 2 gorse)."""
     rng = np.random.default_rng(13)
     core_v, core_f = kit.lump(3, 2, 0.5, 1.0, faceted=False)
-    verts, faces, tint, cv, cf, trunks = [], [], [], [], [], []
+    verts, tint, cv, cf, trunks = [], [], [], [], []
     total = base = 0
     TONES = [((0.020, 0.045, 0.018), (0.085, 0.130, 0.035)), ((0.035, 0.065, 0.015), (0.170, 0.200, 0.045)), ((0.045, 0.070, 0.015), (0.62, 0.42, 0.04))]
     for x, y, z, r, up, flat, kind in places:

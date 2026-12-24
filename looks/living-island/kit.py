@@ -3,7 +3,7 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 RNG = np.random.default_rng(20)
 
@@ -112,8 +112,36 @@ def grain(nt, scale, detail=3, warp=0.0, kind="Object", stretch=(1, 1, 1)):
     return node.outputs[0]
 
 
-def paint(name, rgb, rough=0.6, metal=0.0, worn=None, amount=0.35, scale=5.0, bump=0.0, glow=0.0, coat=0.0, stretch=(1, 1, 1)):
-    """One surface. `worn` is a second colour that shows through in patches."""
+def used(nt, colour, bare=None, wear=0.0, grime=0.0, foot=None, reach=0.10):
+    """What years outdoors do to a surface: paint gone from the edges, dirt in the corners, damp at the foot.
+    In a page this is one baked picture. foot: from this height down to that one, how strong."""
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    if wear:
+        soft = nt.nodes.new("ShaderNodeBevel")
+        soft.samples = 6
+        soft.inputs["Radius"].default_value = 0.022
+        same = nt.nodes.new("ShaderNodeVectorMath")
+        same.operation = "DOT_PRODUCT"
+        nt.links.new(soft.outputs[0], same.inputs[0]), nt.links.new(geo.outputs["Normal"], same.inputs[1])
+        edge = ramp(nt, same.outputs["Value"], 0.995, 0.86)
+        rubbed = ramp(nt, grain(nt, 11.0, 4, 0.4), 0.36, 0.60)
+        colour = blend(nt, maths(nt, "MULTIPLY", maths(nt, "MULTIPLY", edge, rubbed), wear), colour, bare)
+    if foot:
+        where = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], where.inputs[0])
+        up = maths(nt, "ADD", where.outputs[2], maths(nt, "MULTIPLY", maths(nt, "SUBTRACT", grain(nt, 9.0, 4, stretch=(1, 1, 0.35)), 0.5), 0.35))
+        colour = blend(nt, ramp(nt, up, foot[1], foot[0], foot[2], 0), colour, (0.085, 0.066, 0.044))
+    if grime:
+        dirt = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        dirt.samples = 6
+        dirt.inputs["Distance"].default_value = reach
+        colour = blend(nt, ramp(nt, dirt.outputs["AO"], 0.85, 0.30, 0, grime), colour, (0.050, 0.036, 0.026))
+    return colour
+
+
+def paint(name, rgb, rough=0.6, metal=0.0, worn=None, amount=0.35, scale=5.0, bump=0.0, glow=0.0, coat=0.0, stretch=(1, 1, 1), bare=None, wear=0.0, grime=0.0, foot=None, tint=None, runs=0.0):
+    """One surface. `worn` is a second colour that shows through in patches, `runs` are streaks of rain,
+    `tint` names a colour for each point that is laid over it."""
     key = name
     if key in _paints:
         return _paints[key]
@@ -124,7 +152,20 @@ def paint(name, rgb, rough=0.6, metal=0.0, worn=None, amount=0.35, scale=5.0, bu
     if worn is None:
         worn = tuple(c * 0.6 for c in rgb)
     patch = ramp(nt, grain(nt, scale, 5, 0.3, stretch=stretch), 0.42, 0.72, 0, amount)
-    nt.links.new(blend(nt, patch, rgb, worn), bsdf.inputs["Base Color"])
+    colour = blend(nt, patch, rgb, worn)
+    if runs:
+        streak = ramp(nt, grain(nt, 15.0, 3, stretch=(1, 1, 0.07)), 0.50, 0.72, 0, runs)
+        colour = blend(nt, streak, colour, tuple(c * 0.34 for c in worn))
+    if tint:
+        node = nt.nodes.new("ShaderNodeVertexColor")
+        node.layer_name = tint
+        lay = nt.nodes.new("ShaderNodeMix")
+        lay.data_type, lay.blend_type = "RGBA", "MULTIPLY"
+        lay.inputs[0].default_value = 1.0
+        nt.links.new(colour, lay.inputs[6]), nt.links.new(node.outputs[0], lay.inputs[7])
+        colour = lay.outputs[2]
+    colour = used(nt, colour, bare or worn, wear, grime, foot)
+    nt.links.new(colour, bsdf.inputs["Base Color"])
     if bump:
         node = nt.nodes.new("ShaderNodeBump")
         node.inputs["Strength"].default_value = 1
