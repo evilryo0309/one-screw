@@ -7,6 +7,8 @@ from mathutils import Matrix, Vector
 
 TAU = math.tau
 CARD = 0.035
+# for the browser: no bevels, which are finer than a pixel there, and the cut edge of a card is a paper of its own
+LIVE = False
 _stack = []
 _mats = {}
 
@@ -177,6 +179,19 @@ def shade():
     return _material("shade", (0.2, 0.205, 0.215), grain=0)
 
 
+def cut(mat):
+    """The edge that the knife leaves: the core of the card shows there."""
+    return _material(f"{mat.name} cut", mat.diffuse_color[:3], grain=0) if LIVE else mat
+
+
+def edge_of(thing, mat, faces):
+    """Marks faces of a card as its cut edge."""
+    thing.data.materials.append(cut(mat))
+    for polygon in thing.data.polygons:
+        polygon.material_index = 1 if faces(polygon) else 0
+    return thing
+
+
 def lacquer():
     return _material("lacquer", (1.0, 0.36, 0.02), rough=0.28, metal=0.75, grain=0, sheen=0.6)
 
@@ -213,6 +228,7 @@ def arc(x, y, r, a0, a1, n=24):
 
 def sheet(name, outer, holes=(), thick=CARD, mat=None, at=(0, 0, 0), rot=(0, 0, 0), edge=0.004):
     """A flat piece of card cut along an outline, lying on z = 0 of its own axes."""
+    edge = 0 if LIVE else edge
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions, curve.fill_mode = "2D", "BOTH"
     curve.extrude = max(thick / 2 - edge, 0.001)
@@ -229,7 +245,8 @@ def sheet(name, outer, holes=(), thick=CARD, mat=None, at=(0, 0, 0), rot=(0, 0, 
     bpy.data.objects.remove(temp)
     bpy.data.curves.remove(curve)
     data.transform(Matrix.Translation((0, 0, thick / 2)))
-    return add(name, data, mat or white(), at, rot)
+    mat = mat or white()
+    return edge_of(add(name, data, mat, at, rot), mat, lambda polygon: abs(polygon.normal.z) < 0.5)
 
 
 def upright(name, outer, holes=(), thick=CARD, mat=None, at=(0, 0, 0), faces=0.0):
@@ -251,7 +268,7 @@ def solid(name, verts, faces, mat=None, at=(0, 0, 0), rot=(0, 0, 0), edge=0.006,
         for polygon in data.polygons:
             polygon.use_smooth = True
         data.set_sharp_from_angle(angle=math.radians(smooth))
-    if edge:
+    if edge and not LIVE:
         bevel = thing.modifiers.new("edge", "BEVEL")
         bevel.width, bevel.segments, bevel.limit_method = edge, 1, "ANGLE"
         bevel.angle_limit = math.radians(25)
@@ -270,6 +287,8 @@ def folded(name, verts, faces, thick=CARD, mat=None, at=(0, 0, 0), rot=(0, 0, 0)
     thing = solid(name, verts, faces, mat, at, rot, edge=0)
     skin = thing.modifiers.new("card", "SOLIDIFY")
     skin.thickness, skin.offset, skin.use_even_offset = thick, 0, True
+    thing.data.materials.append(cut(mat or white()))
+    skin.material_offset_rim = 1
     return thing
 
 
@@ -309,7 +328,8 @@ def ribbon(name, points, lo, hi, z, tall, mat=None, keep=lambda s, p: True):
             if keep(s, p) and keep(s, points[i - 1]):
                 k, j = 4 * i, 4 * (i - 1)
                 faces += [(j + 1, k + 1, k + 3, j + 3), (j, k, k + 1, j + 1), (j + 2, j + 3, k + 3, k + 2), (j, j + 1, j + 3, j + 2), (k, k + 2, k + 3, k + 1)]
-    return solid(name, verts, faces, mat, edge=0)
+    mat = mat or white()
+    return edge_of(solid(name, verts, faces, mat, edge=0), mat, lambda polygon: abs(polygon.normal.z) < 0.5)
 
 
 def finer(points, step):

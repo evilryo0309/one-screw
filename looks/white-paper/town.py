@@ -3,6 +3,7 @@
 blender --background --factory-startup --python town.py -- <out folder> <view>[@2x] ... [name=value] ...
 
 moment=<file> seconds=<where the dial stands> crash=<name in CRASHES, or none> amber=<part> show another moment.
+live=<file> writes the shapes for the browser instead, every part at rest. pack.mjs makes the model file from them.
 bounces=0 leaves out all bounced light. measure=1 prints how large each part is on the screen, and renders nothing.
 """
 import json
@@ -17,6 +18,8 @@ from mathutils import Vector
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
+import live  # noqa: E402
+import paper  # noqa: E402
 from paper import (  # noqa: E402
     TAU, amber, arc, bare, box, circle, dark, eye, finer, folded, group, lacquer, page, painted, pleats, rect, red, ribbon,
     rings, round_rect, shade, sheet, solid, upright, white,
@@ -24,9 +27,13 @@ from paper import (  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 options = dict(a.split("=") for a in args if "=" in a)
-out, *shots = [a for a in args if "=" not in a]
+out, *shots = [a for a in args if "=" not in a] or [None]
+paper.LIVE = "live" in options
 town = json.loads((HERE.parent.parent / "town" / "layout.json").read_text("utf8"))
 moment = json.loads((HERE / options.get("moment", "moment.json")).read_text("utf8"))
+if paper.LIVE:
+    moment = live.at_rest(moment)
+    options["crash"] = "none"
 views = json.loads((HERE / "views.json").read_text("utf8"))
 SECONDS = float(options.get("seconds", 12.72))
 # what drives (amber), what it hits (red), where they touch, and the cracks: way, length, width, bend
@@ -579,9 +586,9 @@ if HIT:
 
 def screw():
     """The one thing here that is not paper."""
-    n, tall, pitch = 40, 0.86, 0.115
+    n, tall, pitch = 24 if paper.LIVE else 40, 0.86, 0.115
     verts, faces = [], []
-    rows = int(tall / pitch * 14)
+    rows = int(tall / pitch * (8 if paper.LIVE else 14))
     for k in range(rows + 1):
         z = tall * k / rows
         point = min(1.0, 0.12 + z / 0.26)
@@ -738,6 +745,16 @@ scene.view_settings.view_transform = "Standard"
 scene.view_settings.look = "None"
 scene.view_settings.exposure = float(options.get("exposure", 0))
 scene.render.image_settings.file_format = "PNG"
+
+if paper.LIVE:
+    town_things = set().union(*made.values())
+    before = set(bpy.data.objects)
+    screw()
+    made["screw"] = set(bpy.data.objects) - before
+    made["ground"] = set(GROUND)
+    made["houses"] = before - town_things - made["ground"]
+    live.write(options["live"], made)
+    sys.exit()
 
 for shot in shots:
     name, _, factor = shot.partition("@")
