@@ -5,7 +5,7 @@ import { WINDOWS, type WindowName } from '../../../tools/browser.ts';
 import { openTrial } from './open.ts';
 import type { Asked } from './trial.ts';
 
-export const MOMENTS: Readonly<Record<string, Asked>> = {
+const MOMENTS: Readonly<Record<string, Asked>> = {
   '2': { accident: 0, seconds: 2, more: { lit: 'signal' } },
   '7.3': { accident: 2, seconds: 20 },
   '12.7': { accident: 0, seconds: 20 },

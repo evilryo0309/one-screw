@@ -12,7 +12,7 @@ const DEGREE = Math.PI / 180;
 /** A wide window lower than this is a phone on its side. */
 const LOW = 500;
 /** The card lies on the page, and a finger touches the top of the folds. In metres and in fan radii. */
-export const LIES = 0.02;
+const LIES = 0.02;
 const FACE = 0.05;
 /** The screw's length in fan radii. */
 export const SCREW = 0.6;
