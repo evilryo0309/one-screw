@@ -49,21 +49,21 @@ npx biome format --write src/night-lanterns/assets/night.json
 
 The other way added up nine live lamps at every pixel instead of the pools. Commit c24119e has both behind `?light=`. The pictures are equally near to the drawn ones. The pools stayed because they ask less of the graphics card:
 
-| One frame at 390 x 844                          | Baked pools | Nine live lamps |
-| ----------------------------------------------- | ----------- | --------------- |
-| Software renderer, scale 1, half of all frames  | 141 to 152 ms | 197 to 200 ms |
-| RTX 4070 Laptop, 21 megapixels, half of all frames | 3.3 to 3.9 ms | 3.4 to 4.1 ms |
+| One frame at 390 x 844                             | Baked pools   | Nine live lamps |
+| -------------------------------------------------- | ------------- | --------------- |
+| Software renderer, scale 1, half of all frames     | 141 to 152 ms | 197 to 200 ms   |
+| RTX 4070 Laptop, 21 megapixels, half of all frames | 3.3 to 3.9 ms | 3.4 to 4.1 ms   |
 
 Measured on the built page with `live.ts` and `speed.ts`, in headless Chrome on an RTX 4070 Laptop, while other work held all 22 processor threads at 100%. Best of four runs, without the tin toy's town, which `index.html` still fetches for every look:
 
-|                              | Processor as it is | 4 times slower |
-| ---------------------------- | ------------------ | -------------- |
-| First visit                  | 1512 KB            | 1512 KB        |
-| To play at 10 Mbit/s         | 2.5 s              | 3.9 s          |
-| 95% of frames come within    | 17.0 ms            | 17.0 ms        |
-| Slowest frame                | 23.4 ms            | 33.4 ms        |
-| Script in 95% of frames      | 3.7 ms             | 11.6 ms        |
-| Graphics card in 95%         | 0.5 ms             | 3.4 ms         |
+|                           | Processor as it is | 4 times slower |
+| ------------------------- | ------------------ | -------------- |
+| First visit               | 1512 KB            | 1512 KB        |
+| To play at 10 Mbit/s      | 2.5 s              | 3.9 s          |
+| 95% of frames come within | 17.0 ms            | 17.0 ms        |
+| Slowest frame             | 23.4 ms            | 33.4 ms        |
+| Script in 95% of frames   | 3.7 ms             | 11.6 ms        |
+| Graphics card in 95%      | 0.5 ms             | 3.4 ms         |
 
 No phone's graphics card was measured. Turning time back to 2 s gives the same picture to the last bit.
 
@@ -72,7 +72,7 @@ No phone's graphics card was measured. Turning time back to 2 s gives the same p
 - Holes, the lit part, the way sign, strain, and the screw in the hand or in a part. The screw always stands on its post.
 - Pictures for other windows. Another upright phone shows the middle of the same pictures. A short phone, a sideways one and the desktop each need a bake of their own. This one is 0.35 MB, so expect about as much for each, and a page needs only one.
 - The sea under the dial repeats its last row for about 20 px, because the page's waves reach past the baked picture.
-- Beside the drawn picture: the tram's roof is redder, the bridge deck is bluer when the tram is on it, and the sparks of the crash are larger.
+- Beside the drawn picture: the flour cart's long pink smear on the wet stones is much weaker, the bridge's rails stay blue where the tram's light should turn them gold, the tram's roof is redder, and the sparks of the crash are larger and fewer.
 
 ## Weak points
 
