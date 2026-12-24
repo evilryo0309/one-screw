@@ -16,7 +16,7 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
-const out = at('../src/page/assets');
+const out = at('../src/tin/assets');
 mkdirSync(out, { recursive: true });
 await MeshoptEncoder.ready;
 const io = new NodeIO()

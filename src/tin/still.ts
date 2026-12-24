@@ -85,6 +85,13 @@ export class Still {
     this.#taken = 0;
   }
 
+  /** Runs some work as if it drew one of the many pictures. */
+  async within(work: () => Promise<unknown>): Promise<void> {
+    this.renderer.setRenderTarget(this.#one);
+    await work();
+    this.renderer.setRenderTarget(null);
+  }
+
   resize(width: number, height: number): void {
     this.#one.setSize(width, height);
     this.#sum.setSize(width, height);

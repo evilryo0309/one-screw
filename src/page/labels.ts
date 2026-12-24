@@ -1,0 +1,15 @@
+import type { Language } from '../play/words.ts';
+
+/** Words that nobody sees and a screen reader says. */
+export const LABELS = {
+  dial: { zh: '時間轉盤', en: 'Time dial' },
+  seconds: { zh: '{n} 秒', en: '{n} seconds' },
+  parts: { zh: '把螺絲鎖進哪個零件', en: 'Put the screw into' },
+  accidents: { zh: '意外', en: 'Accidents' },
+  accident: { zh: '第 {n} 場', en: 'Accident {n}' },
+  saved: { zh: '第 {n} 場，已救回', en: 'Accident {n}, saved' },
+  sound: { zh: '聲音', en: 'Sound' },
+} as const satisfies Record<string, Readonly<Record<Language, string>>>;
+
+export const label = (key: keyof typeof LABELS, language: Language, n: string | number = ''): string =>
+  LABELS[key][language].replace('{n}', `${n}`);
