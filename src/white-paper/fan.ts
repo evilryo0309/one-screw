@@ -17,6 +17,8 @@ const NUMBERS = { every: 5, last: 15, at: 1.235, high: 0.165 };
 const LEANS_BACK = Math.sin(55 * DEGREE);
 /** The teeth of a torn end, in degrees. */
 const TEETH = 3.2;
+/** How far the two ends of a torn scale stand apart, in degrees. */
+const GAP = 5;
 
 const spot = (far: number, angle: number): Spot2 => [
   far * Math.cos(angle * DEGREE),
@@ -104,11 +106,41 @@ export interface Scale {
   }[];
   /** Where the ring is torn away and the red shows. */
   readonly red?: Outline;
-  readonly numbers: readonly {
-    readonly text: string;
-    readonly glyphs: readonly Glyph[];
-    readonly corners: Outline;
-  }[];
+  readonly numbers: readonly Written[];
+}
+
+interface Written {
+  readonly text: string;
+  readonly glyphs: readonly Glyph[];
+  readonly corners: Outline;
+}
+
+/** A number on the scale, upright for the reader wherever it stands. */
+function written(text: string, angle: number): Written {
+  const [cx, cy] = spot(NUMBERS.at, angle);
+  const wide = 0.62 * text.length + 0.1 * (text.length - 1);
+  const place =
+    (nth: number) =>
+    ([x, y]: Spot2): Spot2 => [
+      cx + (x + nth * 0.72 - wide / 2 - 0.02) * NUMBERS.high * LEANS_BACK,
+      cy + (y - 0.5) * NUMBERS.high,
+    ];
+  const glyphs = [...text].flatMap((digit, nth) =>
+    numeral(digit).map(({ outline, holes }) => ({
+      outline: outline.map(place(nth)),
+      holes: holes.map((hole) => hole.map(place(nth))),
+    })),
+  );
+  return { text, glyphs, corners: glyphs.flatMap(({ outline }) => outline) };
+}
+
+/** Whether a number stands beside the place where the scale is torn, not in it. */
+function clearOf(torn: number, corners: Outline): boolean {
+  const past = corners.map(([x, y]) => {
+    const by = torn - Math.atan2(y, x) / DEGREE;
+    return by - 360 * Math.round(by / 360);
+  });
+  return Math.max(...past) < -TEETH / 2 || Math.min(...past) > GAP + TEETH / 2;
 }
 
 /** A strip of a ring between two angles, with teeth where it was torn. */
@@ -163,28 +195,17 @@ export function scaleOf(fan: FanPlan, crash: number | undefined): Scale {
       ? [[first, last, [false, false]]]
       : [
           [first, torn, [false, true]],
-          [torn - 5, last, [true, false]],
+          [torn - GAP, last, [true, false]],
         ];
   const seconds = Array.from({ length: SECONDS + 1 }, (_, i) => i);
   const numbers = seconds
     .filter((second) => second % NUMBERS.every === 0 && second <= NUMBERS.last)
     .map((second) => {
       const text = `${second}`;
-      const [cx, cy] = spot(NUMBERS.at, handAt(fan, second));
-      const wide = 0.62 * text.length + 0.1 * (text.length - 1);
-      const place =
-        (nth: number) =>
-        ([x, y]: Spot2): Spot2 => [
-          cx + (x + nth * 0.72 - wide / 2 - 0.02) * NUMBERS.high * LEANS_BACK,
-          cy + (y - 0.5) * NUMBERS.high,
-        ];
-      const glyphs = [...text].flatMap((digit, nth) =>
-        numeral(digit).map(({ outline, holes }) => ({
-          outline: outline.map(place(nth)),
-          holes: holes.map((hole) => hole.map(place(nth))),
-        })),
-      );
-      return { text, glyphs, corners: glyphs.flatMap(({ outline }) => outline) };
+      const beside = (steps: number) => written(text, handAt(fan, second) + steps * 0.5);
+      if (torn === undefined) return beside(0);
+      const nearest = Array.from({ length: 41 }, (_, i) => (i % 2 ? -1 : 1) * Math.ceil(i / 2));
+      return nearest.map(beside).find(({ corners }) => clearOf(torn, corners)) ?? beside(0);
     });
   return {
     pieces: parts.map(([a0, a1, ends], i) => ({

@@ -1,9 +1,12 @@
 import { Vector3 } from 'three';
+import type { Colour } from './papers.ts';
 
 const DEGREE = Math.PI / 180;
 /** The whole run opens the fan once. */
 const SECONDS = 20;
 const HIGH = 27 * DEGREE;
+const FRESH: Colour = [1.39, 1.29, 1.16];
+const GOLDEN: Colour = [1.5, 1.26, 0.88];
 /** The screw is stuck in at a slant, so that its head does not cover its own shadow. */
 export const LEANS = 14 * DEGREE;
 
@@ -45,4 +48,15 @@ export function towardSun(fan: FanPlan, seconds: number): Vector3 {
   const long = Math.cos(LEANS) / Math.tan(HIGH);
   const shadow = hand - Math.asin((Math.sin(LEANS) * Math.cos(hand)) / long) + fan.right * DEGREE;
   return new Vector3(-Math.cos(shadow) * Math.cos(HIGH), -Math.sin(shadow) * Math.cos(HIGH), Math.sin(HIGH));
+}
+
+/** The colour of the sun: fresh when the town starts, golden when the spring has run down. */
+export function sunlight(seconds: number): Colour {
+  const [red, green, blue] = FRESH;
+  const share = seconds / SECONDS;
+  return [
+    red + (GOLDEN[0] - red) * share,
+    green + (GOLDEN[1] - green) * share,
+    blue + (GOLDEN[2] - blue) * share,
+  ];
 }

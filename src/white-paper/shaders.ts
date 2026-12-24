@@ -1,4 +1,4 @@
-import { CUT, PAPERS } from './papers.ts';
+import { COLOURS, CUT, PAPERS } from './papers.ts';
 import { HIGH, LOW } from './shadow-map.ts';
 import { LEVEL_BELOW } from './tear.ts';
 
@@ -7,8 +7,18 @@ const DARK = PAPERS.indexOf('dark');
 const PAGE = PAPERS.indexOf('page');
 const BLUE = PAPERS.indexOf('blue');
 const GLASS = PAPERS.indexOf('glass');
+const RULED = PAPERS.indexOf('ruled');
+const SQUARED = PAPERS.indexOf('squared');
+const PRINT = PAPERS.indexOf('print');
+const TRACING = PAPERS.indexOf('tracing');
+/** Whether a lamp behind this paper is seen through it. */
+const GLOWS = `(vPaper == ${GLASS} || vPaper == ${TRACING})`;
 const f = (value: number): string => value.toFixed(5);
 
+/** Where the thread of the screw ends and its head begins. */
+const HEAD_FROM = 0.84;
+/** In metres. */
+const LINES = { every: 0.095, wide: 0.012 };
 /** How often each place looks around itself for what takes its sky away. */
 const NEARBY = 14;
 
@@ -154,7 +164,7 @@ void main() {
   float facesSun = dot(n, toSun);
   float open = facesSun > 0.0 ? textureLod(shadowDepth, inShadowMap(vAt + n * 0.03), 0.0) : 0.0;
   vec3 light = vCard * sunLight * max(facesSun, 0.0) * open;
-  if (vPaper == ${GLASS}) light += vLamp;
+  if (${GLOWS}) light += vLamp;
   gl_FragColor = vec4(light, asShare(vAt.z));
 }`;
 
@@ -249,9 +259,7 @@ uniform sampler2D tooth;
 uniform sampler2D open;
 uniform vec2 screen;
 uniform vec4 creases;
-#ifdef ROUND
-  uniform vec3 eye;
-#endif
+uniform vec3 eye;
 
 // written out one by one, because Windows warns about looking at a shadow map in a loop
 #define LOOK(disc) { \\
@@ -294,7 +302,16 @@ vec2 folds(vec2 at, out float line) {
   vec2 pixel = fwidth(at) * 0.75;
   vec2 lines = 1.0 - smoothstep(pixel, pixel * 2.2, far);
   line = max(lines.x, lines.y);
-  return side * 0.022;
+  return side * (0.018 + 0.06 * exp(-far / 0.26));
+}
+
+/** The lines of a writing pad, or of squared paper. A line is never thinner than a pixel, only paler. */
+float lined(vec2 at, bool squared) {
+  vec2 pixel = max(fwidth(at), vec2(1e-5));
+  vec2 far = (0.5 - abs(fract(at / ${f(LINES.every)}) - 0.5)) * ${f(LINES.every)};
+  vec2 wide = max(vec2(${f(LINES.wide)}), pixel);
+  vec2 line = clamp((wide * 0.5 - far) / pixel + 0.5, 0.0, 1.0) * (${f(LINES.wide)} / wide);
+  return squared ? max(line.x, line.y) : line.y;
 }
 
 /** How much sky this place sees, from the small picture, without a bright line along the edge of what stands before it. */
@@ -314,7 +331,9 @@ float skyAt(vec2 uv, float share) {
 }
 
 vec3 onScreen(vec3 light) {
-  vec3 c = clamp(light, 0.0, 1.0);
+  // the brightest tones bend instead of breaking off, so sunlit paper keeps its tooth
+  vec3 over = max(light - 0.8, 0.0);
+  vec3 c = min(light, 0.8) + 0.2 * (1.0 - exp(-over / 0.2));
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
 
@@ -323,24 +342,32 @@ void main() {
   vec3 flatly = facing();
   vec3 n = flatly;
   vec3 paper = vCard;
-  bool plain = vPaper < ${DARK} || vPaper == ${PAGE} || vPaper == ${BLUE};
+  bool plain = vPaper < ${DARK} || vPaper == ${PAGE} || vPaper == ${BLUE} || (vPaper >= ${RULED} && vPaper < ${TRACING});
   float fold = 0.0;
   if (plain) {
     bool lies = abs(n.z) > 0.6;
     vec3 across = lies ? vec3(1.0, 0.0, 0.0) : normalize(vec3(-n.y, n.x, 0.0));
     vec3 upward = lies ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
-    vec2 bumps = texture(tooth, lies ? vOwn.xy * 0.8 : vec2(dot(vOwn, across), vOwn.z) * 0.8).rg * 2.0 - 1.0;
-    if (vPaper == ${PAGE} && lies) bumps += folds(vAt.xy, fold) / 0.09;
+    vec2 sheet = lies ? vOwn.xy : vec2(dot(vOwn, across), vOwn.z);
+    if (vPaper == ${RULED} || vPaper == ${SQUARED}) paper *= mix(vec3(1.0), vec3(0.58, 0.69, 0.84), lined(sheet, vPaper == ${SQUARED}));
+    vec3 card = texture(tooth, sheet * 0.8).rgb;
+    if (vPaper >= ${CREAM} && vPaper < ${DARK}) paper *= mix(vec3(1.0), vec3(0.78, 0.7, 0.6), card.b);
+    vec2 bumps = card.rg * 2.0 - 1.0;
+    if ((vPaper == ${PAGE} || vPaper == ${PRINT}) && lies) bumps += folds(vAt.xy, fold) / 0.09;
     n = normalize(n + (across * bumps.x + upward * bumps.y) * 0.09);
   }
 
+  vec3 look = normalize(eye - vAt);
+  // the cut edge of a sheet that lies on the page is thinner than a pixel when it is seen from its end, and would break into dashes
+  if (vPaper == ${CUT} || vPaper == ${PAGE + CUT}) paper = mix(vec3(${COLOURS.page.map(f).join(', ')}), paper, smoothstep(0.06, 0.34, abs(dot(flatly, look))));
+
   float facesSun = dot(flatly, toSun);
-  float sun = 0.0;
+  float shaded = 0.0;
   vec3 through = vec3(0.0);
-  if (facesSun > 0.0) sun = max(dot(n, toSun), 0.0) * sunAt(vAt, flatly);
+  if (facesSun > 0.0) shaded = sunAt(vAt, flatly);
   #ifndef ROUND
     // card is thin, so a sheet with the sun behind it glows a little
-    else if (plain) through = vec3(1.0, 0.8, 0.58) * 0.13 * -facesSun * sunAt(vAt + toSun * 0.075, -flatly);
+    else if (plain) through = vec3(1.0, 0.8, 0.54) * 0.34 * -facesSun * sunAt(vAt + toSun * 0.075, -flatly);
   #endif
 
   vec2 uv = gl_FragCoord.xy / screen;
@@ -352,20 +379,33 @@ void main() {
   vec3 bounce = around.rgb * (0.1 + 0.8 * (1.0 - n.z)) + close.rgb * 0.08;
   // red and amber things are folded and hollow, so they light themselves
   if (vPaper == 2 || vPaper == 3) bounce += paper * sunLight * (0.3 - 0.12 * n.z);
+  if (vPaper == 1) bounce += paper * sunLight * 0.09;
 
   // paper throws light into its own corners, so they are warm and never black
   vec3 seen = pow(vec3(skyAt(uv, asShare(vAt.z))), vec3(0.85, 1.0, 1.15));
   // a lamp shines through the paper walls around it
-  bounce += vLamp * (vPaper == ${GLASS} ? 0.0 : 0.16 * (1.0 - 0.7 * abs(n.z)));
+  bounce += vLamp * (${GLOWS} ? 0.0 : 0.16 * (1.0 - 0.7 * abs(n.z)));
 
+  // the edge of a shadow is warm, because the sunlight that gets there last is red
+  vec3 sun = max(dot(n, toSun), 0.0) * pow(vec3(shaded), vec3(0.88, 1.0, 1.12));
   vec3 light = paper * (sunLight * (sun + through) + (sky + bounce) * seen);
-  if (vPaper == ${GLASS}) light += vLamp;
+  if (${GLOWS}) light += vLamp;
   #ifdef ROUND
-    vec3 look = normalize(eye - vAt);
+    // the one polished thing: it mirrors a bright sky, a dark horizon and the page
     vec3 mirrored = reflect(-look, n);
-    vec3 room = mix(around.rgb * 1.5, skyLight * 2.6, smoothstep(-0.3, 0.5, mirrored.z));
-    float shine = pow(max(dot(mirrored, toSun), 0.0), 40.0) * step(0.001, sun);
-    light = paper * (sunLight * sun * 0.75 + room) + vec3(1.0, 0.75, 0.45) * shine * 1.6;
+    float up = mirrored.z;
+    bool head = vOwn.z > ${f(HEAD_FROM)};
+    vec3 room = mix(around.rgb * 1.25 + 0.12, head ? vec3(0.1, 0.05, 0.03) : vec3(0.42, 0.27, 0.17), smoothstep(-0.45, 0.02, up));
+    room = mix(room, vec3(1.25, 1.2, 1.1), smoothstep(0.05, 0.5, up));
+    // the head was turned on a lathe, so its light lies in two fans
+    if (vOwn.z > ${f(1.03)}) {
+      float turned = atan(vOwn.y, vOwn.x) - atan(toSun.y, toSun.x);
+      float fans = pow(abs(cos(turned)), 5.0);
+      float rings = 0.5 + 0.5 * sin(length(vOwn.xy) * 260.0);
+      room = mix(vec3(0.62, 0.55, 0.5), vec3(1.7, 1.6, 1.4), fans) * (0.94 + 0.06 * rings);
+    }
+    float shine = pow(max(dot(mirrored, toSun), 0.0), 60.0) * shaded;
+    light = paper * (sunLight * sun * 0.45 + room * mix(vec3(1.0), seen, 0.6)) + vec3(1.0, 0.8, 0.5) * shine * 1.8;
   #endif
   light *= 1.0 - fold * 0.16;
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));

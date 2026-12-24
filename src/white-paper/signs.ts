@@ -70,10 +70,10 @@ export function strainStrokes(hole: Point, eye: Point): Point[][] {
     const side = right.clone().multiplyScalar(cos).addScaledVector(up, -sin);
     return (
       [
-        [STROKES.from, -0.3],
+        [STROKES.from, -0.12],
         [STROKES.to, -0.5],
         [STROKES.to, 0.5],
-        [STROKES.from, 0.3],
+        [STROKES.from, 0.12],
       ] as const
     ).map(([far, half]): Point => {
       const corner = middle

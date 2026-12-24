@@ -26,7 +26,7 @@ const DEGREE = Math.PI / 180;
 const MASK = 1024;
 const LAMPS: Readonly<Record<Lamp, Colour>> = {
   dark: [0, 0, 0],
-  lit: [1.5, 0.98, 0.36],
+  lit: [1.15, 0.62, 0.18],
   red: [1.5, 0.07, 0.02],
 };
 
@@ -98,7 +98,7 @@ export class PaperTown {
     this.#fan = light.add(numbered(fan, 'fan'));
     this.#scale = light.add(new BufferGeometry());
     light.add(highFirst(shape('ground')), { tears: true });
-    this.#signs = light.add(new BufferGeometry());
+    this.#signs = light.add(new BufferGeometry(), { drawn: true });
     this.#tear = light.add(numbered(tearAt(0).card.geometry(), 'tear'), { inside: true });
   }
 

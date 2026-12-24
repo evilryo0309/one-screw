@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Matrix4, PerspectiveCamera, Vector3, Vector4 } from 'three';
+import type { Colour } from '../src/white-paper/papers.ts';
 import { lightMap, pageMap } from '../src/white-paper/shadow-map.ts';
-import { type FanPlan, handAt, screwTip, secondAt, towardSun } from '../src/white-paper/sun.ts';
+import { type FanPlan, handAt, screwTip, secondAt, sunlight, towardSun } from '../src/white-paper/sun.ts';
 
 /** Opens downwards on an upright phone, where right on the screen is +y in the layout. */
 const fan: FanPlan = { right: 90, start: -13, sweep: 154 };
@@ -48,6 +49,18 @@ test('the sun stands 27 degrees high and never comes to the side of the viewer',
     // the phone looks along -x, so the viewer is on the +x side
     assert.ok(sun.x < 0, `at ${seconds} s the sun shines from the viewer`);
   }
+});
+
+test('the light turns from fresh to golden with the seconds, and never gets darker or brighter to the eye', () => {
+  const eye = ([red, green, blue]: Colour) => 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const golden = every(20, 20).map((seconds) => sunlight(seconds)[0] / sunlight(seconds)[2]);
+  assert.deepEqual(
+    golden,
+    [...golden].sort((a, b) => a - b),
+  );
+  near(golden.at(0) ?? 0, 1.2, 0.1);
+  near(golden.at(-1) ?? 0, 1.7, 0.1);
+  for (const seconds of every(20, 20)) near(eye(sunlight(seconds)), 1.3, 0.03);
 });
 
 const camera = new PerspectiveCamera(8, 390 / 844, 60, 180);

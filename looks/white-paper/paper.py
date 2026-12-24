@@ -142,7 +142,7 @@ class painted:
 
 
 def white():
-    for colour, mat in (("red", red), ("amber", amber), ("cream", cream)):
+    for colour, mat in (("red", red), ("amber", amber), ("cream", cream), ("ruled", ruled), ("squared", squared)):
         if colour in _worn:
             return mat()
     return bare()
@@ -155,6 +155,20 @@ def bare():
 def cream():
     """The card of the seven moving parts."""
     return _material("cream", (0.885, 0.775, 0.555))
+
+
+def ruled():
+    """A sheet from a writing pad. The browser draws its lines."""
+    return _material("ruled", (0.86, 0.86, 0.855))
+
+
+def squared():
+    return _material("squared", (0.86, 0.86, 0.855))
+
+
+def ink():
+    """The lines that the plan was printed with."""
+    return _material("print", (0.5, 0.56, 0.62), grain=0)
 
 
 def red():
@@ -182,6 +196,11 @@ def shade():
 def glass():
     """Tracing paper with a lamp behind it. It is grey until the lamp is on."""
     return _material("glass", (0.3, 0.3, 0.31), grain=0)
+
+
+def tracing():
+    """The same lamp behind white tracing paper that catches the sun."""
+    return _material("tracing", (0.7, 0.68, 0.62), grain=0)
 
 
 def cut(mat):
@@ -341,6 +360,35 @@ def ribbon(name, points, lo, hi, z, tall, mat=None, keep=lambda s, p: True):
                 faces += [(j + 1, k + 1, k + 3, j + 3), (j, k, k + 1, j + 1), (j + 2, j + 3, k + 3, k + 2), (j, j + 1, j + 3, j + 2), (k, k + 2, k + 3, k + 1)]
     mat = mat or white()
     return edge_of(solid(name, verts, faces, mat, edge=0), mat, lambda polygon: abs(polygon.normal.z) < 0.5)
+
+
+def drawn(points, wide=0.014, z=0.004, dash=None, closed=False):
+    """A printed line on the page: flat, and in dashes if asked. Dash is (line, gap)."""
+    points = [*points, points[0]] if closed else list(points)
+    verts, faces, s = [], [], 0.0
+    for a, b in zip(points, points[1:]):
+        a, b = Vector(a[:2]), Vector(b[:2])
+        long = (b - a).length
+        if long < 1e-6:
+            continue
+        along = (b - a) / long
+        side = Vector((-along.y, along.x)) * wide / 2
+        cuts = [(0.0, long)]
+        if dash:
+            line, gap = dash
+            first = math.floor(s / (line + gap))
+            cuts = [(k * (line + gap) - s, k * (line + gap) + line - s) for k in range(first, math.ceil((s + long) / (line + gap)))]
+        for lo, hi in cuts:
+            lo, hi = max(lo, 0.0), min(hi, long)
+            if hi - lo < 1e-4:
+                continue
+            p, q, k = a + along * lo, a + along * hi, len(verts)
+            verts += [(*(p - side), z), (*(q - side), z), (*(q + side), z), (*(p + side), z)]
+            faces.append((k, k + 1, k + 2, k + 3))
+        s += long
+    data = bpy.data.meshes.new("print")
+    data.from_pydata(verts, [], faces)
+    return add("print", data, ink())
 
 
 def finer(points, step):

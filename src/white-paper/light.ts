@@ -33,8 +33,7 @@ import { lightMap, pageMap, sunReach } from './shadow-map.ts';
 /** The two ways to look at the town from the sun. ?shadow= names one. */
 export type ShadowWay = 'page' | 'turning';
 
-const SUN: Colour = [1.42, 1.33, 1.17];
-const SKY: Colour = [0.365, 0.375, 0.4];
+const SKY: Colour = [0.375, 0.362, 0.415];
 /** The page was folded into panels of A4: panel width and first fold, across and along. */
 const CREASES = [4.2, 0.35, 5.94, 0.3] as const;
 /** How far the map on the page goes beyond the screen, to catch the shadows of what stands outside it. */
@@ -46,10 +45,15 @@ const COARSE = 6;
 /** The same for the picture of how open each place is. */
 const CLOSE = 1.5;
 
+/** The layer of all that only the reader sees. */
+const DRAWN = 1;
+
 export interface Kind {
   readonly round?: boolean;
   /** The page itself, which a crash tears. */
   readonly tears?: boolean;
+  /** A mark for the player and not a thing in the town, so it throws no shadow. */
+  readonly drawn?: boolean;
   /** It stays on the ground that is torn. */
   readonly inside?: boolean;
 }
@@ -178,7 +182,7 @@ export class Light {
       shadowHeight: value(this.#shadow.texture),
       toSun: value(new Vector3()),
       sunReach: value(new Vector2()),
-      sunLight: value(new Vector3(...SUN)),
+      sunLight: value(new Vector3(1, 1, 1)),
       skyLight: value(new Vector3(...SKY)),
       near: value(this.#glow[1]?.texture),
       wide: value(this.#glow[3]?.texture),
@@ -206,6 +210,7 @@ export class Light {
   add(geometry: BufferGeometry, kind: Kind = {}): Mesh {
     const lit = new Lit(geometry, this.uniforms, this.places.length, kind);
     this.#lit.push(lit);
+    if (kind.drawn) lit.mesh.layers.set(DRAWN);
     this.#scene.add(lit.mesh);
     return lit.mesh;
   }
@@ -228,7 +233,7 @@ export class Light {
     await Promise.all(built);
     for (const open of [1, 0]) {
       tear.w = open;
-      this.draw(camera, sun);
+      this.draw(camera, sun, [1, 1, 1]);
     }
   }
 
@@ -255,7 +260,7 @@ export class Light {
     for (const target of this.#shapes) target.setSize(Math.ceil(size.x / close), Math.ceil(size.y / close));
   }
 
-  draw(camera: PerspectiveCamera, sun: Vector3, colour: Colour = SUN): void {
+  draw(camera: PerspectiveCamera, sun: Vector3, colour: Colour): void {
     const { uniforms: u } = this;
     camera.updateMatrixWorld();
     const onScreen = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -279,7 +284,9 @@ export class Light {
     this.#open.uniforms.metre?.value.set(high / camera.aspect, high);
     this.#over(this.#open, this.#shapes[1]);
     this.#over(this.#even, this.#shapes[2]);
+    camera.layers.enable(DRAWN);
     this.#pass('paper', null, camera, new Color(1, 1, 1));
+    camera.layers.disable(DRAWN);
   }
 
   #pass(pass: keyof Passes, to: WebGLRenderTarget | null, camera: PerspectiveCamera, behind: Color): void {

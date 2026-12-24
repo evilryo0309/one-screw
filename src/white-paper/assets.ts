@@ -61,6 +61,7 @@ export async function loadShapes(): Promise<ReadonlyMap<string, BufferGeometry>>
 }
 
 const SIDE = 256;
+const FIBRES = 420;
 
 /** The tooth of the card: slopes of a small bumpy tile. The same every time. */
 export function toothOfCard(): DataTexture {
@@ -92,6 +93,23 @@ export function toothOfCard(): DataTexture {
     const [x, y] = [i % SIDE, Math.floor(i / SIDE)];
     slopes[i * 4] = 128 + (height(x + 1, y) - height(x, y)) * 160;
     slopes[i * 4 + 1] = 128 + (height(x, y + 1) - height(x, y)) * 160;
+  }
+  // the movers are cut from a rougher card, with fibres in it
+  for (let i = 0; i < FIBRES; i++) {
+    const [x, y, turn, long, dark] = [
+      next() * SIDE,
+      next() * SIDE,
+      next() * Math.PI,
+      2 + next() * 5,
+      90 + next() * 165,
+    ];
+    for (let far = 0; far < long; far += 0.5) {
+      const [px, py] = [
+        Math.floor(x + far * Math.cos(turn)) % SIDE,
+        Math.floor(y + far * Math.sin(turn)) % SIDE,
+      ];
+      slopes[(((py + SIDE) % SIDE) * SIDE + ((px + SIDE) % SIDE)) * 4 + 2] = dark;
+    }
   }
   const texture = new DataTexture(slopes, SIDE, SIDE, RGBAFormat);
   texture.wrapS = texture.wrapT = RepeatWrapping;

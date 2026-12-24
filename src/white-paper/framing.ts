@@ -27,7 +27,7 @@ interface Pinned {
   readonly sweep: number;
 }
 const PHONE: Pinned = { at: [195, 681], rim: 183, start: -13, sweep: 154 };
-const DESKTOP: Pinned = { at: [1186, 508], rim: 206, start: -73, sweep: 100 };
+const DESKTOP: Pinned = { at: [1172, 520], rim: 236, start: -74, sweep: 104 };
 /** On its side a phone has little room, so this is counted from the bottom right corner. */
 const SIDEWAYS: Pinned = { at: [-121, -98], rim: 111, start: -13, sweep: 154 };
 

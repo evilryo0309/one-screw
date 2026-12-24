@@ -6,7 +6,7 @@ import { loadShapes, toothOfCard } from './assets.ts';
 import { type Frame, frameFor, onDial, spotsIn } from './framing.ts';
 import { Light } from './light.ts';
 import { PaperTown, THINGS } from './scene.ts';
-import { towardSun } from './sun.ts';
+import { sunlight, towardSun } from './sun.ts';
 
 /** More pixels than this cost a phone more than the eye gets. */
 const SHARPEST = 2;
@@ -54,7 +54,7 @@ export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promi
     draw(shown) {
       moment = shown.moment;
       town.show(shown, frame);
-      light.draw(camera, towardSun(frame.fan.plan, shown.seconds));
+      light.draw(camera, towardSun(frame.fan.plan, shown.seconds), sunlight(shown.seconds));
     },
     rest: () => true,
     places: () => spotsIn(layout, frame, moment),

@@ -57,6 +57,25 @@ test('every number of the scale stands upright beside its second, clear of the s
     }
 });
 
+for (const fan of [
+  { right: 90, start: -13, sweep: 154 },
+  { right: 24, start: -74, sweep: 104 },
+])
+  test(`on a fan of ${fan.sweep} degrees a number near the tear makes room for it and stays the nearest number to its second`, () => {
+    for (let crash = 2; crash <= 20; crash += 0.1) {
+      const torn = fan.start - (fan.sweep * crash) / 20;
+      for (const { text, corners } of scaleOf(fan, crash).numbers) {
+        const past = corners
+          .map(([x, y]) => torn - (Math.atan2(y, x) * 180) / Math.PI)
+          .map((by) => ((by + 540) % 360) - 180);
+        const [low, high] = [Math.min(...past), Math.max(...past)];
+        assert.ok(high < -1.5 || low > 6.5, `${text} covers the tear at ${crash.toFixed(1)} s`);
+        const off = (low + high) / 2 - (Number(text) - crash) * (fan.sweep / 20);
+        assert.ok(Math.abs(off) < 10, `${text} is ${off} degrees from its second at ${crash.toFixed(1)} s`);
+      }
+    }
+  });
+
 test('a number has the height it is asked for', () => {
   for (const text of ['0', '1', '5']) {
     const high = numeral(text).flatMap(({ outline }) => outline.map(([, y]) => y));

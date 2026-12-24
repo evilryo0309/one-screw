@@ -21,8 +21,8 @@ sys.path.insert(0, str(HERE))
 import live  # noqa: E402
 import paper  # noqa: E402
 from paper import (  # noqa: E402
-    TAU, amber, arc, bare, box, circle, dark, eye, finer, flap, folded, glass, group, lacquer, page, painted, pleats, rect, red, ribbon,
-    rings, round_rect, shade, sheet, solid, upright, white,
+    TAU, amber, arc, bare, box, circle, dark, drawn, eye, finer, flap, folded, glass, group, lacquer, page, painted, pleats, rect, red, ribbon,
+    rings, round_rect, shade, sheet, solid, tracing, upright, white,
 )
 
 args = sys.argv[sys.argv.index("--") + 1 :]
@@ -76,7 +76,21 @@ for i in range(LAYERS):
     shore = [(beach(y, i), y) for y in ys]
     sheet(f"east bank {i}", [(EAST - back, -15), *shore, (EAST - back, 15)], thick=STEP, mat=page(), at=(0, 0, top - STEP))
 box("deep", (-60, 60), (-60, 60), (WATER - 0.3, WATER - 0.06))
-sheet("sea", rect(4.5, 60, -40, 40), thick=0.03, mat=page(), at=(0, 0, WATER - 0.03))
+
+
+def sea():
+    """The same cuts as in the canal, in rows that swing with the shore and lie further apart out at sea."""
+    cuts = []
+    for row in range(8):
+        for k in range(-13, 14):
+            y0 = (k + (0.5 if row % 2 else 0)) * 1.24
+            x0 = 7.6 + row * 0.6 + 0.03 * row**2
+            line = [(x0 + 0.8 * wavy(y, 1.1), y, 0.026 * math.sin(math.pi * i / 10)) for i in range(11) for y in [y0 + 0.78 * (i / 10 - 0.5)]]
+            cuts.append([(x - w, y) for x, y, w in line] + [(x + w, y) for x, y, w in line[-2:0:-1]])
+    sheet("sea", rect(4.5, 60, -40, 40), cuts, thick=0.03, mat=page(), at=(0, 0, WATER - 0.03))
+
+
+sea()
 
 
 def lens(x, y, long, wide):
@@ -140,6 +154,49 @@ for x, y, faces in ((-4.4, 3.42, 90), (4.2, 3.22, 90), (-3.82, -0.8, 180)):
         upright("buffer", rect(-0.42, 0.42, 0, 0.3), [rect(-0.3, 0.3, 0.12, 0.2)], 0.05, at=(0, 0, 0), faces=90)
 
 
+def print_plan():
+    """What the plan says about itself: how far the crane reaches, where the houses go, which way is north, how long a metre is."""
+    c = town["crane"]["at"]
+    # only on dry land
+    reach = circle(c[0], c[1], 2.824, 160)
+    drawn([p for p in [*reach[20:], *reach[:21]] if p[0] < 0.5], dash=(0.12, 0.08))
+    drawn(circle(c[0], c[1], 0.68, 40), closed=True)
+    drawn(circle(*town["mill"]["at"][:2], 1.12, 60), dash=(0.09, 0.06), closed=True)
+    for name, (x0, x1, y0, y1) in (("bakery", (-0.84, 0.96, -1.14, 1.14)), ("beach hotel", (-0.92, 0.92, -0.84, 0.86)), ("boat house", (-1.1, 0.74, -0.64, 0.64))):
+        x, y, _ = next(b["at"] for b in town["buildings"] if b["id"] == name)
+        drawn(rect(x + x0, x + x1, y + y0, y + y1), dash=(0.09, 0.06), closed=True)
+    # the frame of the sheet, with a mark at every two metres
+    south, west = -6.3, -11.0
+    drawn([(west, south), (WEST - 0.35, south)], 0.03)
+    drawn([(west, south - 0.32), (WEST - 0.35, south - 0.32)])
+    for i in range(6):
+        x = WEST - 0.35 - 2 * i
+        drawn([(x, south), (x, south - 0.32)])
+    # a scale of three metres
+    x0, y0 = -2.85, -5.0
+    for i in range(3):
+        for k in (0, 1):
+            drawn([(x0 + i, y0 + 0.05 * k), (x0 + i + 1, y0 + 0.05 * k)], 0.01)
+        if i % 2 == 0:
+            drawn([(x0 + i, y0 + 0.025), (x0 + i + 1, y0 + 0.025)], 0.05)
+        drawn([(x0 + i, y0), (x0 + i, y0 + 0.12)], 0.01)
+    drawn([(x0 + 3, y0), (x0 + 3, y0 + 0.12)], 0.01)
+    # north
+    cx, cy, r = -4.05, -5.2, 0.62
+    drawn(circle(cx, cy, r, 60), closed=True)
+    drawn(circle(cx, cy, r * 0.88, 60), 0.008, closed=True)
+    for i in range(8):
+        a = TAU * i / 8
+        far, near = (r * 1.32 if i == 2 else r * 1.0) if i % 2 == 0 else r * 0.62, r * 0.17
+        tip = (cx + far * math.cos(a), cy + far * math.sin(a))
+        sides = [(cx + near * math.cos(a + q), cy + near * math.sin(a + q)) for q in (-TAU / 8, TAU / 8)]
+        drawn([sides[0], tip, sides[1]], 0.01)
+        drawn([(cx, cy), tip], 0.01)
+
+
+print_plan()
+
+
 GROUND = [o for o in bpy.data.objects if o.type == "MESH"]
 
 # ---------------------------------------------------------------- houses
@@ -169,6 +226,14 @@ def feet(x0, x1, y0, y1, z, along=(1, 1, 1, 1)):
             flap("foot", long / many * 0.72, 0.085, (x + off * math.cos(a), y + off * math.sin(a), z), (0, 0, a))
 
 
+def tabs(at, z):
+    """How a card thing is held together: a tab of one sheet stands out of a slot in the next. Each is x, y and where it faces."""
+    for x, y, turn in at:
+        with group("tab", (x, y, z), turn):
+            sheet("slot", rect(-0.115, 0.115, -0.03, 0.03), thick=0.003, mat=shade(), at=(0, 0, 0.0))
+            box("tab", (-0.095, 0.095), (-0.017, 0.017), (0, 0.032))
+
+
 def arch(x, w, y0, y1):
     return [(x - w / 2, y0), (x + w / 2, y0), *arc(x, y1 - w / 2, w / 2, 0, 180, 10)]
 
@@ -190,7 +255,7 @@ def curl(at, turns, r, tall, wide=0.09):
 
 
 def bakery():
-    with group("bakery", HOUSE["bakery"]["at"]):
+    with painted("ruled"), group("bakery", HOUSE["bakery"]["at"]):
         plinth(-0.7, 0.82, -1.0, 1.0)
         doors = [arch(x, 0.3, 0.0 if x == 0 else 0.28, 0.72) for x in (-0.52, 0, 0.52)]
         wall("east", 1.7, 0.95, doors, (0.55, 0, 0.03), 90)
@@ -220,12 +285,12 @@ def lantern(at, r, tall):
         t = k / rows
         out = r * (0.42 + 0.58 * math.sin(math.pi * (0.12 + 0.76 * t))) * (1 if k % 2 else 0.93)
         verts += [(out * math.cos(TAU * i / n), out * math.sin(TAU * i / n), tall * t) for i in range(n)]
-    solid("globe", verts, [(k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n, k * n + n + i) for k in range(rows) for i in range(n)], glass(), at, edge=0)
+    solid("globe", verts, [(k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n, k * n + n + i) for k in range(rows) for i in range(n)], tracing(), at, edge=0)
     sheet("ring", circle(0, 0, r * 0.72, 24), [circle(0, 0, r * 0.3, 16)], 0.03, at=(at[0], at[1], at[2] + tall - 0.01))
 
 
 def station():
-    with group("station", HOUSE["station"]["at"]):
+    with painted("squared"), group("station", HOUSE["station"]["at"]):
         plinth(-0.9, 0.9, -0.46, 0.46)
         sheet("platform", round_rect(-0.82, 0.82, -0.36, 0.4, 0.05), thick=0.1)
         for x in (-0.6, 0.02, 0.6):
@@ -273,7 +338,7 @@ def light():
 
 
 def hotel():
-    with group("beach hotel", HOUSE["beach hotel"]["at"]):
+    with painted("squared"), group("beach hotel", HOUSE["beach hotel"]["at"]):
         plinth(-0.78, 0.78, -0.7, 0.72)
         floors = ((-0.6, 0.6, -0.55, 0.55, 0.0), (-0.6, 0.36, -0.36, 0.55, 0.34), (-0.6, 0.12, -0.17, 0.55, 0.68))
         for x0, x1, y0, y1, z in floors:
@@ -309,6 +374,7 @@ def mill():
     m = town["mill"]
     with group("mill", m["at"]):
         sheet("terrace", circle(0, 0, 0.98, 8), thick=0.05)
+        tabs([(0.83 * math.cos(TAU * (i + 0.5) / 8), 0.83 * math.sin(TAU * (i + 0.5) / 8), 45 * i + 112.5) for i in range(8)], 0.05)
         rings("tower", [(0.76, 0.05), (0.5, 2.3)], 8, turn=TAU / 16)
         rings("walk", [(0.72, 0.86), (0.86, 0.9), (0.86, 0.94), (0.7, 0.94)], 8, turn=TAU / 16)
         rings("cap", [(0.6, 2.3), (0.6, 2.38), (0.4, 2.72), (0.2, 2.93)], 8, turn=TAU / 16)
@@ -351,6 +417,7 @@ def crane():
         sheet("base", circle(0, 0, 0.56), thick=0.06)
         box("cab", (-0.36, 0.36), (-0.36, 0.36), (0.06, 0.42))
         sheet("step", rect(-0.42, 0.42, -0.42, 0.42), thick=0.04, at=(0, 0, 0.42))
+        tabs([(0, -0.31, 0), (0, 0.31, 0), (0.31, 0, 90), (-0.31, 0, 90)], 0.46)
         for a in range(4):
             with group("leg", (0, 0, 0.46), 90 * a):
                 upright("side", rect(0, 1.8, -0.19, 0.19), [[(x, y - 0.19) for x, y in h] for h in truss(1.8, 0.38, 5)], 0.04, at=(0, 0, 0)).parent.rotation_euler = (0, -math.pi / 2, 0)
@@ -435,6 +502,7 @@ def tram():
         for x in (-0.55, -0.18, 0.18, 0.55):
             box("seat", (x - 0.03, x + 0.03), (-0.36, 0.36), (0.18, 0.62), mat)
         sheet("roof", plan(-0.03, 0.36), thick=0.07, mat=mat, at=(0, 0, 0.83), edge=0.012)
+        tabs([(x, y, 0) for x in (-0.54, 0, 0.54) for y in (-0.38, 0.38)], 0.9)
         slots = [rect(x - 0.09, x + 0.09, -0.12, 0.12) for x in (-0.5, 0.5)]
         sheet("light", round_rect(-0.68, 0.68, -0.24, 0.24, 0.2), [*slots, circle(0, 0, 0.11, 32)], 0.1, mat, at=(0, 0, 0.9), edge=0.01)
         sheet("hole", circle(0, 0, 0.14, 32), thick=0.008, mat=dark(), at=(0, 0, 0.9))
@@ -461,6 +529,7 @@ def flour():
         folded("sack", verts, faces, 0.02, bare())
         rings("string", [(0.135, 0.755), (0.135, 0.8)], 12, at=(-0.3, 0, 0))
         sheet("deck", rect(0.18, 0.74, -0.4, 0.4), thick=0.04, at=(0, 0, 0.42))
+        tabs([(0.46, -0.32, 0), (0.46, 0.32, 0)], 0.46)
         eye((0.46, 0.0, 0.46), r=0.2)
 
 
@@ -615,7 +684,7 @@ def screw():
     """The one thing here that is not paper."""
     n, tall, pitch = 24 if paper.LIVE else 40, 0.86, 0.115
     verts, faces = [], []
-    rows = int(tall / pitch * (8 if paper.LIVE else 14))
+    rows = int(tall / pitch * (10 if paper.LIVE else 14))
     for k in range(rows + 1):
         z = tall * k / rows
         point = min(1.0, 0.12 + z / 0.26)

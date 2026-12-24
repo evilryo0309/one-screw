@@ -11,6 +11,10 @@ export const PAPERS = [
   'blue',
   'glass',
   'ink',
+  'ruled',
+  'squared',
+  'print',
+  'tracing',
 ] as const;
 export type Paper = (typeof PAPERS)[number];
 /** Added to a paper's number where the knife went through and the core of the card shows. */
@@ -21,7 +25,7 @@ export type Colour = readonly [r: number, g: number, b: number];
 /** How much light each paper throws back, not how it looks on a screen. */
 export const COLOURS: Readonly<Record<Paper, Colour>> = {
   white: [0.87, 0.86, 0.84],
-  cream: [0.885, 0.765, 0.53],
+  cream: [0.9, 0.765, 0.54],
   red: [0.82, 0.045, 0.008],
   amber: [0.98, 0.33, 0.008],
   dark: [0.012, 0.012, 0.014],
@@ -31,9 +35,16 @@ export const COLOURS: Readonly<Record<Paper, Colour>> = {
   blue: [0.03, 0.13, 0.62],
   glass: [0.26, 0.26, 0.27],
   ink: [0.05, 0.05, 0.06],
+  ruled: [0.87, 0.86, 0.84],
+  squared: [0.87, 0.86, 0.84],
+  print: [0.5, 0.55, 0.62],
+  tracing: [0.66, 0.63, 0.56],
 };
 /** White card has a core of brown board. It draws a thin line round everything that was cut. */
-const CORE: Colour = [0.66, 0.56, 0.43];
+const CORE: Colour = [0.72, 0.62, 0.49];
+
+/** The town and the page. */
+const WHITE: readonly Paper[] = ['white', 'page', 'ruled', 'squared'];
 
 const mixed = (a: Colour, b: Colour, f: number): Colour => [
   a[0] + (b[0] - a[0]) * f,
@@ -42,8 +53,4 @@ const mixed = (a: Colour, b: Colour, f: number): Colour => [
 ];
 
 export const cutOf = (paper: Paper): Colour =>
-  paper === 'white' || paper === 'page'
-    ? CORE
-    : paper === 'dark'
-      ? COLOURS.dark
-      : mixed(COLOURS[paper], CORE, 0.12);
+  WHITE.includes(paper) ? CORE : paper === 'dark' ? COLOURS.dark : mixed(COLOURS[paper], CORE, 0.12);

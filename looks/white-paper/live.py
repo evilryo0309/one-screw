@@ -7,7 +7,7 @@ import bpy
 from mathutils import Matrix
 
 # the numbers that src/white-paper/papers.ts knows
-PAPERS = ("white", "cream", "red", "amber", "dark", "shade", "lacquer", "page", "blue", "glass")
+PAPERS = ("white", "cream", "red", "amber", "dark", "shade", "lacquer", "page", "blue", "glass", "ink", "ruled", "squared", "print", "tracing")
 CUT = 16
 # groups that turn inside a part, by their name and the part they are in
 TURNS = {"boat": "boat", "hub": "sails", "leaf": "leaf", ("arm", "crane"): "jib", ("arm", "signal"): "arm"}
