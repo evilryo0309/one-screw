@@ -8,7 +8,7 @@ Seconds in this page are town seconds, the ones on the dial, unless it says "rea
 
 ## The first minute
 
-1. The name shows while the town loads. The town comes up already running, 3.5 s before the crash, with the name still above it.
+1. The name shows while the town loads, and a thin bar fills as its files arrive. The town comes up already running, 3.5 s before the crash, with the name still above it.
 2. It crashes. Everything stops, a red ring marks the spot, and the dial gets a red mark.
 3. The hand goes back 1 s by itself, the town goes back with it, and it crashes again. Once only. The words say **Turn time back**.
 4. The player turns the dial. The whole town follows the finger.
@@ -309,8 +309,11 @@ The page keeps one entry in `localStorage`, under `one-screw`:
 
 A look draws and measures. It decides nothing, writes no words, makes no sound and keeps no time. The whole interface is one file, [`src/play/look.ts`](../src/play/look.ts): a `Look` is what the page calls, and a `Shown` is everything there is to draw.
 
-Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded and everything has been drawn once. A thing that is first drawn in the middle of a game stops it for up to a second, because its shader programs are built then. `npm run play` names each program that comes late. One line in `src/page/main.ts` names the look, and nothing else in the page or the play code knows which one it is.
+Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded and everything has been drawn once. A thing that is first drawn in the middle of a game stops it for up to a second, because its shader programs are built then. `npm run play` names each program that comes late. A look is a folder beside `src/play/`, and `?look=<folder>` in the address opens it. Without a name, or with a wrong one, the tin toy opens. Only `src/page/pick-look.ts` and the first colours in `index.html` know which look it is.
 
+- **`first.json` beside `look.ts`** says what the page needs before the look itself has arrived. `colour` is the page's background and theme colour. `ink` is `dark` or `light`, for the letters on it. `early` names the files to fetch at once, and may be empty.
+- **The loading bar counts only files that come through `fetch`,** as models do. A picture that comes as an `<img>` is not in it. When the last byte is there the bar is full and breathes until the town is built.
+- **Two pixels for each CSS pixel are enough.** [What was decided](#what-was-decided-and-why) says why.
 - **Only the change of `second` counts.** So a look may turn the hand, or turn the face under a still hand.
 - **`turned`** goes from 0, where the screw touches the part, to 1, where it is home.
 - **Keep free:** in a tall window the top 64 px, in a wide one the top right 234 x 100 px. The dial and the screw need a place outside the town, and the screw's place must take a 44 px button.
@@ -348,7 +351,7 @@ Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. I
 
 ### In a hidden browser, with `npm run play`
 
-It builds the page, plays it and saves pictures into `pictures/`. `node tools/play.ts <folder> --only dial,words --quick` runs a part of it on the page as it was last built.
+It builds the page, plays it and saves pictures into `pictures/`. `node tools/play.ts <folder> --only dial,words --quick` runs a part of it on the page as it was last built. `npm run play look=<folder>` plays another look.
 
 The page writes its state on the root element as `data-state`, `data-accident`, `data-line` and `data-rests`, so a script waits for a fact and not for a time.
 
@@ -362,10 +365,13 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 19. **Reload.** Saved accidents, language and sound come back.
 20. **Weight and speed.** 3 MB or less in all, playable within 5 s at 10 Mbit/s. On the phone, sideways and on the desktop, no frame takes more than 50 ms while the dial turns, the first touch of the page included, or while a run plays. 95% of them take 25 ms or less on the dial and 17 ms or less in a run. Other work on the PC makes a page slower and never faster, so the best of three counts.
 21. **Quiet.** No error, no warning, no request to any other address, and no shader program that is built after the start.
+22. **First colours.** Before the first picture the page has the background and theme colour of its look, and fetches early only the files of that look.
+23. **The bar.** It fills as the files arrive, never goes back, and is gone when the town is there.
+24. **Two fingers.** A pinch makes the page larger and smaller again, also one that starts on the buttons. While a finger turns the dial or carries the screw, a second finger does not zoom.
 
 Every picture that a script saves gets looked at. A check cannot see that a thing is ugly.
 
-Measured with the tin toy in a hidden browser on a busy PC: 2.28 MB in all, playable after 3.8 s, 95% of the frames within 17 ms, the slowest 25 ms. With the processor slowed four times, half of the frames take between 16.7 and 33 ms, so a weak phone is on the edge.
+Measured with the tin toy in a hidden browser on a busy PC: 2.28 MB in all, playable after 3.8 s, 95% of the frames within 17 ms, the slowest 33 ms. With the processor slowed four times it is playable after about 6 s, which is over the limit of 5 s. In a run, half of the frames then take 17 ms while the PC is calm and 50 ms while it is busy. So a weak phone is on the edge, and only a real one can tell.
 
 ### What only a person can say
 
@@ -382,6 +388,8 @@ Measured with the tin toy in a hidden browser on a busy PC: 2.28 MB in all, play
 | Lift to place, no confirm            | One tap undoes it                                                                                                                                                                                                            |
 | A line for each part and result      | Almost half of all screws change nothing. "It had nothing to do with it" turns those into a step forward                                                                                                                     |
 | The signs are true in every accident | A sign that shows up only near the answer would play the game for the player                                                                                                                                                 |
+| Two pixels for each CSS pixel        | At three, a phone draws 2.25 times as many pixels, and side by side the pictures look the same. With the processor slowed four times the frames were the same at both, because the pixels are not its work. The graphics chip of this PC took 0 to 15% less time at two. A weak chip and its memory gain more, but no phone was measured |
+| Two fingers zoom the page            | Some people need the zoom to read the lines. So it works everywhere, and stops only while a finger turns the dial or carries the screw |
 | Play and look share one interface    | Other looks are being drawn. One of them can replace the tin toy without a change in the play code                                                                                                                           |
 
 Left out of the first version, on purpose:

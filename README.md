@@ -24,7 +24,7 @@ npm test        # the rules, the town and the play, without a browser
 npm run play    # plays the built page in a hidden browser and saves pictures
 ```
 
-`npm run play` needs the browser that `npx playwright-core install chromium` downloads.
+`npm run play` needs the browser that `npx playwright-core install chromium` downloads. `npm run play look=<folder>` plays another look, and `?look=<folder>` in the page's address opens it.
 
 ## Read on
 

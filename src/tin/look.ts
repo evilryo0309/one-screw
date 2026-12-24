@@ -12,7 +12,7 @@ import { dialSpot, type Laid, layTable, onDial, screwSpot } from './table.ts';
 
 /** Pictures added to a resting town per frame. */
 const PER_FRAME = 2;
-const SHARPEST = 3;
+const SHARPEST = 2;
 
 /** The town as a printed tin toy on a wooden table. */
 export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promise<Look> {
