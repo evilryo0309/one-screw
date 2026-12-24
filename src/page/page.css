@@ -56,22 +56,16 @@ button {
   touch-action: manipulation;
   cursor: pointer;
 }
-#dial,
-#parts button {
+:where(#dial, #parts button) {
   position: fixed;
   top: 0;
   left: 0;
   border-radius: 50%;
   pointer-events: none;
 }
-button:focus-visible,
-#dial:focus-visible {
+:where(button, #dial):focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: -3px;
-}
-/* The town itself lights the part that has the focus. */
-#parts button:focus-visible {
-  outline: none;
 }
 
 header {
@@ -185,6 +179,11 @@ header svg {
 }
 #next[hidden] {
   display: none;
+}
+
+/* The town itself lights the part that has the focus. */
+#parts button:focus-visible {
+  outline: none;
 }
 
 @media (orientation: landscape) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { LINES, languageFor, PART_NAMES, say } from '../src/play/words.ts';
+import { LINES, languageFor, PART_NAMES, phrases, say } from '../src/play/words.ts';
 
 const page = readFileSync(new URL('../docs/PLAY.md', import.meta.url), 'utf8');
 
@@ -62,4 +62,11 @@ test('Chinese of any kind gets Chinese, and the rest gets English', () => {
     'en',
     'en',
   ]);
+});
+
+test('a line may break after a full stop or a Chinese comma, and nowhere else', () => {
+  assert.deepEqual(phrases('Too late. The flour cart hit it.'), ['Too late. ', 'The flour cart hit it.']);
+  assert.deepEqual(phrases('No crash, but no bread today.'), ['No crash, but no bread today.']);
+  assert.deepEqual(phrases('橋不再升起，大家都到了'), ['橋不再升起，', '大家都到了']);
+  assert.deepEqual(phrases('Next'), ['Next']);
 });
