@@ -57,6 +57,8 @@ Two runs exist at most: the accident left alone, and the player's own run with t
 
 One finger counts at a time. A second finger does nothing until the first has lifted, and a touch that the phone breaks off counts as lifted on nothing.
 
+**Two fingers zoom the page**, in and out, on the buttons and on the town alike, because the words are small for some eyes. A pinch breaks off the touch that began it, so it never puts the screw in. While a finger turns the dial or carries the screw there is no zoom, so a thumb that rests on the phone spoils nothing. On a page that is zoomed already a pinch always works, so nobody is ever caught in it.
+
 There is no confirm step, because every screw comes out with one tap.
 
 **Picking.** The part whose screw hole is nearest wins, if the finger is within that part's reach. The look says how far the reach goes: half of the part's longer side on the screen, and never less than 44 px. Another part takes over only when its hole is 8 px nearer, so the light does not flicker.

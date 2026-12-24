@@ -78,7 +78,7 @@ function frame(now: number): void {
   if (!rests) ask();
 }
 
-const pointer = watchFingers(canvas, look, send);
+const pointer = watchFingers(canvas, look, () => game, send);
 
 addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.altKey || event.metaKey) return;

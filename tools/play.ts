@@ -1,5 +1,5 @@
 // Plays the built page in a hidden browser and says what does not hold. The numbers are the checks in docs/PLAY.md.
-// node tools/play.ts [folder for the pictures] [look=<name>] [--only loading,first,through,dial,words,sound,calm,fail,weight] [--quick]
+// node tools/play.ts [folder for the pictures] [look=<name>] [--only loading,first,through,dial,words,sound,calm,pinch,fail,weight] [--quick]
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -379,6 +379,72 @@ async function calm(): Promise<void> {
   assert.equal((await player.seen()).line, 'saved.bridge');
 }
 
+/** 24: two fingers make the page larger and smaller again anywhere, but not while one of them holds the dial or the screw. */
+async function pinch(): Promise<void> {
+  const { page } = await open('pinch', 'phone');
+  const player = new BrowserPlayer(page, 'touch');
+  await player.untilLine('turn');
+  await player.until('resting');
+  const session = await page.context().newCDPSession(page);
+  type Spot = readonly [x: number, y: number];
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', spots: readonly Spot[]) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: spots.map(([x, y], id) => ({ x, y, id })),
+    });
+  /** The first finger stands still. The second one goes from one place to another. */
+  const twoFingers = async (still: Spot, from: Spot, to: Spot): Promise<string> => {
+    await touch('touchStart', [still]);
+    await player.frames(2);
+    await touch('touchStart', [still, from]);
+    for (let i = 1; i <= 12; i++) {
+      const at = (axis: 0 | 1): number => from[axis] + ((to[axis] - from[axis]) * i) / 12;
+      await touch('touchMove', [still, [at(0), at(1)]]);
+      await player.frames();
+    }
+    const { state } = await player.seen();
+    await touch('touchEnd', []);
+    await player.frames(4);
+    return state ?? '';
+  };
+  const scale = (): Promise<number> => page.evaluate(() => visualViewport?.scale ?? 1);
+
+  await player.turnTo(6);
+  const before = (await player.seen()).seconds;
+  await twoFingers([110, 22], [310, 22], [370, 22]);
+  assert.ok((await scale()) > 1.2, 'a pinch from the buttons makes the page larger');
+  await twoFingers([40, 200], [260, 420], [70, 230]);
+  assert.equal(await scale(), 1, 'a pinch on the town makes it as small as before');
+  await twoFingers([100, 300], [150, 350], [300, 600]);
+  assert.ok((await scale()) > 1.5, 'a pinch on the town makes the page larger');
+  await twoFingers([40, 200], [260, 420], [70, 230]);
+  const { state, seconds, line } = await player.seen();
+  assert.deepEqual([await scale(), state, seconds, line], [1, 'resting', before, 'pick'], 'no screw goes in');
+
+  const { x, y, r } = await player.middleOf('#dial');
+  const onDial: Spot = [x + r * 0.7, y];
+  const held = await twoFingers(onDial, [150, 500], [150, 200]);
+  assert.deepEqual([held, await scale()], ['turning', 1], 'a second finger leaves the dial alone');
+  const fromButton = await twoFingers([324, 22], onDial, [x, y + r * 0.7]);
+  assert.deepEqual([fromButton, await scale()], ['turning', 1], 'a thumb on a button leaves the dial alone');
+  const screw = await player.screw();
+  const carried = await twoFingers([screw.x, screw.y], [150, 500], [150, 200]);
+  assert.deepEqual([carried, await scale()], ['aiming', 1], 'a second finger leaves the screw alone');
+
+  await twoFingers([x, y + r * 1.34], [x + 20, y + r * 1.34], [x + 20, y - r * 1.4]);
+  const seen = await page.evaluate(() => {
+    const { offsetLeft: left = 0, offsetTop: top = 0, width = 0, height = 0 } = visualViewport ?? {};
+    return { left, top, width, height };
+  });
+  // On a page that is zoomed the touches of this protocol count from the corner of the window, in pixels of the page.
+  const inWindow = (across: number, down: number): Spot => [seen.width * across, seen.height * down];
+  const still = inWindow(0.1, 0.55);
+  const far = Math.hypot(seen.left + still[0] - x, seen.top + still[1] - y);
+  assert.ok(far > r * 0.4 && far < r * 1.2, 'the first finger is on the dial');
+  await twoFingers(still, inWindow(0.9, 0.95), inWindow(0.12, 0.56));
+  assert.ok((await scale()) < 2, 'a page with nothing but the dial in it can still be made small');
+}
+
 /** The time between each two frames, in milliseconds, from the start of the next run to its end. */
 const framesOf = (page: Page): Promise<number[]> =>
   page.evaluate(
@@ -467,6 +533,7 @@ const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
   words: () => Promise.all(NAMES.map(words)),
   sound,
   calm,
+  pinch,
   fail,
   through: async () => {
     await Promise.all([playThrough('phone', 'touch'), playThrough('desktop', 'keys')]);
