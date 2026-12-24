@@ -1,0 +1,24 @@
+{
+  "phone": {
+    "screen": [390, 844],
+    "azimuth": -10,
+    "elevation": 45,
+    "pixelsPerMetre": 44.6,
+    "at": [195, 335],
+    "sees": [-0.7, -0.05, 0],
+    "town": { "x": [0, 390], "y": [0, 640] },
+    "dial": [8.8, 0.05],
+    "screw": [9.75, -3.35]
+  },
+  "desktop": {
+    "screen": [1280, 800],
+    "azimuth": -55,
+    "elevation": 45,
+    "pixelsPerMetre": 56,
+    "at": [490, 350],
+    "sees": [-0.7, 0, 0],
+    "town": { "x": [0, 1044], "y": [0, 800] },
+    "dial": [9.1, 1.4],
+    "screw": [8.4, 5.9]
+  }
+}
