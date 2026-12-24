@@ -2,12 +2,12 @@
 
 A town cut and folded from white card, on the plan it was drawn on. There is no tray, no table and no printed colour. A low sun draws everything. Amber is the dial, the screw and the part under your finger, and nothing else. Black is a hole that the screw fits, one on each of the seven moving parts.
 
-| File                               | What it shows                                                                                |
-| ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| `phone.png`, `phone@2x.png`        | The second lift at 12.72 s, 390 x 844, finger on the tram                                    |
-| `desktop.png`                      | The same moment, 1280 x 800                                                                  |
-| `other-moments.jpg`                | 2.5 s, 7.3 s and 13.34 s: finger on the mill, on the cart (low crate), on the bridge (late boat) |
-| `no-bounced-light.jpg`             | 12.72 s with sun, shadow and corner shade only. The live page starts from here               |
+| File                        | What it shows                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
+| `phone.png`, `phone@2x.png` | The second lift at 12.72 s, 390 x 844, finger on the tram                                        |
+| `desktop.png`               | The same moment, 1280 x 800                                                                      |
+| `other-moments.jpg`         | 2.5 s, 7.3 s and 13.34 s: finger on the mill, on the cart (low crate), on the bridge (late boat) |
+| `no-bounced-light.jpg`      | 12.72 s with sun, shadow and corner shade only. The live page starts from here                   |
 
 ## The idea
 
