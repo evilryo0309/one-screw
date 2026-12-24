@@ -134,6 +134,8 @@ export const screwIsIn = ({ film, hand, doing }: Game): boolean =>
 export const takesScrew = (game: Game): boolean =>
   !game.film.screw && !atEnd(game) && ['resting', 'running', 'aiming'].includes(game.doing.is);
 
+const LEFT_ALONE = accidents.map((accident) => filmOf(accident));
+
 const firstOpen = (saved: readonly string[]): number => accidents.findIndex(({ id }) => !saved.includes(id));
 
 /** The accident that the button after a save opens. */
@@ -153,9 +155,8 @@ export const start = (kept: Kept): Game =>
   });
 
 function open({ saved, calm }: Kept, accident: number, told: Told): Game {
-  const given = accidents[accident];
-  if (!given) throw new Error(`no accident ${accident}`);
-  const alone = filmOf(given);
+  const alone = LEFT_ALONE[accident];
+  if (!alone) throw new Error(`no accident ${accident}`);
   const hand = alone.last - OPENS_BEFORE;
   const game: Game = {
     saved,

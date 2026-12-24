@@ -88,13 +88,14 @@ export class Player {
   }
 
   /** Lets time pass until the game rests, and returns the real seconds that took. */
-  rest(): number {
-    let frames = 0;
+  rest(frame = 1 / 60): number {
+    let real = 0;
     while (this.state !== 'resting') {
-      this.do({ is: 'pass', seconds: 1 / 60 });
-      assert.ok(++frames < 60 * 30, `still ${this.state} after 30 s`);
+      this.do({ is: 'pass', seconds: frame });
+      real += frame;
+      assert.ok(real < 30, `still ${this.state} after 30 s`);
     }
-    return frames / 60;
+    return real;
   }
 
   down(x: number, y: number, mouse = false): number {
