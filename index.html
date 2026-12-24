@@ -3,15 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#cfc4b2" />
+    <meta name="theme-color" />
     <meta
       name="description"
       content="A tin town runs into an accident. Turn time back and put one screw into one moving part."
     />
     <title>One Screw 一根螺絲</title>
     <link rel="icon" href="data:," />
-    <link rel="preload" as="fetch" crossorigin href="/src/tin/assets/town.glb" />
     <link rel="stylesheet" href="/src/page/page.css" />
+    <script>
+      // vite.config.ts puts src/<look>/first.json of every look here.
+      const looks = '%FIRST LOOKS%';
+      const { colour = '', ink = 'dark', early } =
+        looks[new URLSearchParams(location.search).get('look')] ?? looks.tin;
+      document.documentElement.style.background = colour;
+      document.documentElement.dataset.ink = ink;
+      document.querySelector('meta[name="theme-color"]').content = colour;
+      for (const href of early)
+        document.head.append(
+          Object.assign(document.createElement('link'), {
+            rel: 'preload',
+            as: 'fetch',
+            crossOrigin: '',
+            href,
+          }),
+        );
+    </script>
   </head>
   <body>
     <canvas aria-hidden="true"></canvas>

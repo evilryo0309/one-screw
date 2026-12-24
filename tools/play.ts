@@ -1,7 +1,7 @@
 // Plays the built page in a hidden browser and says what does not hold. The numbers are the checks in docs/PLAY.md.
-// node tools/play.ts [folder for the pictures] [look=<name>] [--only first,through,dial,words,sound,calm,fail,weight] [--quick]
+// node tools/play.ts [folder for the pictures] [look=<name>] [--only loading,first,through,dial,words,sound,calm,fail,weight] [--quick]
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -107,6 +107,42 @@ async function playThrough(name: WindowName, how: With): Promise<void> {
     })),
     { saved: 3, language: 'zh-Hant', sound: 'false' },
   );
+}
+
+/** 22: until the first picture the page has the colours of the look, and asks only for what that look needs. */
+async function loading(): Promise<void> {
+  const context = await browser.newContext(WINDOWS.phone);
+  const page = await context.newPage();
+  const wanted = JSON.parse(
+    readFileSync(new URL(`../src/${look ?? 'tin'}/first.json`, import.meta.url), 'utf8'),
+  );
+  const asked: string[] = [];
+  let letGo = (): void => {};
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route('**/*.{glb,js}', async (route) => {
+    asked.push(route.request().url());
+    await held;
+    await route.continue();
+  });
+  await page.goto(site.address + query, { waitUntil: 'commit' });
+  await page.waitForSelector('#line', { state: 'attached' });
+  const { colour, theme, ink } = await page.evaluate(() => ({
+    colour: getComputedStyle(document.documentElement).backgroundColor,
+    theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content,
+    ink: document.documentElement.dataset.ink,
+  }));
+  const channels = [1, 3, 5].map((i) => Number.parseInt(wanted.colour.slice(i, i + 2), 16));
+  assert.deepEqual(
+    { colour, theme, ink },
+    { colour: `rgb(${channels.join(', ')})`, theme: wanted.colour, ink: wanted.ink },
+  );
+  const early = asked.filter((url) => url.endsWith('.glb')).length;
+  assert.equal(early, (wanted.early ?? []).length, 'files that are asked for before any code runs');
+  letGo();
+  await page.waitForSelector(':root[data-state]', { state: 'attached', timeout: 60_000 });
+  await context.close();
 }
 
 /** 14: what a newcomer meets who touches nothing, and then presses a part at once. */
@@ -396,6 +432,7 @@ const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
     await weight('desktop', 1);
     await weight('phone', 4);
   },
+  loading,
   first: firstMinute,
   dial: () => Promise.all(NAMES.map(dial)),
   words: () => Promise.all(NAMES.map(words)),

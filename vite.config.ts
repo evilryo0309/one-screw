@@ -1,3 +1,55 @@
-import { defineConfig } from 'vite';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
 
-export default defineConfig({ base: './', build: { target: 'es2024', assetsInlineLimit: 0 } });
+/** src/<look>/first.json: the page until the first picture, before any code is there. */
+interface First {
+  /** The page and the bars of the browser. */
+  readonly colour?: string;
+  readonly ink?: 'dark' | 'light';
+  /** Large files of the look that it always needs. The browser fetches them beside the code. */
+  readonly early?: readonly string[];
+}
+
+/** Every look is in the table, so that one without a first.json does not get the files of another. */
+function firsts(): Record<string, First> {
+  const looks = readdirSync('src').filter((name) => name !== 'play' && existsSync(`src/${name}/look.ts`));
+  return Object.fromEntries(
+    looks.map((name) => {
+      const file = `src/${name}/first.json`;
+      return [name, existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as First) : {}];
+    }),
+  );
+}
+
+/** Writes that table into the short script at the top of index.html, with the names that the built files have. */
+const firstLooks: Plugin = {
+  name: 'first-looks',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { bundle }) {
+      const built = new Map(
+        Object.values(bundle ?? {}).flatMap((file) =>
+          file.type === 'asset' ? file.originalFileNames.map((from) => [from, `./${file.fileName}`]) : [],
+        ),
+      );
+      const addressOf = (file: string): string => {
+        const address = bundle ? built.get(file) : `/${file}`;
+        if (!address) throw new Error(`${file} is not in the built page`);
+        return address;
+      };
+      const table = Object.fromEntries(
+        Object.entries(firsts()).map(([name, { early = [], ...first }]) => [
+          name,
+          { ...first, early: early.map((file) => addressOf(`src/${name}/${file}`)) },
+        ]),
+      );
+      return html.replace("'%FIRST LOOKS%'", () => JSON.stringify(table));
+    },
+  },
+};
+
+export default defineConfig({
+  base: './',
+  build: { target: 'es2024', assetsInlineLimit: 0 },
+  plugins: [firstLooks],
+});
