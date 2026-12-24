@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { nextOf } from '../src/play/game.ts';
+import { restless } from '../src/play/shown.ts';
 import { near, Player } from './player.ts';
 
 const ready = (): Player => {
@@ -190,4 +191,17 @@ test('the dial ticks each half second, lower on the way back, and rings no bells
     heard.filter((s) => ['station', 'bakery', 'light', 'crash', 'end', 'past'].includes(s)),
     [],
   );
+});
+
+test('time only has to pass while something moves or a line is still to come', () => {
+  const player = ready();
+  assert.equal(restless(player.game), true, 'the ring still jumps');
+  player.wait(4.1);
+  assert.equal(restless(player.game), false);
+  player.turnTo(6.5);
+  assert.equal(restless(player.game), false);
+  player.press('bridge');
+  assert.equal(restless(player.game), true);
+  player.rest();
+  assert.equal(restless(player.game), true, 'a hint may follow');
 });

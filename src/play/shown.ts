@@ -83,3 +83,7 @@ export function lineOf(game: Game): Line | undefined {
   if (game.seen && !told.turned) return { key: 'turn' };
   return game.doing.is === 'opening' && !told.name ? { key: 'name' } : undefined;
 }
+
+/** Whether anything still changes by itself. When not, the page may stop its clock. */
+export const restless = (game: Game): boolean =>
+  !['resting', 'aiming', 'turning'].includes(game.doing.is) || (atEnd(game) && game.ended < TAKE_HINT);

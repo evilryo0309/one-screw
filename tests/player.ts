@@ -25,7 +25,8 @@ export function emptyLook(): Look {
     rest: () => true,
     places: () => {
       assert.ok(shown, 'nothing drawn yet');
-      return { screw: { ...SCREW, reach: 44 }, parts: spotsOf(layout, view, shown.moment) };
+      const dial = { x: DIAL.x, y: DIAL.y, reach: DIAL.radius };
+      return { dial, screw: { ...SCREW, reach: 44 }, parts: spotsOf(layout, view, shown.moment) };
     },
     onDial: (x, y) => {
       const [dx, dy] = [(x - DIAL.x) / DIAL.radius, (DIAL.y - y) / DIAL.radius];

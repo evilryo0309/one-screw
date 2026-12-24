@@ -23,8 +23,8 @@ export interface Look {
   draw(shown: Shown): void;
   /** Called once per frame while nothing changes. True once the picture is as good as it gets. */
   rest(): boolean;
-  /** Where things are in the last picture. A part's spot is its screw hole. */
-  places(): { readonly screw: Spot; readonly parts: Readonly<Record<PartId, Spot>> };
+  /** Where things are in the last picture. A part's spot is its screw hole, and the reach of the dial is its radius. */
+  places(): { readonly dial: Spot; readonly screw: Spot; readonly parts: Readonly<Record<PartId, Spot>> };
   /** The second under a point of the dial, and its distance from the middle in dial radii. */
   onDial(x: number, y: number): { readonly second: number; readonly far: number };
 }
