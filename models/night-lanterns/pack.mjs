@@ -10,9 +10,10 @@ import sharp from 'sharp';
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const from = (name) => at(`../out/night-lanterns/${name}`);
 const out = at('../../src/night-lanterns/assets');
-mkdirSync(out, { recursive: true });
+const VIEWS = ['phone', 'sideways', 'desktop'];
 
-const PICTURES = {
+/** Each camera has these pictures of its own. */
+const SEEN = {
   still: { quality: 90 },
   paint: { quality: 84 },
   wet: { quality: 74, alphaQuality: 60 },
@@ -21,19 +22,26 @@ const PICTURES = {
   bakery: { quality: 80 },
   station: { quality: 80 },
   'harbour-light': { quality: 80 },
+};
+const SHARED = {
   pools: { quality: 90, alphaQuality: 90 },
   field: { quality: 90 },
   'field-houses': { quality: 90 },
   round: { quality: 90 },
 };
-for (const [name, { half, ...options }] of Object.entries(PICTURES)) {
+async function shrink(name, { half, ...options }) {
   const picture = sharp(from(`${name}.png`));
   const { width } = await picture.metadata();
   await picture
-    .resize({ width: half ? width / 2 : width })
+    .resize({ width: half ? Math.round(width / 2) : width })
     .webp({ effort: 6, smartSubsample: true, ...options })
     .toFile(`${out}/${name}.webp`);
 }
+for (const view of VIEWS) {
+  mkdirSync(`${out}/${view}`, { recursive: true });
+  for (const [name, options] of Object.entries(SEEN)) await shrink(`${view}/${name}`, options);
+}
+for (const [name, options] of Object.entries(SHARED)) await shrink(name, options);
 
 await MeshoptEncoder.ready;
 const io = new NodeIO()
@@ -48,11 +56,20 @@ const numbers = (name, Kind) => {
 };
 const attribute = (name, type, values, normalized) =>
   doc.createAccessor(name).setType(type).setArray(values).setNormalized(normalized).setBuffer(buffer);
-for (const [name, extras] of Object.entries({ still: [], pieces: ['paint', 'light', 'kind'] })) {
+for (const [name, extras] of Object.entries({
+  still: [],
+  feet: ['kind'],
+  pieces: ['paint', 'light', 'kind'],
+})) {
   const shape = doc
     .createPrimitive()
-    .setAttribute('POSITION', attribute('position', 'VEC3', numbers(`${name}.position`, Float32Array), false))
-    .setAttribute('NORMAL', attribute('normal', 'VEC3', numbers(`${name}.normal`, Float32Array), false));
+    .setAttribute(
+      'POSITION',
+      attribute('position', 'VEC3', numbers(`${name}.position`, Float32Array), false),
+    );
+  // the feet are only ever seen as an edge of light
+  if (name !== 'feet')
+    shape.setAttribute('NORMAL', attribute('normal', 'VEC3', numbers(`${name}.normal`, Float32Array), false));
   for (const extra of extras)
     shape.setAttribute(
       `_${extra.toUpperCase()}`,
@@ -72,14 +89,15 @@ doc
 writeFileSync(`${out}/town.glb`, await io.writeBinary(doc));
 
 const short = (_, value) => (typeof value === 'number' ? Number(value.toFixed(4)) : value);
-const settings = JSON.parse(readFileSync(from('settings.json'), 'utf8'));
-const light = JSON.parse(readFileSync(at('light.json'), 'utf8'));
-writeFileSync(`${out}/night.json`, `${JSON.stringify({ light, ...settings }, short, 1)}\n`);
+const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const views = Object.fromEntries(VIEWS.map((view) => [view, read(from(`${view}/settings.json`))]));
+const night = { light: read(at('light.json')), ...read(from('settings.json')), views };
+writeFileSync(`${out}/night.json`, `${JSON.stringify(night, short, 1)}\n`);
 
-let all = 0;
-for (const name of [...Object.keys(PICTURES).map((each) => `${each}.webp`), 'town.glb', 'night.json']) {
-  const { size } = statSync(`${out}/${name}`);
-  all += size;
-  console.log(name.padEnd(20), `${(size / 1024).toFixed(0)} KB`);
+const weigh = (names) => names.reduce((sum, name) => sum + statSync(`${out}/${name}`).size, 0) / 1024;
+const shared = weigh([...Object.keys(SHARED).map((name) => `${name}.webp`), 'town.glb', 'night.json']);
+console.log('for every camera'.padEnd(20), `${shared.toFixed(0)} KB`);
+for (const view of VIEWS) {
+  const own = weigh(Object.keys(SEEN).map((name) => `${view}/${name}.webp`));
+  console.log(view.padEnd(20), `${own.toFixed(0)} KB, ${(own + shared).toFixed(0)} KB in all`);
 }
-console.log('all'.padEnd(20), `${(all / 1024).toFixed(0)} KB`);

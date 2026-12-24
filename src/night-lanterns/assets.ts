@@ -10,29 +10,42 @@ import {
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import bakery from './assets/bakery.webp?url';
-import field from './assets/field.webp?url';
-import fieldHouses from './assets/field-houses.webp?url';
-import harbourLight from './assets/harbour-light.webp?url';
-import paint from './assets/paint.webp?url';
-import pools from './assets/pools.webp?url';
-import round from './assets/round.webp?url';
-import sea from './assets/sea.webp?url';
-import station from './assets/station.webp?url';
-import still from './assets/still.webp?url';
 import town from './assets/town.glb?url';
-import veil from './assets/veil.webp?url';
-import wet from './assets/wet.webp?url';
-import type { House } from './houses.ts';
+import type { ViewName } from './framing.ts';
 
-const PICTURES = { still, paint, wet, sea, veil, pools, field, fieldHouses, round };
+const URLS = import.meta.glob<string>('./assets/**/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const SEEN = ['still', 'paint', 'wet', 'sea', 'veil', 'bakery', 'station', 'harbour-light'] as const;
+const SHARED = ['pools', 'field', 'field-houses', 'round'] as const;
+
+/** What was baked from one camera. */
+export type Seen = Readonly<Record<(typeof SEEN)[number], Texture>>;
 export interface Assets {
-  readonly pictures: Readonly<Record<keyof typeof PICTURES, Texture>>;
-  readonly houses: Readonly<Record<House, Texture>>;
+  readonly pictures: Readonly<Record<(typeof SHARED)[number], Texture>>;
   readonly still: Mesh;
   readonly pieces: Mesh;
+  readonly feet: Mesh;
   readonly ripple: Texture;
 }
+
+const loader = new TextureLoader();
+async function load(name: string): Promise<Texture> {
+  const url = URLS[`./assets/${name}.webp`];
+  if (!url) throw new Error(`there is no picture ${name}`);
+  const texture = await loader.loadAsync(url);
+  texture.minFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  return texture;
+}
+async function all<Name extends string>(names: readonly Name[], folder = ''): Promise<Record<Name, Texture>> {
+  const loaded = await Promise.all(names.map(async (name) => [name, await load(folder + name)] as const));
+  return Object.fromEntries(loaded) as Record<Name, Texture>;
+}
+
+export const loadSeen = (view: ViewName): Promise<Seen> => all(SEEN, `${view}/`);
 
 /** The slope of a small sea that repeats, as two numbers from 0 to 1 round a half. */
 function rippleOf(size: number): Texture {
@@ -63,22 +76,8 @@ function rippleOf(size: number): Texture {
 }
 
 export async function loadAssets(): Promise<Assets> {
-  const loader = new TextureLoader();
-  const load = async (url: string): Promise<Texture> => {
-    const texture = await loader.loadAsync(url);
-    texture.minFilter = LinearFilter;
-    texture.generateMipmaps = false;
-    return texture;
-  };
-  const all = async <Name extends string>(urls: Record<Name, string>): Promise<Record<Name, Texture>> =>
-    Object.fromEntries(
-      await Promise.all(
-        Object.entries<string>(urls).map(async ([name, url]) => [name, await load(url)] as const),
-      ),
-    ) as Record<Name, Texture>;
-  const [pictures, houses, { scene }] = await Promise.all([
-    all(PICTURES),
-    all<House>({ bakery, station, 'harbour light': harbourLight }),
+  const [pictures, { scene }] = await Promise.all([
+    all(SHARED),
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(town),
   ]);
   scene.updateMatrixWorld();
@@ -87,5 +86,11 @@ export async function loadAssets(): Promise<Assets> {
     if (!found?.isMesh) throw new Error(`there is no ${name} in the town`);
     return found;
   };
-  return { pictures, houses, still: mesh('still'), pieces: mesh('pieces'), ripple: rippleOf(128) };
+  return {
+    pictures,
+    still: mesh('still'),
+    pieces: mesh('pieces'),
+    feet: mesh('feet'),
+    ripple: rippleOf(128),
+  };
 }

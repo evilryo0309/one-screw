@@ -1,10 +1,12 @@
 """Bakes the night-lanterns town for the page. What stands still becomes pictures from the game's own camera. What
 moves becomes shapes with their own lamps' light on them, and a pool of the light that each one throws on the ground.
 
-blender --background --factory-startup --python models/night-lanterns/bake.py -- pictures
-blender --background --factory-startup --python models/night-lanterns/bake.py -- shapes
+blender --background --factory-startup --python models/night-lanterns/bake.py -- <phone|sideways|desktop> pictures
+blender --background --factory-startup --python models/night-lanterns/bake.py -- phone light
+blender --background --factory-startup --python models/night-lanterns/bake.py -- phone shapes
 
-One of the steps `still`, `veil`, `pools`, `around`, `town` and `pieces` runs alone when it is named.
+Each camera has pictures of its own. Light and shapes are the same for all of them. One of the steps `still`, `veil`,
+`place`, `pools`, `around`, `town`, `feet` and `pieces` runs alone when it is named.
 """
 import json
 import math
@@ -21,32 +23,33 @@ sys.dont_write_bytecode = True
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import harbour  # noqa: E402
 import kit  # noqa: E402
 from pictures import coded, read, write  # noqa: E402
 
-STEPS = {"pictures": {"still", "veil", "pools", "around"}, "shapes": {"town", "pieces"}}
-wanted = set().union(*(STEPS.get(word, {word}) for word in sys.argv[sys.argv.index("--") + 1 :]))
+STEPS = {"pictures": {"still", "veil", "place"}, "light": {"pools", "around"}, "shapes": {"town", "feet", "pieces"}}
+view_name, *words = sys.argv[sys.argv.index("--") + 1 :]
+wanted = set().union(*(STEPS.get(word, {word}) for word in words))
 # a picture takes every edge as it is drawn, and a shape on a phone does not need them all
 kit.coarse = wanted <= STEPS["shapes"]
 how = json.loads((HERE / "light.json").read_text("utf8"))
-view = {**harbour.town["views"]["phone"], **json.loads((LOOK / "views.json").read_text("utf8"))["phone"]}
+view = json.loads((LOOK / "views.json").read_text("utf8"))[view_name]
+SEEN = OUT / view_name
+SEEN.mkdir(exist_ok=True)
 EYE = Vector(view["at"])
 """A house's light below this is not worth a pixel of its picture."""
 DARKEST = 0.012
 scene = bpy.context.scene
 
 harbour.FOG_FROM = EYE.length + 1.5
-harbour.sky()
 harbour.sea()
+harbour.sky()
 harbour.standing()
 harbour.moving()
-harbour.far_shore(2.9)
-harbour.clock_house((10.2, 0.62), 92, 1.2, 62)
-harbour.screw((10.6, -1.75, harbour.SEA), EYE, 1.15)
+harbour.stage(view, EYE)
 halos = kit.face_camera(EYE)
 bpy.context.view_layer.update()
 
@@ -157,8 +160,8 @@ def look_from_the_game():
     eye.location = EYE
     eye.rotation_euler = (Vector(view["lookAt"]) - EYE).to_track_quat("-Z", "Y").to_euler()
     eye.data.sensor_fit = "VERTICAL"
-    eye.data.angle = math.radians(view["fov"])
-    scene.render.resolution_x, scene.render.resolution_y = (n * how["sharpness"] for n in view["screen"])
+    eye.data.angle = 2 * math.atan(math.tan(math.radians(view["fov"]) / 2) * view["plate"][1] / view["screen"][1])
+    scene.render.resolution_x, scene.render.resolution_y = (round(n * view["sharp"]) for n in view["plate"])
 
 
 def look_from_above(x, y, across):
@@ -175,7 +178,7 @@ def shoot(name, samples):
     cycles.samples = samples
     scene.render.filepath = str(OUT / f"{name}.exr")
     bpy.ops.render.render(write_still=True)
-    print("BAKED", name, flush=True)
+    print("BAKED", view_name, name, flush=True)
     return read(OUT / f"{name}.exr")
 
 
@@ -210,9 +213,13 @@ def only_a_catcher(thing):
     thing.visible_diffuse = thing.visible_glossy = thing.visible_shadow = False
 
 
-settings_file = OUT / "settings.json"
-settings = json.loads(settings_file.read_text("utf8")) if settings_file.exists() else {}
-settings["view"] = {key: view[key] for key in ("screen", "at", "lookAt", "fov")}
+def kept(folder):
+    """What the page has to know besides the pictures. A step adds its own and leaves the rest."""
+    file = folder / "settings.json"
+    return file, json.loads(file.read_text("utf8")) if file.exists() else {}
+
+
+(settings_file, settings), (seen_file, seen_from) = kept(OUT), kept(SEEN)
 
 # ---------------------------------------------------------------- what stands still, from the game's camera
 
@@ -222,12 +229,12 @@ if "still" in wanted:
     for house in HOUSES.values():
         kit.turn_lamps(house, 1e-6)
     passes = shoot("still", 256)
-    write(OUT / "still.png", coded(passes["Combined"], how))
-    write(OUT / "paint.png", np.sqrt(np.clip(passes["Diffuse Color"], 0, 1)))
+    write(SEEN / "still.png", coded(passes["Combined"], how))
+    write(SEEN / "paint.png", np.sqrt(np.clip(passes["Diffuse Color"], 0, 1)))
     rough, normal = passes["Rough"][..., :1], passes["Normal"]
     puddle = np.where(rough > 0, (STONE - rough) / (STONE - PUDDLE), 0)
     land = 1 - passes["Object Index"][..., :1]  # as alpha, because WebP forgets the colours where it is 0
-    write(OUT / "wet.png", np.dstack([puddle, normal[..., :2] * 0.5 + 0.5, land]))
+    write(SEEN / "wet.png", np.dstack([puddle, normal[..., :2] * 0.5 + 0.5, land]))
 
     # the sea as a mirror without a ripple, also where the town stands in front of it: the page adds the ripples
     seen = {thing: thing.visible_camera for thing in still}
@@ -237,7 +244,7 @@ if "still" in wanted:
     normal_in = bump.nodes["Principled BSDF"].inputs["Normal"]
     ripple = normal_in.links[0].from_socket
     bump.links.remove(normal_in.links[0])
-    write(OUT / "sea.png", coded(shoot("sea", 96)["Combined"], how))
+    write(SEEN / "sea.png", coded(shoot("sea", 96)["Combined"], how))
     bump.links.new(ripple, normal_in)
     for thing, was in seen.items():
         thing.visible_camera = was
@@ -250,7 +257,7 @@ if "still" in wanted:
     burns = {thing for thing in near if thing.type == "LIGHT" or is_card(thing) or is_lamp(thing)}
     show([thing for thing in near if thing not in burns])
     dark = shoot("dark", 16)["Combined"]
-    settings["houses"] = {}
+    seen_from["houses"] = {}
     for name in HOUSES:
         show([thing for thing in near if thing not in burns or house_of[thing] == name])
         alone = np.maximum(shoot(name.replace(" ", "-"), 128)["Combined"] - dark, 0)
@@ -258,8 +265,8 @@ if "still" in wanted:
         bright = alone.max(axis=2) > DARKEST
         rows, columns = np.flatnonzero(bright.any(axis=1)), np.flatnonzero(bright.any(axis=0))
         x0, x1, y0, y1 = int(columns[0]), int(columns[-1]) + 1, int(rows[0]), int(rows[-1]) + 1
-        settings["houses"][name] = [x0 / w, y0 / h, x1 / w, y1 / h]
-        write(OUT / f"{name.replace(' ', '-')}.png", coded(alone[y0:y1, x0:x1], how))
+        seen_from["houses"][name] = [x0 / w, y0 / h, x1 / w, y1 / h]
+        write(SEEN / f"{name.replace(' ', '-')}.png", coded(alone[y0:y1, x0:x1], how))
     sky()
 
 # the lit mist round the still lamps, which also hangs in front of the moving sea
@@ -267,8 +274,16 @@ if "veil" in wanted:
     look_from_the_game()
     sky(0)
     show([thing for thing in still if is_card(thing) and not house_of[thing]])
-    write(OUT / "veil.png", coded(shoot("veil", 16)["Combined"], how))
+    write(SEEN / "veil.png", coded(shoot("veil", 16)["Combined"], how))
     sky()
+
+if "place" in wanted:
+    seen_from.update({key: view[key] for key in ("screen", "plate", "at", "lookAt", "fov")})
+    face = harbour.dial.matrix_world
+    radius = harbour.DIAL * face.to_scale().x
+    way = lambda axis: list(face.to_3x3().col[axis].normalized() * radius)
+    seen_from["dial"] = {"middle": list(face.translation), "right": way(0), "up": way(1), "scale": face.to_scale().x}
+    seen_from["screw"] = {**harbour.places["screw"], "size": view["post"]["size"]}
 
 # ---------------------------------------------------------------- shapes
 
@@ -336,14 +351,26 @@ if "town" in wanted:
     data, _ = one_mesh(town, bpy.data.objects["sea"].matrix_world.inverted())
     points, normals = corners(data)
     keep("still", position=points, normal=normals)
-    face = harbour.dial.matrix_world
-    radius = harbour.DIAL * face.to_scale().x
-    way = lambda axis: list(face.to_3x3().col[axis].normalized() * radius)
-    settings["dial"] = {"middle": list(face.translation), "right": way(0), "up": way(1), "scale": face.to_scale().x}
-    settings["screw"] = list(harbour.head.matrix_world @ Vector((0, 0, 0.5)))
+
+"""The parts of the game that have a foot that never moves, under the names that harbour.py builds them by."""
+FEET = ("mill", "signal", "bridge")
+
+if "feet" in wanted:
+    # seen only as the edge of light round a part under the finger
+    shapes = [one_mesh([thing for thing in still if is_shape(thing) and is_under(thing, foot)], Matrix())[0] for foot in FEET]
+    points = [corners(data)[0] for data in shapes]
+    kind = [np.full((len(each), 1), len(PARTS) + 1 + i, np.uint8) for i, each in enumerate(points)]
+    keep("feet", position=np.concatenate(points), kind=np.pad(np.concatenate(kind), ((0, 0), (0, 3))))
+    settings["feet"] = list(FEET)
+
+"""The screw's own lamps hang on its head."""
+LIT_BY = {"thread": "screw"}
 
 if "pieces" in wanted:
     settings["pieces"] = list(PARTS)
+    for thing in everything:
+        if thing.type == "LIGHT":
+            thing.light_linking.receiver_collection = None
     cycles.use_denoising = False
     grey = white()
     parts = {key: [] for key in ("position", "normal", "paint", "light", "kind")}
@@ -381,7 +408,7 @@ if "pieces" in wanted:
                     return values.reshape(-1, 4)[:, :3]
 
                 sky(0)
-                show([thing, *lamps, *(each for each in own if each.type == "LIGHT")])
+                show([thing, *lamps, *(each for each in everything if each.type == "LIGHT" and piece_of[each] == LIT_BY.get(name, name))])
                 light[:, :3] = coded(baked({"DIRECT", "INDIRECT"}), how)
                 sky(1)
                 show([thing, ground] if name in ("tram", "flour", "boat", "crate", "crane") else [thing])
@@ -489,3 +516,4 @@ if "around" in wanted:
     write(OUT / "round.png", coded(shoot("round", 256)["Combined"], how))
 
 settings_file.write_text(json.dumps(settings, indent=1), "utf8")
+seen_file.write_text(json.dumps(seen_from, indent=1), "utf8")

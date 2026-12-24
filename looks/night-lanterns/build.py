@@ -1,7 +1,7 @@
 """Draws one picture of the harbour town at night, after rain.
 
 node looks/night-lanterns/print-places.ts "the second lift" 12.72 > looks/night-lanterns/moment.json
-blender --background --factory-startup --python looks/night-lanterns/build.py -- <phone|desktop> <moment.json> <out.png> [scale] [samples] [x0,y0,x1,y1 | half.png] [raster]
+blender --background --factory-startup --python looks/night-lanterns/build.py -- <phone|sideways|desktop> <moment.json> <out.png> [scale] [samples] [x0,y0,x1,y1 | half.png] [raster]
 """
 import json
 import math
@@ -53,18 +53,12 @@ def accident(x, y):
         bead(tuple(at + way), rng.uniform(0.008, 0.017), (1.0, 0.55, 0.16), 26)
 
 
-harbour.sky()
 harbour.sea()
+harbour.sky()
 harbour.standing()
 harbour.before_arrival(moment["served"])
 harbour.moving()
-harbour.far_shore(2.9 if view_name == "phone" else 0)
-if view_name == "phone":
-    harbour.clock_house((10.2, 0.62), 92, 1.2, 62)
-    harbour.screw((10.6, -1.75, harbour.SEA), EYE, 1.15)
-else:
-    harbour.clock_house((7.25, -1.35), 7)
-    harbour.screw((7.20, -3.45, harbour.SEA), EYE)
+harbour.stage(view, EYE)
 if "crash" in moment:
     accident(*moment["crash"]["at"])
 

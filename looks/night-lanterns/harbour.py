@@ -232,6 +232,11 @@ def sky():
     thing = add("moon", moon)
     # high at the far left corner, so roofs and rails get a cold edge in both views
     thing.rotation_euler = Vector((0.62, -0.52, -0.72)).to_track_quat("-Z", "Y").to_euler()
+    # from the side its glitter would fill half the sea and outshine every lamp
+    dry = bpy.data.collections.new("not the sea")
+    dry.objects.link(bpy.data.objects["sea"])
+    dry.collection_objects[0].light_linking.link_state = "EXCLUDE"
+    thing.light_linking.receiver_collection = dry
 
 
 # ---------------------------------------------------------------- houses
@@ -383,7 +388,7 @@ def harbour_light(turn):
         window("-y", 0.202, 0, 0.0, 0.13, 0.24, WINDOW, (0, 0), True, sill=False)
         window("+x", 0.185, 0, 0.40, 0.08, 0.12, WINDOW, (0, 0), sill=False)
         window("-y", 0.180, 0, 0.62, 0.08, 0.12, WINDOW, (0, 0), sill=False)
-        for flip, long, power in ((0, 8.2, 0.30), (180, 4.0, 0.16)):
+        for flip, long, power in ((0, 8.2, 0.22), (180, 4.0, 0.10)):
             a = math.radians(turn + flip)
             way = (math.cos(a), math.sin(a), -0.045)
             beam((0.10 * way[0], 0.10 * way[1], 1.08), way, long, 0.07, long * 0.095, (1.0, 0.86, 0.66), power)
@@ -661,6 +666,10 @@ def crane():
         box("weight", (-0.66, -0.34), mid(0.34), (top - 0.26, top - 0.04), IRON, 0.02)
         for k in range(9):
             bead((0.18 + k * (reach - 0.25) / 8.5, 0, top - 0.105), 0.021, GOLD, 16)
+        # floodlights at the foot of the mast and along the jib lift the lattice off the blue
+        for x, y in ((0.34, -0.34), (0.34, 0.34), (-0.34, -0.34)):
+            light((x, y, 0.86), (1.0, 0.66, 0.34), 22, 0.06, "SPOT", (-x * 0.8, -y * 0.8, 1), 60, 1.0)
+        light((reach / 2, 0, top - 0.55), (1.0, 0.66, 0.34), 7, kind="AREA", to=(0, 0, 1), size=(reach, 0.15))
         bead((0, 0, high + 0.06), 0.04, RED, 16)
         halo((0, 0, high + 0.06), 0.34, RED, 0.9)
         # the work lamp at the tip looks straight down at whatever the crane is about to touch
@@ -700,6 +709,10 @@ def mill():
                 window("+x", 0.655, 0, 0.12, 0.34, 0.50, WINDOW_GOLD, (1, 0), True, sill=False, spill=4)
             else:
                 window("+x", 0.645, 0, 0.26, 0.16, 0.24, WINDOW, spill=1.5)
+    for turn in (-10, -75):
+        # floodlights on the gallery lift the tower off the blue
+        with group("mill flood", plan["at"], turn):
+            light((0.88, 0, 0.92), (1.0, 0.60, 0.30), 34, 0.10, "SPOT", (-0.30, 0, 1), 70, 1.0)
     with group("mill hub", plan["hub"], plan["faces"]):
         wire("axle", [(-0.5, 0, 0), (0.06, 0, 0)], 0.06, IRON)
         light((0.35, 0, 0), WARM, 5, 0.5)
@@ -789,7 +802,7 @@ def rowing_boat(x, y, faces, long=1.5, rgb=WARM, watts=5, lit=True):
             lantern_box((-k * 0.86, 0, 0.64), rgb, watts, 0.075, 0.6)
 
 
-def far_shore(closer=0.0):
+def far_shore(closer):
     """The other side of the harbour: dark houses in the mist, a few people still awake."""
     n = Nodes("far houses")
     n.set(base=(0.012, 0.022, 0.045), rough=0.6)
@@ -837,11 +850,11 @@ def key():
 
 """Half the width of the dial's glass, in the clock's own metres."""
 DIAL = 1.16
-"""The empties of the dial's face and of the screw. The page finds the dial and the screw through them."""
-dial = head = None
+"""The empty of the dial's face. The page finds the dial through it."""
+dial = None
 
 
-def clock_house(at, faces, size=1.0, tilt=74):
+def clock_house(at, faces, size, tilt):
     """The dial is the face of a clock house standing in the harbour. Its amber glass is the largest lamp in the town."""
     global dial
     glass = Nodes("dial glass")
@@ -905,48 +918,65 @@ def clock_house(at, faces, size=1.0, tilt=74):
     return None
 
 
-def screw(at, eye, k=1.0, lean=(0.0, 0.0)):
-    """The one screw. Bare steel under the one cold light in the town."""
-    global head
+"""How far the tip of the screw is under its head, and how high the head lies on the post, in the screw's own metres."""
+LONG = 0.94
+"""Degrees the screw is turned on its post, so that its slot shows."""
+SLOT = 28.6
+
+
+def screw(at, eye, k=1.0):
+    """The one screw. Bare steel under the one cold light in the town. Both its pieces have their zero under the head."""
     with group("screw post", at):
         lathe("post", [(0, -0.6), (0.36, -0.6), (0.33, 0.16), (0.30, 0.20), (0, 0.20)], STONE, seg=32)
         drum("plate", 0.27, (0.20, 0.225), IRON)
-        with group("the screw", (0, 0, 0.22)) as g:
-            head = g
-            g.rotation_euler = (*lean, 0.5)
-            g.scale = (k, k, k)
-            bright = wet("screw steel", (0.74, 0.78, 0.86), 0.17, 1.0, 0.0, 0.08)
-            core, long = 0.115, 0.70
-            turns, seg = 6, 28
-            bm = bmesh.new()
-            rows = []
-            steps = turns * seg
-            for i in range(steps + 1):
-                a = TAU * i / seg
-                z = 0.02 + long * i / steps
-                taper = min(1.0, 0.35 + z / 0.26)
-                pitch = long / turns
-                rows.append([bm.verts.new((rr * taper * math.cos(a), rr * taper * math.sin(a), z + dz * pitch)) for rr, dz in ((core, -0.30), (core * 1.72, 0.0), (core * 1.72, 0.06), (core, 0.36))])
-            for a, b in zip(rows, rows[1:]):
-                for j in range(3):
-                    bm.faces.new((a[j], b[j], b[j + 1], a[j + 1]))
-            finish(bm, "thread", bright, angle=40)
-            lathe("core", [(0, 0.0), (core * 0.35, 0.02), (core * 0.98, 0.26), (core * 0.98, 0.86), (0, 0.86)], bright, seg=32)
-            lathe("under head", [(0, 0.80), (0.12, 0.80), (0.31, 0.92), (0.31, 0.95), (0, 0.95)], bright, seg=48)
-            gap = 0.055
-            open_at = math.acos(gap / 0.31)
-            for s in (0, math.pi):
-                plate("head", [arc(0, 0, 0.31, s + Q - open_at, s + Q + open_at, 28)], (0.94, 1.06), bright, 0.03, 4)
         light((0.25, 0.1, 2.6), MOON, 110, 0.10, "SPOT", (-0.08, -0.03, -1), 24, 0.5)
-        toward = (Vector(eye) - Vector(at)).normalized()
-        only = bpy.data.collections.new("screw only")
-        for thing in g.children:
-            only.objects.link(thing)
-        light(tuple(Vector((toward.x * 1.3, toward.y * 1.3, 1.6))), MOON, 30, 0.25, "AREA", (-toward.x, -toward.y, -0.8), size=(1.1, 1.1)).light_linking.receiver_collection = only
-        over = Vector((-toward.x * 1.1, -toward.y * 1.1, 2.1))
-        light(tuple(over), MOON, 26, 0.25, "AREA", tuple(Vector((0, 0, 0.9)) - over), size=(1.4, 1.4)).light_linking.receiver_collection = only
         beam((0.08, 0.03, 3.1), (-0.02, -0.01, -1), 2.95, 0.10, 0.40, MOON, 0.16)
         halo((0, 0, 0.95), 0.75, MOON, 0.18)
+    bright = wet("screw steel", (0.74, 0.78, 0.86), 0.17, 1.0, 0.0, 0.08)
+    places["screw"] = places["thread"] = {"at": (at[0], at[1], at[2] + 0.22 + LONG * k), "faces": SLOT}
+    with piece("thread") as thread:
+        thread.scale = (k, k, k)
+        core = 0.115
+        turns, seg = 6, 28
+        bm = bmesh.new()
+        rows = []
+        steps = turns * seg
+        for i in range(steps + 1):
+            a = TAU * i / seg
+            z = 0.02 + 0.70 * i / steps
+            taper = min(1.0, 0.35 + z / 0.26)
+            pitch = 0.70 / turns
+            rows.append([bm.verts.new((rr * taper * math.cos(a), rr * taper * math.sin(a), z + dz * pitch - LONG)) for rr, dz in ((core, -0.30), (core * 1.72, 0.0), (core * 1.72, 0.06), (core, 0.36))])
+        for a, b in zip(rows, rows[1:]):
+            for j in range(3):
+                bm.faces.new((a[j], b[j], b[j + 1], a[j + 1]))
+        finish(bm, "thread", bright, angle=40)
+        lathe("core", [(0, -LONG), (core * 0.35, 0.02 - LONG), (core * 0.98, 0.26 - LONG), (core * 0.98, 0), (0, 0)], bright, seg=32)
+    with piece("screw") as head:
+        head.scale = (k, k, k)
+        lathe("under head", [(0, -0.14), (0.12, -0.14), (0.31, -0.02), (0.31, 0.01), (0, 0.01)], bright, seg=48)
+        gap = 0.055
+        open_at = math.acos(gap / 0.31)
+        for s in (0, math.pi):
+            plate("head", [arc(0, 0, 0.31, s + Q - open_at, s + Q + open_at, 28)], (0.0, 0.12), bright, 0.03, 4)
+        toward = (Vector(eye) - Vector(at)).normalized()
+        turned = Matrix.Rotation(-math.radians(SLOT), 3, "Z")
+        only = bpy.data.collections.new("screw only")
+        for thing in (*head.children, *thread.children):
+            only.objects.link(thing)
+        near = Vector((toward.x * 1.3, toward.y * 1.3, 0.55))
+        over = Vector((-toward.x * 1.1, -toward.y * 1.1, 1.05))
+        for place, way, watts, wide in ((near, Vector((-toward.x, -toward.y, -0.8)), 30, 1.1), (over, -over, 26, 1.4)):
+            thing = light(tuple(turned @ place), MOON, watts, 0.25, "AREA", tuple(turned @ way), size=(wide, wide))
+            thing.light_linking.receiver_collection = only
+
+
+def stage(view, eye):
+    """What stands round the town has its own place for each camera, so that the dial is large and faces the player."""
+    far_shore(view["shore"])
+    clock = view["clock"]
+    clock_house(clock["at"], clock["faces"], clock["size"], clock["tilt"])
+    screw((*view["post"]["at"], SEA), eye, view["post"]["size"])
 
 
 def standing():

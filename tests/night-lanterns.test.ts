@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Vector3 } from 'three';
 import { dialSpot, handMatrix, onDial } from '../src/night-lanterns/clock.ts';
-import { frame } from '../src/night-lanterns/framing.ts';
+import { frame, viewFor } from '../src/night-lanterns/framing.ts';
 import { burning } from '../src/night-lanterns/houses.ts';
 import { matrixOf, onGround } from '../src/night-lanterns/placing.ts';
 import type { Shown } from '../src/play/look.ts';
@@ -90,16 +90,20 @@ test('the hand lies over the glass and points at its second', () => {
   near(tip(10), [5, -0.5, over]);
 });
 
-test('in any upright window every baked pixel still lies on the thing it was baked from', () => {
-  const plan = { ...view, screen: [390, 844] as const, at: [35, 1, 26] as const, fov: 22 };
+const plan = { ...view, screen: [390, 844] as const, at: [35, 1, 26] as const, fov: 22 };
+const PLATE = [640, 1000] as const;
+
+test('in any window every baked pixel still lies on the thing it was baked from', () => {
+  // tan(11 degrees) times 1000/844 is 0.230310, the tangent of 12.9696 degrees
+  const baked: View = { ...plan, screen: PLATE, fov: 25.93925 };
   for (const [w, h] of [
     [390, 844],
     [430, 932],
-    [360, 800],
+    [360, 640],
     [320, 844],
-    [390, 780],
+    [768, 1024],
   ] as const) {
-    const { view: here, plate } = frame(plan, w, h);
+    const { view: here, plate } = frame(plan, PLATE, w, h);
     assert.deepEqual(here.screen, [w, h]);
     for (const point of [
       [2, 0, 0],
@@ -107,12 +111,35 @@ test('in any upright window every baked pixel still lies on the thing it was bak
       [6, -2, 0],
     ] as const) {
       const [x, y] = project(here, point);
-      const [px, py] = project(plan, point);
+      const [px, py] = project(baked, point);
       const share = [0.5 + (x / w - 0.5) * plate[0], 0.5 + (y / h - 0.5) * plate[1]];
-      near(share, [px / 390, py / 844], 1e-9);
+      near(share, [px / PLATE[0], py / PLATE[1]], 1e-5);
     }
-    assert.ok(plate[0] <= 1 + 1e-9 && plate[1] <= 1 + 1e-9, 'the window never looks past the picture');
   }
+});
+
+test('a wider window shows more sea at the sides, and a narrower one steps back so that nothing is cut', () => {
+  assert.equal(frame(plan, PLATE, 390, 844).view.fov.toFixed(6), '22.000000');
+  assert.equal(frame(plan, PLATE, 390, 664).view.fov.toFixed(6), '22.000000');
+  const [left] = project(plan, [0, 5, 0]);
+  const { view: narrow } = frame(plan, PLATE, 300, 844);
+  const [x] = project(narrow, [0, 5, 0]);
+  near([x / 300], [left / 390]);
+});
+
+test('a tall window, a phone on its side and a desktop each get their own pictures', () => {
+  const names = [
+    [390, 844],
+    [390, 664],
+    [844, 390],
+    [667, 375],
+    [1280, 800],
+    [1024, 500],
+  ] as const;
+  assert.deepEqual(
+    names.map(([w, h]) => viewFor(w, h)),
+    ['phone', 'phone', 'sideways', 'sideways', 'desktop', 'desktop'],
+  );
 });
 
 const shown = (more: Partial<Shown>): Pick<Shown, 'served' | 'end' | 'calm'> => ({
