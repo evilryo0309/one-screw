@@ -103,6 +103,18 @@ export class BrowserPlayer {
     return this.middleOf(`#parts button:nth-child(${order.indexOf(part) + 1})`);
   }
 
+  /** The place of the screw on the table. The Next button takes it when the screw is in the town. */
+  screw(): Promise<{ x: number; y: number }> {
+    return this.page.evaluate(() => {
+      const next = document.getElementById('next') as HTMLElement;
+      const { hidden } = next;
+      next.hidden = false;
+      const { x, y, width, height } = next.getBoundingClientRect();
+      next.hidden = hidden;
+      return { x: x + width / 2, y: y + height / 2 };
+    });
+  }
+
   /** Goes round the dial until its hand is there, and lifts. */
   async turnTo(seconds: number): Promise<void> {
     if (this.with === 'keys') return this.#nudgeTo(seconds);
@@ -136,16 +148,18 @@ export class BrowserPlayer {
       return this.tap(x, y);
     }
     const order = ['tram', 'flour', 'boat', 'bridge', 'crane', 'mill', 'signal'];
-    await this.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    for (let i = 0; i < order.indexOf(part) + 2; i++) await this.page.keyboard.press('Tab');
+    await this.page.locator('#dial').focus();
+    for (let i = 0; i <= order.indexOf(part); i++) await this.page.keyboard.press('Tab');
     await this.page.keyboard.press('Enter');
     await this.frames();
   }
 
   /** One tap on the town, or one key, brings the screw back. */
   async takeOut(): Promise<void> {
-    if (this.with === 'keys') await this.page.keyboard.press('Backspace');
-    else {
+    if (this.with === 'keys') {
+      await this.page.keyboard.press('Backspace');
+      await this.frames();
+    } else {
       const { x, y } = await this.part('mill');
       await this.tap(x, y);
     }

@@ -55,3 +55,6 @@ export const say = ({ key, part }: Line, language: Language): string =>
 
 /** The language for a browser that asks for this one. */
 export const languageFor = (asked: string): Language => (/^zh\b/i.test(asked) ? 'zh' : 'en');
+
+/** The pieces that a line should break between, when it has to break. */
+export const phrases = (words: string): string[] => words.match(/[^.，]+[.，]?\s*/g) ?? [];

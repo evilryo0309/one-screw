@@ -2,7 +2,7 @@ import { accidents } from '../../town/accidents.ts';
 import { type Game, type Event as GameEvent, nextOf } from '../play/game.ts';
 import type { Look, Shown } from '../play/look.ts';
 import { lineOf } from '../play/shown.ts';
-import { type Language, LINES, PART_NAMES, say } from '../play/words.ts';
+import { type Language, LINES, type Line, PART_NAMES, phrases, say } from '../play/words.ts';
 import { PARTS } from '../rules/answers.ts';
 import { label } from './labels.ts';
 
@@ -17,6 +17,7 @@ export interface Pointer {
 }
 
 export interface Panel {
+  write(line: Line): void;
   show(game: Game, shown: Shown, places: ReturnType<Look['places']>, pointer: Pointer): void;
   speak(language: Language): void;
   hear(sound: boolean): void;
@@ -66,14 +67,15 @@ export function openPanel(send: (event: GameEvent) => void): Panel {
   let language: Language = 'en';
 
   let written = '';
-  /** A wide window breaks the line between two sentences first. */
-  const write = (words: string): void => {
+  const write = (now: Line | undefined): void => {
+    root.dataset.line = now?.key ?? '';
+    const words = now ? say(now, language) : '';
     if (words === written) return;
     written = words;
     line.replaceChildren(
-      ...(words.match(/[^.。]+[.。]?\s*/g) ?? []).map((sentence) => {
+      ...phrases(words).map((phrase) => {
         const made = document.createElement('span');
-        made.textContent = sentence;
+        made.textContent = phrase;
         return made;
       }),
     );
@@ -104,12 +106,11 @@ export function openPanel(send: (event: GameEvent) => void): Panel {
   };
 
   return {
+    write,
     show(game, { seconds, lit }, places, pointer) {
-      const words = lineOf(game);
       root.dataset.state = game.doing.is;
       root.dataset.accident = `${game.accident + 1}`;
-      root.dataset.line = words?.key ?? '';
-      write(words ? say(words, language) : '');
+      write(lineOf(game));
 
       put(dial, 'ariaValueNow', seconds.toFixed(2));
       put(dial, 'ariaValueMax', (game.film.last / 50).toFixed(2));
