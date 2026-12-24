@@ -202,7 +202,14 @@ header svg {
     text-wrap: balance;
   }
   #line span {
-    display: inline-block;
+    display: block;
+  }
+}
+@media (orientation: landscape) and (min-height: 600px) {
+  #line {
+    height: 52px;
+    font-size: 18px;
+    line-height: 26px;
   }
 }
 
