@@ -148,7 +148,7 @@ export function buildScene(layout: Layout, assets: Assets, renderer: WebGLRender
     if (screw.on !== 'part') return;
     const { part, turned } = screw;
     const own = piecesOf(moment, part).map((piece) => pieces[piece]);
-    const into = MOVES_WHOLE.includes(part) ? own.slice(0, 1) : [...own, fixed];
+    const into = MOVES_WHOLE.includes(part) ? own : [...own, fixed];
     scene.updateMatrixWorld();
     standing.drive(view, holesOf(layout, moment)[part], into, turned);
   };
