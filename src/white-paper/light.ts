@@ -27,7 +27,7 @@ import {
 } from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { COLOURS, type Colour, CUT, cutOf, PAPERS, type Paper } from './papers.ts';
-import { BLUR, GLOW, PAPER, SCREEN, SUN_SEES, VERTEX } from './shaders.ts';
+import { BLUR, EVEN, GLOW, OPEN, PAPER, SCREEN, SHAPE, SUN_SEES, VERTEX } from './shaders.ts';
 import { lightMap, pageMap, sunReach } from './shadow-map.ts';
 
 /** The two ways to look at the town from the sun. ?shadow= names one. */
@@ -43,6 +43,8 @@ const BEYOND = [1.5, 1.25] as const;
 const TOWN = [-9.5, 9.5, -6.5, 6.5] as const;
 /** Pixels of the screen for each pixel of the light that paper throws on paper. */
 const COARSE = 6;
+/** The same for the picture of how open each place is. */
+const CLOSE = 1.5;
 
 export interface Kind {
   readonly round?: boolean;
@@ -51,9 +53,19 @@ export interface Kind {
   /** It stays on the ground that is torn. */
   readonly inside?: boolean;
 }
-type Passes = Readonly<Record<'sun' | 'glow' | 'paper', ShaderMaterial>>;
+type Passes = Readonly<Record<'sun' | 'glow' | 'shape' | 'paper', ShaderMaterial>>;
 
-/** One shape with its three pictures: what the sun sees, the light it throws, and the paper itself. */
+const overScreen = (fragmentShader: string, uniforms: Record<string, IUniform>): ShaderMaterial =>
+  new ShaderMaterial({
+    uniforms,
+    vertexShader: SCREEN,
+    fragmentShader,
+    blending: NoBlending,
+    depthTest: false,
+    depthWrite: false,
+  });
+
+/** One shape with its pictures: what the sun sees, the light it throws, and the paper itself. */
 class Lit {
   readonly mesh: Mesh;
   readonly whole: Passes;
@@ -83,7 +95,12 @@ class Lit {
           blending: NoBlending,
           alphaToCoverage: cut,
         });
-      return { sun: pass(SUN_SEES, { SEEN_BY_SUN: '' }), glow: pass(GLOW), paper: pass(PAPER) };
+      return {
+        sun: pass(SUN_SEES, { SEEN_BY_SUN: '' }),
+        glow: pass(GLOW),
+        shape: pass(SHAPE),
+        paper: pass(PAPER),
+      };
     };
     this.whole = passes(false);
     this.torn = tears ? passes(true) : this.whole;
@@ -100,14 +117,11 @@ export class Light {
   readonly #scene = new Scene();
   readonly #lit: Lit[] = [];
   readonly #quad = new FullScreenQuad();
-  readonly #blur = new ShaderMaterial({
-    uniforms: { picture: { value: null }, way: { value: new Vector2() } },
-    vertexShader: SCREEN,
-    fragmentShader: BLUR,
-    blending: NoBlending,
-    depthTest: false,
-    depthWrite: false,
-  });
+  readonly #blur = overScreen(BLUR, { picture: { value: null }, way: { value: new Vector2() } });
+  readonly #open;
+  readonly #even;
+  /** What stands where, how open that place is, and the same without the pattern. */
+  readonly #shapes: readonly WebGLRenderTarget[];
   readonly #shadow: WebGLRenderTarget;
   readonly #glow: readonly WebGLRenderTarget[];
   /** Where each thing stands. The number of a thing is written into its corners. */
@@ -134,6 +148,15 @@ export class Light {
     this.#glow = [0, 1, 2, 3].map(
       (i) => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: i === 0 }),
     );
+    this.#shapes = [0, 1, 2].map(
+      (i) =>
+        new WebGLRenderTarget(1, 1, {
+          type: HalfFloatType,
+          minFilter: NearestFilter,
+          magFilter: NearestFilter,
+          depthBuffer: i === 0,
+        }),
+    );
     const palette = (of: (paper: Paper) => Colour) =>
       Array.from({ length: CUT }, (_, i) => new Vector3(...of(PAPERS[i] ?? 'white')));
     const value = <T>(v: T): { value: T } => ({ value: v });
@@ -141,6 +164,10 @@ export class Light {
       places: value(this.places),
       cards: value(this.#cards),
       holes: value(true),
+      /** The light of the lamp inside each thing. */
+      lamps: value(this.places.map(() => new Vector3())),
+      /** The height below which the screw is inside something. */
+      sunk: value(-99),
       palette: value([...palette((paper) => COLOURS[paper]), ...palette(cutOf)]),
       shadowMatrix: value(new Matrix4()),
       shadowAlong: value(new Vector3()),
@@ -155,6 +182,7 @@ export class Light {
       skyLight: value(new Vector3(...SKY)),
       near: value(this.#glow[1]?.texture),
       wide: value(this.#glow[3]?.texture),
+      open: value(this.#shapes[2]?.texture),
       tooth: value(tooth),
       screen: value(new Vector2()),
       creases: value(new Vector4(...CREASES)),
@@ -166,6 +194,13 @@ export class Light {
       /** The ground that tears: west, south, east and north. */
       inside: value(new Vector4()),
     };
+    this.#open = overScreen(OPEN, {
+      shape: value(this.#shapes[0]?.texture),
+      fromScreen: value(new Matrix4()),
+      eye: this.uniforms.eye,
+      metre: value(new Vector2()),
+    });
+    this.#even = overScreen(EVEN, { open: value(this.#shapes[1]?.texture) });
   }
 
   add(geometry: BufferGeometry, kind: Kind = {}): Mesh {
@@ -185,7 +220,7 @@ export class Light {
     const built: Promise<unknown>[] = [];
     for (const open of [0, 1]) {
       tear.w = open;
-      for (const pass of ['sun', 'glow', 'paper'] as const) {
+      for (const pass of ['sun', 'glow', 'shape', 'paper'] as const) {
         this.#wear(pass);
         built.push(this.#renderer.compileAsync(this.#scene, camera));
       }
@@ -216,9 +251,11 @@ export class Light {
     this.uniforms.screen.value.copy(size);
     const shrink = COARSE * this.#renderer.getPixelRatio();
     for (const target of this.#glow) target.setSize(Math.ceil(size.x / shrink), Math.ceil(size.y / shrink));
+    const close = CLOSE * this.#renderer.getPixelRatio();
+    for (const target of this.#shapes) target.setSize(Math.ceil(size.x / close), Math.ceil(size.y / close));
   }
 
-  draw(camera: PerspectiveCamera, sun: Vector3): void {
+  draw(camera: PerspectiveCamera, sun: Vector3, colour: Colour = SUN): void {
     const { uniforms: u } = this;
     camera.updateMatrixWorld();
     const onScreen = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -230,11 +267,18 @@ export class Light {
     u.toSun.value.copy(sun);
     u.sunReach.value.set(...sunReach(sun));
     u.eye.value.copy(camera.position);
+    u.sunLight.value.set(...colour);
 
     this.#pass('sun', this.#shadow, camera, new Color(0, 0, 0));
     this.#pass('glow', this.#glow[0] ?? null, camera, new Color(0.5, 0.5, 0.5));
     this.#soften(0, 1, 1);
     this.#soften(1, 3, 2.6);
+    this.#pass('shape', this.#shapes[0] ?? null, camera, new Color(0, 0, 0));
+    this.#open.uniforms.fromScreen?.value.copy(onScreen).invert();
+    const high = 0.5 / Math.tan((camera.fov * Math.PI) / 360) / camera.position.length();
+    this.#open.uniforms.metre?.value.set(high / camera.aspect, high);
+    this.#over(this.#open, this.#shapes[1]);
+    this.#over(this.#even, this.#shapes[2]);
     this.#pass('paper', null, camera, new Color(1, 1, 1));
   }
 
@@ -250,15 +294,19 @@ export class Light {
   #soften(from: number, to: number, by: number): void {
     const [source, spare, target] = [this.#glow[from], this.#glow[2], this.#glow[to]];
     if (!source || !spare || !target) return;
-    this.#quad.material = this.#blur;
     for (const [read, write, x, y] of [
       [source, spare, by / source.width, 0],
       [spare, target, 0, by / source.height],
     ] as const) {
       if (this.#blur.uniforms.picture) this.#blur.uniforms.picture.value = read.texture;
       this.#blur.uniforms.way?.value.set(x, y);
-      this.#renderer.setRenderTarget(write);
-      this.#quad.render(this.#renderer);
+      this.#over(this.#blur, write);
     }
+  }
+
+  #over(material: ShaderMaterial, to: WebGLRenderTarget | undefined): void {
+    this.#quad.material = material;
+    this.#renderer.setRenderTarget(to ?? null);
+    this.#quad.render(this.#renderer);
   }
 }

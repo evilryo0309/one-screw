@@ -46,10 +46,18 @@ export interface Frame {
   onFan(second: number, far: number): readonly [x: number, y: number];
 }
 
-function onPage(view: View, px: number, py: number, z: number): Point {
+/** The place at a height that a pixel shows. */
+export function onPage(view: View, px: number, py: number, z: number): Point {
   const [dx, dy, dz] = rayAt(view, px, py);
   const far = (z - view.at[2]) / dz;
   return [view.at[0] + dx * far, view.at[1] + dy * far, z];
+}
+
+/** How many metres one pixel is, at a place in the town. */
+export function metresPerPixel({ at, lookAt, fov, screen }: View, [x, y, z]: Point): number {
+  const ahead = [lookAt[0] - at[0], lookAt[1] - at[1], lookAt[2] - at[2]] as const;
+  const away = (x - at[0]) * ahead[0] + (y - at[1]) * ahead[1] + (z - at[2]) * ahead[2];
+  return (2 * (away / Math.hypot(...ahead)) * Math.tan((fov / 2) * DEGREE)) / screen[1];
 }
 
 /** The camera for a window: all that a view was drawn to show stays in sight, whatever the window's shape. */

@@ -230,6 +230,14 @@ export function scaleCard(
     0.15,
     'amber',
   );
+  // where the screw was
+  card.sheet(
+    Array.from({ length: 21 }, (_, i) => spot(0.066, (i / 21) * 360)),
+    [],
+    0.15,
+    0.152,
+    'shade',
+  );
   if (screw !== undefined) card.sheet(flag(handAt(fan, screw)), [], 0.05, 0.075, 'blue');
   return card;
 }

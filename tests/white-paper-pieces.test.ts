@@ -7,7 +7,7 @@ import { MeshoptDecoder } from 'meshoptimizer';
 import { Box3, Matrix4, Vector3 } from 'three';
 import { filmOf } from '../src/play/film.ts';
 import type { Shown } from '../src/play/look.ts';
-import { PIECES, type PieceName, papersOf, placedPieces } from '../src/white-paper/pieces.ts';
+import { knocksOf, PIECES, type PieceName, papersOf, placedPieces } from '../src/white-paper/pieces.ts';
 import { accidents } from '../town/accidents.ts';
 import { boxesOf } from '../town/boxes.ts';
 import { layout } from '../town/layout.ts';
@@ -162,4 +162,26 @@ test('two that crash turn against each other, and with reduced motion they lie s
     }).flour.elements;
   assert.notDeepEqual(after(0, false), after(1.5, false));
   assert.deepEqual(after(0, true), after(1.5, false));
+});
+
+test('the string of the sack is cut from the card of the cart, once the sack rides on it', () => {
+  const crash: Shown['end'] = { age: 1, crash: { parts: ['tram', 'flour'], at: [-1, -1] } };
+  assert.equal(papersOf({ ...shownAt(0, 3), end: crash }).sack, 'cream');
+  assert.equal(papersOf({ ...shownAt(0, 12), end: crash }).sack, 'red');
+});
+
+test('a screw moves with the cart that it holds when something runs into it', () => {
+  const shown = shownAt(0, 12);
+  const crash = { parts: ['flour', 'tram'] as const, at: [-0.8, -0.6] as const };
+  const held: Shown = {
+    ...shown,
+    screw: { on: 'part', part: 'tram', turned: 1 },
+    end: { age: 1.5, crash },
+  };
+  const { tram } = knocksOf(held);
+  assert.ok(tram);
+  const before = placedPieces(layout, { ...held, end: { age: 1.5 } }).tram;
+  const after = placedPieces(layout, held).tram;
+  assert.ok(after.equals(before.clone().premultiply(tram)));
+  assert.equal(knocksOf(shown).tram, undefined);
 });

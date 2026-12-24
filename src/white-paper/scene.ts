@@ -2,9 +2,8 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
-  Euler,
   LinearFilter,
-  Matrix4,
+  type Matrix4,
   type Mesh,
   Quaternion,
   Vector3,
@@ -13,28 +12,23 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Layout } from '../../town/layout.ts';
 import type { Shown } from '../play/look.ts';
 import { highFirst } from './assets.ts';
-import type { Outline } from './card.ts';
+import { Card, type Outline } from './card.ts';
 import { FOLDS, fanPlaces, scaleCard } from './fan.ts';
-import { type Frame, holesOn, SCREW } from './framing.ts';
+import { type Frame, holesOn } from './framing.ts';
 import type { Light } from './light.ts';
-import { PAPERS } from './papers.ts';
-import { PIECES, papersOf, placedPieces } from './pieces.ts';
-import { LEANS } from './sun.ts';
+import { type Colour, PAPERS } from './papers.ts';
+import { knocksOf, PIECES, papersOf, placedPieces } from './pieces.ts';
+import { screwPlace, upright } from './screw.ts';
+import { type Building, type Lamp, lampsOf, strainStrokes, wayArrows } from './signs.ts';
 import { openAfter, REACH, tearAt } from './tear.ts';
 
 const DEGREE = Math.PI / 180;
 const MASK = 1024;
-/** The screw model is as long as this, in metres. */
-const SCREW_LONG = 1.09;
-/** A screw in a part is as large as the hole it sits in. */
-const IN_PART = 0.62;
-
-const upright = (at: readonly [number, number, number], turn: number, size: number, tilt = 0): Matrix4 =>
-  new Matrix4().compose(
-    new Vector3(...at),
-    new Quaternion().setFromEuler(new Euler(tilt, 0, turn, 'ZYX')),
-    new Vector3(size, size, size),
-  );
+const LAMPS: Readonly<Record<Lamp, Colour>> = {
+  dark: [0, 0, 0],
+  lit: [1.5, 0.98, 0.36],
+  red: [1.5, 0.07, 0.02],
+};
 
 /** White where the page is missing. The tear fills the picture from edge to edge, with the crash in its middle. */
 function maskOf(cracks: readonly Outline[]): CanvasTexture {
@@ -77,8 +71,10 @@ export class PaperTown {
   readonly #fan: Mesh;
   readonly #scale: Mesh;
   readonly #tear: Mesh;
+  readonly #signs: Mesh;
   #torn = '';
   #scaled = '';
+  #signed = '';
 
   constructor(layout: Layout, light: Light, shapes: ReadonlyMap<string, BufferGeometry>) {
     this.#layout = layout;
@@ -102,6 +98,7 @@ export class PaperTown {
     this.#fan = light.add(numbered(fan, 'fan'));
     this.#scale = light.add(new BufferGeometry());
     light.add(highFirst(shape('ground')), { tears: true });
+    this.#signs = light.add(new BufferGeometry());
     this.#tear = light.add(numbered(tearAt(0).card.geometry(), 'tear'), { inside: true });
   }
 
@@ -112,9 +109,12 @@ export class PaperTown {
       this.#place(name).copy(places[name]);
       this.#light.cut(numberOf(name), papers[name]);
     }
+    for (const [building, lamp] of Object.entries(lampsOf(shown)) as [Building, Lamp][])
+      this.#light.uniforms.lamps.value[numberOf(building)]?.set(...LAMPS[lamp]);
     this.#light.uniforms.holes.value = shown.holes;
     this.#openFan(shown, frame);
     this.#standScrew(shown, frame);
+    this.#hangSigns(shown, frame);
     this.#tearPage(shown);
   }
 
@@ -138,17 +138,30 @@ export class PaperTown {
     this.#scale.geometry = numbered(scaleCard(fan.plan, marks).geometry(), 'scale');
   }
 
-  #standScrew({ screw, moment }: Shown, { fan }: Frame): void {
-    const matrix = this.#place('screw');
-    const turn = fan.plan.right * DEGREE;
-    if (screw.on !== 'part') {
-      const [x, y, z] = fan.at;
-      matrix.copy(upright([x, y, z + 0.08 * fan.size], turn, SCREW * fan.size, -LEANS));
-      return;
-    }
-    const [x, y, z] = holesOn(this.#layout, moment)[screw.part];
-    const out = (1 - 0.62 * screw.turned) * IN_PART * SCREW_LONG - IN_PART * SCREW_LONG * 0.55;
-    matrix.copy(upright([x, y, z + out], turn + screw.turned * 5 * Math.PI, IN_PART));
+  #standScrew(shown: Shown, frame: Frame): void {
+    const { place, sunk } = screwPlace(this.#layout, frame, shown);
+    const { screw } = shown;
+    const push = screw.on === 'part' ? knocksOf(shown)[screw.part] : undefined;
+    this.#place('screw').copy(push ? place.premultiply(push) : place);
+    this.#light.uniforms.sunk.value = sunk;
+  }
+
+  /** The way of the flour cart lies between the rails, and strokes stand over what pulls in vain. */
+  #hangSigns({ way, strains, moment }: Shown, { view }: Frame): void {
+    const holes = holesOn(this.#layout, moment);
+    const held = strains.map((part) => holes[part]);
+    const key = JSON.stringify([way, held, view.at]);
+    if (key === this.#signed) return;
+    this.#signed = key;
+    const card = new Card();
+    if (way)
+      for (const { outline } of wayArrows(this.#layout, way)) card.sheet(outline, [], 0.036, 0.056, 'shade');
+    for (const hole of held)
+      for (const [p, q, r, s] of strainStrokes(hole, view.at))
+        if (p && q && r && s) card.quad(p, q, r, s, PAPERS.indexOf('ink'));
+    this.#signs.geometry.dispose();
+    this.#signs.geometry = numbered(card.geometry(), 'houses');
+    this.#signs.visible = card.papers.length > 0;
   }
 
   #tearPage({ end, moment, calm }: Shown): void {

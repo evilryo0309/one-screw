@@ -4,7 +4,7 @@ import { Matrix4, Vector3 } from 'three';
 const SUN = (0.45 * Math.PI) / 180;
 /** The lowest and the highest place that throws or takes a shadow. */
 export const LOW = -0.7;
-export const HIGH = 4;
+export const HIGH = 4.8;
 
 /** How far on the page half of the sun's width reaches for each metre up: away from the sun, and across. */
 export const sunReach = (sun: Vector3): readonly [number, number] => [SUN / sun.z ** 2, SUN / sun.z];

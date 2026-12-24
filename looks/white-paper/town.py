@@ -21,7 +21,7 @@ sys.path.insert(0, str(HERE))
 import live  # noqa: E402
 import paper  # noqa: E402
 from paper import (  # noqa: E402
-    TAU, amber, arc, bare, box, circle, dark, eye, finer, folded, group, lacquer, page, painted, pleats, rect, red, ribbon,
+    TAU, amber, arc, bare, box, circle, dark, eye, finer, flap, folded, glass, group, lacquer, page, painted, pleats, rect, red, ribbon,
     rings, round_rect, shade, sheet, solid, upright, white,
 )
 
@@ -160,6 +160,15 @@ def wall(name, w, h, holes, at, faces, gable=0.0):
     return upright(name, [(-w / 2, 0), (w / 2, 0), *top], holes, 0.04, at=at, faces=faces)
 
 
+def feet(x0, x1, y0, y1, z, along=(1, 1, 1, 1)):
+    """The tabs that a standing box is glued to the page with. South, east, north and west."""
+    for (x, y, long, turn), many in zip(((0.5 * (x0 + x1), y0, x1 - x0, 180), (x1, 0.5 * (y0 + y1), y1 - y0, 270), (0.5 * (x0 + x1), y1, x1 - x0, 0), (x0, 0.5 * (y0 + y1), y1 - y0, 90)), along):
+        for i in range(many):
+            off = (i + 0.5 - many / 2) * long / many
+            a = math.radians(turn)
+            flap("foot", long / many * 0.72, 0.085, (x + off * math.cos(a), y + off * math.sin(a), z), (0, 0, a))
+
+
 def arch(x, w, y0, y1):
     return [(x - w / 2, y0), (x + w / 2, y0), *arc(x, y1 - w / 2, w / 2, 0, 180, 10)]
 
@@ -188,6 +197,8 @@ def bakery():
         wall("west", 1.7, 0.95, [], (-0.55, 0, 0.03), 90)
         for y in (-0.85, 0.85):
             wall("end", 1.1, 0.95, [arch(-0.22, 0.24, 0.3, 0.72), arch(0.22, 0.24, 0.3, 0.72)], (0, y, 0.03), 0)
+        box("room", (-0.5, 0.5), (-0.8, 0.8), (0.04, 0.8), glass())
+        feet(-0.57, 0.57, -0.87, 0.87, 0.03, (1, 0, 1, 2))
         # three folds of roof, like an oven's three loaves
         roof = []
         for k in range(3):
@@ -202,6 +213,17 @@ def bakery():
         curl((-0.3, 0.32, 1.9), 2.6, 0.2, 0.75)
 
 
+def lantern(at, r, tall):
+    """A globe of pleated tracing paper between two rings of card."""
+    n, rows, verts = 24, 8, []
+    for k in range(rows + 1):
+        t = k / rows
+        out = r * (0.42 + 0.58 * math.sin(math.pi * (0.12 + 0.76 * t))) * (1 if k % 2 else 0.93)
+        verts += [(out * math.cos(TAU * i / n), out * math.sin(TAU * i / n), tall * t) for i in range(n)]
+    solid("globe", verts, [(k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n, k * n + n + i) for k in range(rows) for i in range(n)], glass(), at, edge=0)
+    sheet("ring", circle(0, 0, r * 0.72, 24), [circle(0, 0, r * 0.3, 16)], 0.03, at=(at[0], at[1], at[2] + tall - 0.01))
+
+
 def station():
     with group("station", HOUSE["station"]["at"]):
         plinth(-0.9, 0.9, -0.46, 0.46)
@@ -209,8 +231,10 @@ def station():
         for x in (-0.6, 0.02, 0.6):
             for y in (-0.26, 0.28):
                 box("post", (x - 0.02, x + 0.02), (y - 0.02, y + 0.02), (0.1, 0.8))
+        box("pane", (-0.58, 0.0), (0.075, 0.085), (0.1, 0.6), glass())
         upright("back", rect(-0.6, 0.02, 0, 0.68), [arch(-0.42, 0.2, 0, 0.42), arch(-0.14, 0.2, 0.18, 0.42)], 0.03, at=(0, 0.05, 0.1))
         sheet("roof", round_rect(-0.78, 0.78, -0.42, 0.44, 0.05), [circle(0.32, 0.0, 0.27)], 0.045, at=(0, 0, 0.8))
+        lantern((0.32, 0.0, 0.62), 0.22, 0.5)
 
 
 def boat_house():
@@ -236,15 +260,15 @@ def light():
                 for a in (-108, 0):
                     r = (0.2 - (z + h / 2) * 0.094) * math.cos(TAU / 20) + 0.002
                     with group("window", (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z), a + 90):
-                        sheet("window", arch(0, 0.075, 0, h), thick=0.01, mat=shade(), rot=(math.radians(95), 0, 0))
+                        sheet("window", arch(0, 0.075, 0, h), thick=0.01, mat=glass(), rot=(math.radians(95), 0, 0))
         sheet("gallery", circle(0, 0, 0.23), thick=0.03, at=(0, 0, 1.0))
         rail = [(0.215 * math.cos(TAU * i / 40), 0.215 * math.sin(TAU * i / 40)) for i in range(40)]
         for x, y in rail[::4]:
             box("rod", (x - 0.007, x + 0.007), (y - 0.007, y + 0.007), (1.03, 1.12))
-        rings("lamp", [(0.085, 1.03), (0.085, 1.22)], 10, shade())
+        rings("lamp", [(0.1, 1.03), (0.1, 1.24)], 10, glass())
         for i in range(10):
-            box("fin", (0.07, 0.1), (-0.008, 0.008), (1.03, 1.22), rot=(0, 0, i * TAU / 10))
-        verts = [(0, 0, 1.4)] + [(q * math.cos(TAU * i / 20), q * math.sin(TAU * i / 20), 1.21) for i, q in enumerate([0.17, 0.13] * 10)]
+            box("fin", (0.085, 0.115), (-0.008, 0.008), (1.03, 1.24), rot=(0, 0, i * TAU / 10))
+        verts = [(0, 0, 1.42)] + [(q * math.cos(TAU * i / 20), q * math.sin(TAU * i / 20), 1.23) for i, q in enumerate([0.17, 0.13] * 10)]
         folded("cap", verts, [(0, 1 + i, 1 + (i + 1) % 20) for i in range(20)], 0.016)
 
 
@@ -268,10 +292,13 @@ def hotel():
             box("north", (x0, x1), (y1 - 0.04, y1), (z, z + 0.3))
 
 
-bakery()
-station()
+# the three that wait for something, each with a lamp of its own
+LAMPED = {}
+for name, build in (("bakery", bakery), ("station", station), ("light", light)):
+    before = set(bpy.data.objects)
+    build()
+    LAMPED[name] = set(bpy.data.objects) - before
 boat_house()
-light()
 hotel()
 
 
@@ -752,7 +779,8 @@ if paper.LIVE:
     screw()
     made["screw"] = set(bpy.data.objects) - before
     made["ground"] = set(GROUND)
-    made["houses"] = before - town_things - made["ground"]
+    made |= LAMPED
+    made["houses"] = before - town_things - made["ground"].union(*LAMPED.values())
     live.write(options["live"], made)
     sys.exit()
 

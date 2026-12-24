@@ -20,7 +20,15 @@ const PARTS = {
 } as const satisfies Record<PartId, readonly string[]>;
 
 /** The shapes of looks/white-paper/live.py, by their names in the file. */
-export const PIECES = ['ground', 'houses', 'sack', ...Object.values(PARTS).flat()] as const;
+export const PIECES = [
+  'ground',
+  'houses',
+  'station',
+  'bakery',
+  'light',
+  'sack',
+  ...Object.values(PARTS).flat(),
+] as const;
 export type PieceName = (typeof PIECES)[number];
 
 const SHAKES = { wide: 0.03, perSecond: 9 };
@@ -54,14 +62,31 @@ const about = (at: Vector3, turn: Euler, share: number): Matrix4 =>
     .multiply(new Matrix4().makeRotationFromEuler(new Euler(turn.x * share, turn.y * share, turn.z * share)))
     .multiply(new Matrix4().makeTranslation(at.clone().negate()));
 
+/** How far a crash has moved the carts that ran into each other. */
+export function knocksOf({ end, moment, calm }: Shown): Partial<Record<PartId, Matrix4>> {
+  if (!end?.crash) return {};
+  const { parts, at } = end.crash;
+  const share = calm ? 1 : knock(end.age);
+  return Object.fromEntries(
+    parts.flatMap((part, i) => {
+      if (part !== 'tram' && part !== 'flour' && part !== 'boat') return [];
+      const [, , z] = moment[part].at;
+      return [[part, about(new Vector3(...at, z + 0.1), KNOCKED[i ? 1 : 0], share)]];
+    }),
+  );
+}
+
 /** Where every piece stands in one picture, in the layout's axes. */
 export function placedPieces(layout: Layout, shown: Shown): Record<PieceName, Matrix4> {
-  const { moment, end } = shown;
+  const { moment } = shown;
   const { crane, sails, leaf, crate, arm, sack } = placesOf(layout, moment);
   const { boat } = moment;
   const all: Record<PieceName, Matrix4> = {
     ground: new Matrix4(),
     houses: new Matrix4(),
+    station: new Matrix4(),
+    bakery: new Matrix4(),
+    light: new Matrix4(),
     mill: new Matrix4(),
     crane: new Matrix4(),
     signal: new Matrix4(),
@@ -82,25 +107,20 @@ export function placedPieces(layout: Layout, shown: Shown): Record<PieceName, Ma
       const shaken = stands(SHAKES.wide * Math.sin(phase), SHAKES.wide * Math.cos(phase * 1.31), 0);
       for (const piece of PARTS[part]) all[piece].premultiply(shaken);
     }
-  if (end?.crash) {
-    const { parts, at } = end.crash;
-    for (const [i, part] of parts.entries()) {
-      if (part !== 'tram' && part !== 'flour' && part !== 'boat') continue;
-      const [, , z] = moment[part].at;
-      const push = about(new Vector3(...at, z + 0.1), KNOCKED[i ? 1 : 0], shown.calm ? 1 : knock(end.age));
-      all[part].premultiply(push);
-      if (part === 'flour' && moment.mill.sack === 1) all.sack.premultiply(push);
-    }
+  for (const [part, push] of Object.entries(knocksOf(shown)) as [PartId, Matrix4][]) {
+    for (const piece of PARTS[part]) all[piece].premultiply(push);
+    if (part === 'flour' && moment.mill.sack === 1) all.sack.premultiply(push);
   }
   return all;
 }
 
 /** The card each piece is cut from now. The town is white, what moves is cream, and a colour always means something. */
-export function papersOf({ end, lit }: Shown): Record<PieceName, Paper> {
+export function papersOf({ end, lit, moment }: Shown): Record<PieceName, Paper> {
   const papers = Object.fromEntries(PIECES.map((piece) => [piece, 'cream'])) as Record<PieceName, Paper>;
   if (lit) for (const piece of PARTS[lit]) papers[piece] = 'amber';
   for (const [i, part] of end?.crash?.parts.entries() ?? [])
     for (const piece of part === 'crane' ? (['crate'] as const) : PARTS[part])
       papers[piece] = i ? 'red' : 'amber';
+  if (moment.mill.sack === 1) papers.sack = papers.flour;
   return papers;
 }

@@ -1,5 +1,17 @@
 /** The papers of the look, by the numbers that looks/white-paper/live.py writes into the models. */
-export const PAPERS = ['white', 'cream', 'red', 'amber', 'dark', 'shade', 'lacquer', 'page', 'blue'] as const;
+export const PAPERS = [
+  'white',
+  'cream',
+  'red',
+  'amber',
+  'dark',
+  'shade',
+  'lacquer',
+  'page',
+  'blue',
+  'glass',
+  'ink',
+] as const;
 export type Paper = (typeof PAPERS)[number];
 /** Added to a paper's number where the knife went through and the core of the card shows. */
 export const CUT = 16;
@@ -17,6 +29,8 @@ export const COLOURS: Readonly<Record<Paper, Colour>> = {
   lacquer: [1, 0.36, 0.02],
   page: [0.87, 0.86, 0.84],
   blue: [0.03, 0.13, 0.62],
+  glass: [0.26, 0.26, 0.27],
+  ink: [0.05, 0.05, 0.06],
 };
 /** White card has a core of brown board. It draws a thin line round everything that was cut. */
 const CORE: Colour = [0.66, 0.56, 0.43];

@@ -179,6 +179,11 @@ def shade():
     return _material("shade", (0.2, 0.205, 0.215), grain=0)
 
 
+def glass():
+    """Tracing paper with a lamp behind it. It is grey until the lamp is on."""
+    return _material("glass", (0.3, 0.3, 0.31), grain=0)
+
+
 def cut(mat):
     """The edge that the knife leaves: the core of the card shows there."""
     return _material(f"{mat.name} cut", mat.diffuse_color[:3], grain=0) if LIVE else mat
@@ -290,6 +295,12 @@ def folded(name, verts, faces, thick=CARD, mat=None, at=(0, 0, 0), rot=(0, 0, 0)
     thing.data.materials.append(cut(mat or white()))
     skin.material_offset_rim = 1
     return thing
+
+
+def flap(name, wide, deep, at, rot=(0, 0, 0), thick=0.014):
+    """A tab for the glue, folded out along y = 0 and narrower at its end."""
+    q = min(0.05, wide * 0.25)
+    return sheet(name, [(-wide / 2, 0), (wide / 2, 0), (wide / 2 - q, deep), (-wide / 2 + q, deep)], thick=thick, at=at, rot=rot)
 
 
 def pleats(name, line, x, thick=CARD, mat=None, at=(0, 0, 0), rot=(0, 0, 0)):
