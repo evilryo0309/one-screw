@@ -2,14 +2,14 @@
 
 A tin toy town, printed like a picture book, standing on a painted page. A sketch to choose by, not the final models.
 
-| File                                                 | What it is                                      |
-| ---------------------------------------------------- | ----------------------------------------------- |
-| `picture-phone.png`, `picture-desktop.png`           | The two pictures, 390 x 844 and 1280 x 800      |
-| `picture-phone@2x.png`, `picture-desktop@2x.png`     | The same pictures for a sharp screen            |
-| `paint/brush.js`, `paint/sheets.js`, `paint.mjs`     | The brush, and every sheet it paints            |
-| `build.py`                                           | The models, made from `town/layout.json`        |
-| `grade.py`                                           | Shade tint, pen strokes in the shade, ink lines |
-| `weigh.mjs`                                          | Weighs the painted sheets as WebP               |
+| File                                             | What it is                                      |
+| ------------------------------------------------ | ----------------------------------------------- |
+| `picture-phone.png`, `picture-desktop.png`       | The two pictures, 390 x 844 and 1280 x 800      |
+| `picture-phone@2x.png`, `picture-desktop@2x.png` | The same pictures for a sharp screen            |
+| `paint/brush.js`, `paint/sheets.js`, `paint.mjs` | The brush, and every sheet it paints            |
+| `build.py`                                       | The models, made from `town/layout.json`        |
+| `grade.py`                                       | Shade tint, pen strokes in the shade, ink lines |
+| `weigh.mjs`                                      | Weighs the painted sheets as WebP               |
 
 ## Rules of the look
 
