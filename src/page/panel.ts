@@ -134,6 +134,7 @@ export function openPanel(send: (event: GameEvent) => void): Panel {
     speak(to) {
       language = to;
       root.lang = to === 'zh' ? 'zh-Hant' : 'en';
+      byId('loading').ariaLabel = label('loading', to);
       dial.ariaLabel = label('dial', to);
       next.textContent = LINES.next[to];
       byId('language').textContent = to === 'zh' ? 'EN' : '中';

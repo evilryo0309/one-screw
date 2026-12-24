@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import type { Browser, Page } from 'playwright-core';
+import type { Browser, CDPSession, Page } from 'playwright-core';
 import { filmOf } from '../src/play/film.ts';
 import { LINES, PART_NAMES, phrases, say } from '../src/play/words.ts';
 import { PARTS } from '../src/rules/answers.ts';
@@ -33,6 +33,20 @@ mkdirSync(out, { recursive: true });
 const NAMES = Object.keys(WINDOWS) as WindowName[];
 const TICKS = 50;
 const handOf = (name: WindowName): With => (name === 'desktop' ? 'mouse' : 'touch');
+
+const PER_SECOND = (10 * 1000 * 1000) / 8;
+/** The phone network that docs/PLAY.md counts with. */
+async function onPhoneNetwork(page: Page): Promise<CDPSession> {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Network.enable');
+  await session.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 40,
+    downloadThroughput: PER_SECOND,
+    uploadThroughput: PER_SECOND,
+  });
+  return session;
+}
 
 const site = await serve();
 const browser: Browser = await hidden();
@@ -110,24 +124,17 @@ async function playThrough(name: WindowName, how: With): Promise<void> {
 }
 
 /** 22: until the first picture the page has the colours of the look, and asks only for what that look needs. */
-async function loading(): Promise<void> {
+async function firstColours(): Promise<void> {
+  const file = new URL(`../src/${look ?? 'tin'}/first.json`, import.meta.url);
+  const wanted = JSON.parse(readFileSync(file, 'utf8'));
   const context = await browser.newContext(WINDOWS.phone);
   const page = await context.newPage();
-  const wanted = JSON.parse(
-    readFileSync(new URL(`../src/${look ?? 'tin'}/first.json`, import.meta.url), 'utf8'),
-  );
-  const asked: string[] = [];
-  let letGo = (): void => {};
-  const held = new Promise<void>((resolve) => {
-    letGo = resolve;
+  const models: string[] = [];
+  await page.route('**/*.{glb,js}', (route) => {
+    if (route.request().url().endsWith('.glb')) models.push(route.request().url());
+    return route.abort();
   });
-  await page.route('**/*.{glb,js}', async (route) => {
-    asked.push(route.request().url());
-    await held;
-    await route.continue();
-  });
-  await page.goto(site.address + query, { waitUntil: 'commit' });
-  await page.waitForSelector('#line', { state: 'attached' });
+  await page.goto(site.address + query);
   const { colour, theme, ink } = await page.evaluate(() => ({
     colour: getComputedStyle(document.documentElement).backgroundColor,
     theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content,
@@ -138,11 +145,38 @@ async function loading(): Promise<void> {
     { colour, theme, ink },
     { colour: `rgb(${channels.join(', ')})`, theme: wanted.colour, ink: wanted.ink },
   );
-  const early = asked.filter((url) => url.endsWith('.glb')).length;
-  assert.equal(early, (wanted.early ?? []).length, 'files that are asked for before any code runs');
-  letGo();
-  await page.waitForSelector(':root[data-state]', { state: 'attached', timeout: 60_000 });
+  assert.equal(models.length, (wanted.early ?? []).length, 'files that are asked for before any code runs');
   await context.close();
+}
+
+/** 23: the bar follows the files as they arrive, and goes when the town is there. */
+async function bar(): Promise<void> {
+  const filled: number[] = [];
+  const slow = await open('loading', 'phone', {}, async (page: Page) => {
+    await onPhoneNetwork(page);
+    await page.exposeFunction('filled', (value: number) => filled.push(value));
+    await page.addInitScript(() => {
+      addEventListener('DOMContentLoaded', () => {
+        const bar = document.querySelector('progress');
+        if (!bar) return;
+        const tell = (window as unknown as { filled(value: number): void }).filled;
+        tell(bar.value);
+        new MutationObserver(() => tell(bar.value)).observe(bar, { attributeFilter: ['value'] });
+      });
+    });
+  });
+  assert.equal(filled[0], 0, 'the bar starts empty');
+  assert.ok(filled.length >= 5, `the bar moved ${filled.length} times`);
+  assert.deepEqual(
+    filled,
+    filled.toSorted((a, b) => a - b),
+    'the bar never goes back',
+  );
+  assert.ok((filled.at(-1) ?? 0) > 0.75, `the bar stopped at ${filled.at(-1)}`);
+  await slow.page.waitForFunction(
+    () => getComputedStyle(document.querySelector('progress') as Element).opacity === '0',
+  );
+  await slow.page.context().close();
 }
 
 /** 14: what a newcomer meets who touches nothing, and then presses a part at once. */
@@ -370,15 +404,7 @@ const EVEN = 17.5;
 /** 20: how much comes over the line, how soon the game can be played, and how evenly it moves. */
 async function weight(name: WindowName, slower: number): Promise<void> {
   const slowed = async (page: Page): Promise<void> => {
-    const session = await page.context().newCDPSession(page);
-    const speed = (10 * 1000 * 1000) / 8;
-    await session.send('Network.enable');
-    await session.send('Network.emulateNetworkConditions', {
-      offline: false,
-      latency: 40,
-      downloadThroughput: speed,
-      uploadThroughput: speed,
-    });
+    const session = await onPhoneNetwork(page);
     if (slower > 1) await session.send('Emulation.setCPUThrottlingRate', { rate: slower });
   };
   // Other work on this PC only ever makes a page slower, so the best of three is its own.
@@ -432,7 +458,10 @@ const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
     await weight('desktop', 1);
     await weight('phone', 4);
   },
-  loading,
+  loading: async () => {
+    await firstColours();
+    await bar();
+  },
   first: firstMinute,
   dial: () => Promise.all(NAMES.map(dial)),
   words: () => Promise.all(NAMES.map(words)),

@@ -28,7 +28,7 @@ export async function serve(): Promise<{ readonly address: string; close(): void
     const text = ['.html', '.js', '.css'].includes(kind);
     response.writeHead(200, {
       'content-type': TYPES[kind] ?? 'application/octet-stream',
-      ...(text && { 'content-encoding': 'gzip' }),
+      ...(text ? { 'content-encoding': 'gzip' } : { 'content-length': statSync(path).size }),
     });
     const file = createReadStream(path);
     if (text) file.pipe(createGzip()).pipe(response);

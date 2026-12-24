@@ -8,6 +8,7 @@ import { openPanel } from './panel.ts';
 import { openLook } from './pick-look.ts';
 import { keep, kept, type Store } from './saving.ts';
 import { Speaker } from './sound.ts';
+import { fillWhile } from './waiting.ts';
 
 /** A clock that starts again after a rest has no last picture to count from. */
 const FIRST_FRAME = 1 / 60;
@@ -32,7 +33,8 @@ const panel = openPanel((event) => send(event));
 panel.speak(language);
 panel.hear(speaker.on);
 panel.write({ key: 'name' });
-const look = await openLook(canvas, layout).catch((error: unknown) => {
+const bar = document.querySelector('progress') as HTMLProgressElement;
+const look = await fillWhile(bar, () => openLook(canvas, layout)).catch((error: unknown) => {
   panel.write({ key: 'fail' });
   throw error;
 });
