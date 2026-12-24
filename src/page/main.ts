@@ -2,10 +2,10 @@ import { layout } from '../../town/layout.ts';
 import { type Event as GameEvent, next, start } from '../play/game.ts';
 import { restless, shownOf } from '../play/shown.ts';
 import { type Language, languageFor } from '../play/words.ts';
-import { openLook } from '../tin/look.ts';
 import { watchFingers } from './fingers.ts';
 import { eventOf } from './keys.ts';
 import { openPanel } from './panel.ts';
+import { openLook } from './pick-look.ts';
 import { keep, kept, type Store } from './saving.ts';
 import { Speaker } from './sound.ts';
 

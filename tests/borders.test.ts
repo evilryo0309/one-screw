@@ -8,6 +8,7 @@ const MAY_IMPORT: Readonly<Record<string, readonly string[]>> = {
   'src/rules': [],
   'src/play': ['src/rules', 'town'],
   'src/tin': ['src/play/look.ts', 'src/rules/town.ts', 'town', 'models/light.json', 'three'],
+  'src/night-lanterns': ['src/play/look.ts', 'src/rules/town.ts', 'town', 'three'],
   town: ['src/rules', 'node:fs'],
 };
 const OUTSIDE_WORLD =
