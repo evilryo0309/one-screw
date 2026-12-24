@@ -98,7 +98,6 @@ document.getElementById('sound')?.addEventListener('click', () => {
   panel.hear(speaker.on);
   save();
 });
-// To start the sound stops the page for a moment. At the end of a touch nothing moves, so nobody sees it.
 for (const type of ['pointerup', 'click', 'keydown']) addEventListener(type, () => speaker.wake(), true);
 document.addEventListener('visibilitychange', () => speaker.hush(document.hidden));
 calm.addEventListener('change', () => send({ is: 'calm', calm: calm.matches }));

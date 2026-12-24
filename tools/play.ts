@@ -318,7 +318,10 @@ async function words(name: WindowName): Promise<void> {
   );
 }
 
-/** 17: nothing that could make a sound exists before the first touch, and the button turns it off. */
+/**
+ * 17: nothing sounds before the first touch, and the button turns the sound off. What makes the sound is there before,
+ * because to open the loudspeaker stops the page for up to 0.2 s, and in the middle of a touch everybody sees that.
+ */
 async function sound(): Promise<void> {
   const { page } = await open('sound', 'phone', {}, (page: Page) =>
     page.addInitScript(() => {
@@ -348,7 +351,7 @@ async function sound(): Promise<void> {
   const player = new BrowserPlayer(page, 'touch');
   await player.untilLine('turn');
   await player.until('resting');
-  assert.deepEqual(await heard(), { contexts: [], started: 0 });
+  assert.deepEqual(await heard(), { contexts: ['suspended'], started: 0 });
   await player.turnTo(9);
   await page.waitForTimeout(200);
   const touched = await heard();
@@ -445,27 +448,36 @@ async function pinch(): Promise<void> {
   assert.ok((await scale()) < 2, 'a page with nothing but the dial in it can still be made small');
 }
 
-/** The time between each two frames, in milliseconds, from the start of the next run to its end. */
-const framesOf = (page: Page): Promise<number[]> =>
-  page.evaluate(
-    () =>
-      new Promise<number[]>((done) => {
-        const seen: number[] = [];
-        let last = 0;
-        const step = (now: number) => {
-          const { state } = document.documentElement.dataset;
-          if (state === 'running') {
-            if (last) seen.push(now - last);
-            last = now;
-          } else if (seen.length) return done(seen);
-          requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      }),
-  );
+/** The time between each two frames while something is played, in milliseconds, from the shortest to the longest. */
+async function framesOf(page: Page, play: () => Promise<unknown>): Promise<number[]> {
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    let last = 0;
+    const step = (now: number): void => {
+      if (last) seen.push(now - last);
+      last = now;
+      if (Object.hasOwn(window, 'seenFrames')) requestAnimationFrame(step);
+    };
+    Object.assign(window, { seenFrames: seen });
+    requestAnimationFrame(step);
+  });
+  await play();
+  const seen = await page.evaluate(() => {
+    const { seenFrames } = window as unknown as { seenFrames: number[] };
+    Reflect.deleteProperty(window, 'seenFrames');
+    return seenFrames;
+  });
+  return seen.sort((a, b) => a - b);
+}
+const share = (times: readonly number[], part: number): number =>
+  times[Math.floor((times.length - 1) * part)] ?? Number.POSITIVE_INFINITY;
 
-/** 60 frames a second, and a little for the clock that measures them. */
-const EVEN = 17.5;
+/** 60 frames a second, and a little for the clock that measures them. Every touch of the dial shakes that clock. */
+const EVEN = { runs: 17.5, turns: 25 };
+const JUMP = 50;
+const isEven = (times: readonly number[], how: keyof typeof EVEN): boolean =>
+  share(times, 0.95) <= EVEN[how] && share(times, 1) <= JUMP;
+const TRIES_TO_MEASURE = 3;
 
 /** 20: how much comes over the line, how soon the game can be played, and how evenly it moves. */
 async function weight(name: WindowName, slower: number): Promise<void> {
@@ -475,34 +487,49 @@ async function weight(name: WindowName, slower: number): Promise<void> {
   };
   // Other work on this PC only ever makes a page slower, so the best of three is its own.
   const starts: Opened[] = [];
-  for (let i = 0; i < 3; i++) {
+  /** The first touch of a page is in here, and a page has only one, so each try needs a new page. */
+  let turning: number[] = [];
+  for (let i = 0; i < TRIES_TO_MEASURE; i++) {
     await starts.at(-1)?.page.context().close();
-    starts.push(await open(`weight ${name}`, name, {}, slowed));
+    const start = await open(`weight ${name}`, name, {}, slowed);
+    starts.push(start);
+    if (isEven(turning, 'turns')) continue;
+    const player = new BrowserPlayer(start.page, handOf(name));
+    await player.untilLine('turn', 60);
+    await player.until('resting', 60);
+    const times = await framesOf(start.page, async () => {
+      for (const seconds of [2, 11, 6.5, 12, 1, 9]) await player.turnTo(seconds);
+    });
+    if (share(times, 1) < share(turning, 1)) turning = times;
   }
   const ready = Math.min(...starts.map((start) => start.ready));
   const { page, bytes } = starts.at(-1) as Opened;
   const player = new BrowserPlayer(page, handOf(name));
-  await player.untilLine('turn', 60);
   await player.until('resting', 60);
   await player.turnTo(6.5);
-  let times: number[] = [];
-  const at = (share: number): number => times[Math.floor((times.length - 1) * share)] ?? 0;
-  for (let i = 0; i < 3 && (!i || at(0.95) > EVEN); i++) {
+  let running: number[] = [];
+  for (let i = 0; i < TRIES_TO_MEASURE && !isEven(running, 'runs'); i++) {
     if (i) await player.takeOut();
-    const frames = framesOf(page);
-    await player.place('bridge');
-    times = (await frames).sort((a, b) => a - b);
+    const times = await framesOf(page, async () => {
+      await player.place('bridge');
+      await player.until('resting', 60);
+    });
+    if (share(times, 1) < share(running, 1)) running = times;
   }
   const megabytes = bytes() / 1024 / 1024;
+  const say = (times: readonly number[]): string =>
+    `${times.length} frames, half under ${share(times, 0.5).toFixed(1)} ms, ` +
+    `95% under ${share(times, 0.95).toFixed(1)} ms, slowest ${share(times, 1).toFixed(1)} ms`;
   console.log(
     `  ${name}${slower > 1 ? `, processor ${slower} times slower` : ''}: ${megabytes.toFixed(2)} MB, ` +
-      `ready after ${(ready / 1000).toFixed(1)} s at 10 Mbit/s, ${times.length} frames, ` +
-      `half under ${at(0.5).toFixed(1)} ms, 95% under ${at(0.95).toFixed(1)} ms, slowest ${at(1).toFixed(1)} ms`,
+      `ready after ${(ready / 1000).toFixed(1)} s at 10 Mbit/s\n` +
+      `    the dial turns: ${say(turning)}\n    the town runs: ${say(running)}`,
   );
   assert.ok(megabytes <= 3);
   if (slower > 1) return;
   assert.ok(ready < 5000, `${name}: ready only after ${ready} ms`);
-  assert.ok(at(0.95) <= EVEN && at(1) <= 50, `${name}: frames are not even`);
+  assert.ok(isEven(turning, 'turns'), `${name}: frames are not even while the dial turns`);
+  assert.ok(isEven(running, 'runs'), `${name}: frames are not even while the town runs`);
 }
 
 /** A browser that cannot draw says so in its own language. */
@@ -520,8 +547,7 @@ async function fail(): Promise<void> {
 
 const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
   weight: async () => {
-    await weight('phone', 1);
-    await weight('desktop', 1);
+    for (const name of ['phone', 'sideways', 'desktop'] as const) await weight(name, 1);
     await weight('phone', 4);
   },
   loading: async () => {

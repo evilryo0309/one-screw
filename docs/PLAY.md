@@ -270,7 +270,7 @@ The language follows the browser: Chinese for any `zh`, English for the rest. A 
 
 ## Sound
 
-Made by code, no files. The sound starts when the first touch ends, because a phone allows none before that, and to start it stops the page for a moment. One button turns it off.
+Made by code, no files. The sound starts when the first touch ends, because a phone allows none before that. The page opens the loudspeaker while the town loads, because that stops the page for up to 0.2 s, and at the end of a touch it cost a frame that everybody saw. One button turns the sound off.
 
 | Sound                        | When                                 | What it is                                                                     |
 | ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
@@ -357,10 +357,10 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 14. **The first minute.** With no touch at all, `turn` shows within 6 s real after the page is ready. The first touch on a part gives `late`.
 15. **The dial.** A straight drag through the middle never moves time by more than 0.5 s in one step. Tapping parts, screw and hub does what the table says.
 16. **The words fit.** Every line in both languages stays inside its place at all four sizes, on one line in a tall window. Buttons are 44 px or more, and none covers a hole, the dial or the town.
-17. **Sound.** No audio exists before the first touch. Once that touch ends the dial ticks, and with the sound off nothing sounds.
+17. **Sound.** Nothing sounds before the first touch, and the loudspeaker is opened before it. Once that touch ends the dial ticks, and with the sound off nothing sounds.
 18. **Reduced motion.** Two pictures of the opened page, one second apart, are the same.
 19. **Reload.** Saved accidents, language and sound come back.
-20. **Weight and speed.** 3 MB or less in all, playable within 5 s at 10 Mbit/s. While a run plays, 95% of the frames take 17 ms or less, and none takes more than 50 ms.
+20. **Weight and speed.** 3 MB or less in all, playable within 5 s at 10 Mbit/s. On the phone, sideways and on the desktop, no frame takes more than 50 ms while the dial turns, the first touch of the page included, or while a run plays. 95% of them take 25 ms or less on the dial and 17 ms or less in a run. Other work on the PC makes a page slower and never faster, so the best of three counts.
 21. **Quiet.** No error, no warning, no request to any other address, and no shader program that is built after the start.
 
 Every picture that a script saves gets looked at. A check cannot see that a thing is ugly.
