@@ -1,0 +1,149 @@
+import { spotsOf } from '../../town/holes.ts';
+import type { Layout, View } from '../../town/layout.ts';
+import type { Moment, Standing } from '../../town/moment.ts';
+import { LEAST_TAP, project, rayAt } from '../../town/tap.ts';
+import type { Look, Spot } from '../play/look.ts';
+import type { PartId, Point } from '../rules/town.ts';
+import { RIM } from './fan.ts';
+import { type FanPlan, handAt, LEANS, secondAt } from './sun.ts';
+import own from './views.json' with { type: 'json' };
+
+const DEGREE = Math.PI / 180;
+/** A wide window lower than this is a phone on its side. */
+const LOW = 500;
+/** The card lies on the page, and a finger touches the top of the folds. In metres and in fan radii. */
+export const LIES = 0.02;
+const FACE = 0.05;
+/** The screw's length in fan radii. */
+export const SCREW = 0.6;
+/** Carts stand on the rails. */
+export const RAIL = 0.07;
+
+interface Pinned {
+  /** The pin of the fan and half the width of its card, in pixels of the view it was laid out for. */
+  readonly at: readonly [x: number, y: number];
+  readonly rim: number;
+  readonly start: number;
+  readonly sweep: number;
+}
+const PHONE: Pinned = { at: [195, 688], rim: 183, start: -13, sweep: 154 };
+const DESKTOP: Pinned = { at: [1204, 508], rim: 206, start: -73, sweep: 100 };
+/** On its side a phone has little room, so this is counted from the bottom right corner. */
+const SIDEWAYS: Pinned = { at: [-117, -98], rim: 111, start: -13, sweep: 154 };
+
+export interface Fan {
+  readonly at: Point;
+  readonly plan: FanPlan;
+  /** Its radius, in metres and in pixels. */
+  readonly size: number;
+  readonly pixels: number;
+}
+
+export interface Frame {
+  readonly view: View;
+  readonly fan: Fan;
+  /** The pixel that shows a second of the fan, at a distance from its pin in radii. */
+  onFan(second: number, far: number): readonly [x: number, y: number];
+}
+
+function onPage(view: View, px: number, py: number, z: number): Point {
+  const [dx, dy, dz] = rayAt(view, px, py);
+  const far = (z - view.at[2]) / dz;
+  return [view.at[0] + dx * far, view.at[1] + dy * far, z];
+}
+
+/** The camera for a window: all that a view was drawn to show stays in sight, whatever the window's shape. */
+export function frameFor(layout: Layout, width: number, height: number): Frame {
+  const low = height < LOW && width >= height;
+  const plan = (width < height ? own.phone : low ? layout.views.sideways : own.desktop) as unknown as View;
+  const pinned = width < height ? PHONE : low ? SIDEWAYS : DESKTOP;
+  const narrower = Math.max(plan.screen[0] / plan.screen[1] / (width / height), 1);
+  const fov = (Math.atan(Math.tan((plan.fov / 2) * DEGREE) * narrower) / DEGREE) * 2;
+  const view: View = { ...plan, screen: [width, height], fov };
+
+  const [x, y] = low ? [width + pinned.at[0], height + pinned.at[1]] : pinned.at;
+  const laid = low ? view : plan;
+  const at = onPage(laid, x, y, LIES);
+  const edge = onPage(laid, x + pinned.rim, y, LIES);
+  const [dx, dy] = [edge[0] - at[0], edge[1] - at[1]];
+  const fan: FanPlan = { right: Math.atan2(dy, dx) / DEGREE, start: pinned.start, sweep: pinned.sweep };
+  const size = Math.hypot(dx, dy) / RIM;
+  const [left] = project(view, at);
+  const [right] = project(view, edge);
+  return {
+    view,
+    fan: { at, plan: fan, size, pixels: (right - left) / RIM },
+    onFan(second, far) {
+      const angle = (handAt(fan, second) + fan.right) * DEGREE;
+      const reach = far * size;
+      return project(view, [
+        at[0] + Math.cos(angle) * reach,
+        at[1] + Math.sin(angle) * reach,
+        at[2] + FACE * size,
+      ]);
+    },
+  };
+}
+
+/** The second under a pixel, and its distance from the pin in fan radii. */
+export function onDial({ view, fan }: Frame, px: number, py: number): { second: number; far: number } {
+  const [x, y] = onPage(view, px, py, fan.at[2] + FACE * fan.size);
+  const [dx, dy] = [x - fan.at[0], y - fan.at[1]];
+  return {
+    second: secondAt(fan.plan, Math.atan2(dy, dx) / DEGREE - fan.plan.right),
+    far: Math.hypot(dx, dy) / fan.size,
+  };
+}
+
+const on = ({ at, faces }: Standing, along: number, z: number): Point => [
+  at[0] + along * Math.cos(faces * DEGREE),
+  at[1] + along * Math.sin(faces * DEGREE),
+  at[2] + z,
+];
+
+/** The black hole that looks/white-paper/town.py punches into each part, in the layout's metres. */
+export function holesOn(layout: Layout, moment: Moment): Record<PartId, Point> {
+  const { bridge, crane, mill, signal } = layout;
+  const [hx, hy] = bridge.hinge;
+  return {
+    tram: on(moment.tram, 0, RAIL + 0.91),
+    flour: on(moment.flour, 0.46, RAIL + 0.47),
+    boat: on(moment.boat, 0.36, 1.08),
+    bridge: [hx, hy + 0.65, 1.63],
+    crane: [crane.at[0], crane.at[1], 2.6],
+    mill: [mill.at[0], mill.at[1], 2.94],
+    signal: [signal.at[0], signal.at[1], 2.21],
+  };
+}
+
+/** Where a finger finds things in one picture. */
+export function spotsIn(layout: Layout, { view, fan }: Frame, moment: Moment): ReturnType<Look['places']> {
+  const spot = (at: Point, reach: number): Spot => {
+    const [x, y] = project(view, at);
+    return { x, y, reach };
+  };
+  const reaches = spotsOf(layout, view, moment);
+  const holes = holesOn(layout, moment);
+  const back = (fan.plan.right + 90) * DEGREE;
+  const long = SCREW * fan.size;
+  const [x, y, z] = fan.at;
+  const head: Point = [
+    x + Math.cos(back) * Math.sin(LEANS) * long,
+    y + Math.sin(back) * Math.sin(LEANS) * long,
+    z + Math.cos(LEANS) * long,
+  ];
+  const part = (id: PartId): Spot => spot(holes[id], reaches[id].reach);
+  return {
+    dial: spot([x, y, z + FACE * fan.size], fan.pixels),
+    screw: spot(head, LEAST_TAP),
+    parts: {
+      tram: part('tram'),
+      flour: part('flour'),
+      boat: part('boat'),
+      bridge: part('bridge'),
+      crane: part('crane'),
+      mill: part('mill'),
+      signal: part('signal'),
+    },
+  };
+}

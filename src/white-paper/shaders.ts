@@ -1,0 +1,256 @@
+import { HIGH, LOW } from './shadow-map.ts';
+import { LEVEL_BELOW } from './tear.ts';
+
+const f = (value: number): string => value.toFixed(5);
+
+/** Where a height lies between the lowest and the highest that the look knows. */
+const HEIGHTS = /* glsl */ `
+float asShare(float z) { return (z - ${f(LOW)}) / ${f(HIGH - LOW)}; }
+float asHeight(float share) { return ${f(LOW)} + share * ${f(HIGH - LOW)}; }`;
+
+export const VERTEX = /* glsl */ `
+attribute float paper;
+uniform mat4 shadowMatrix;
+varying vec3 vAt;
+varying vec3 vOwn;
+flat varying int vPaper;
+#ifdef ROUND
+  varying vec3 vNormal;
+#endif
+void main() {
+  vec4 at = modelMatrix * vec4(position, 1.0);
+  vAt = at.xyz;
+  vOwn = position;
+  vPaper = int(paper + 0.5);
+  #ifdef ROUND
+    vNormal = mat3(modelMatrix) * normal;
+  #endif
+  #ifdef SEEN_BY_SUN
+    gl_Position = shadowMatrix * at;
+  #else
+    gl_Position = projectionMatrix * viewMatrix * at;
+  #endif
+}`;
+
+/** The page is torn where the mask is white. The mask lies on the page with the crash in its middle. */
+const TORN = /* glsl */ `
+#ifdef TEARS
+  uniform sampler2D tearMask;
+  /** Where the crash is, how high the page lies there, and how far the tear is open. */
+  uniform vec4 tear;
+  uniform float tearReach;
+  float torn(vec3 at) {
+    if (tear.w <= 0.0 || at.z < tear.z - ${f(LEVEL_BELOW - 0.005)} || at.z > tear.z + 0.15) return 0.0;
+    vec2 uv = (at.xy - tear.xy) / (tear.w * tearReach * 2.0) + 0.5;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
+    return textureLod(tearMask, uv, 0.0).r;
+  }
+#endif
+#ifdef INSIDE
+  /** The red below and the lips stay on the ground that tears: west, south, east and north. */
+  uniform vec4 inside;
+#endif
+/** Drops what is torn away, and says how much of the paper is left in this pixel. */
+float cutAway(vec3 at) {
+  float left = 1.0;
+  #ifdef TEARS
+    float gone = torn(at);
+    left = clamp((0.5 - gone) / max(fwidth(gone), 1e-3) + 0.5, 0.0, 1.0);
+    if (left < 0.02) discard;
+  #endif
+  #ifdef INSIDE
+    if (at.x < inside.x || at.y < inside.y || at.x > inside.z || at.y > inside.w) discard;
+  #endif
+  return left;
+}`;
+
+/** The sun's picture: the depth, and beside it the height of whatever stops the light. */
+export const SUN_SEES = /* glsl */ `
+varying vec3 vAt;
+${HEIGHTS}
+${TORN}
+void main() {
+  cutAway(vAt);
+  gl_FragColor = vec4(asShare(vAt.z), 0.0, 0.0, 1.0);
+}`;
+
+const LIGHT = /* glsl */ `
+precision highp sampler2DShadow;
+uniform sampler2DShadow shadowDepth;
+uniform sampler2D shadowHeight;
+uniform mat4 shadowMatrix;
+uniform vec3 shadowAlong;
+uniform vec3 shadowAcross;
+uniform float shadowRise;
+uniform vec2 shadowTexels;
+uniform vec3 toSun;
+/** How far on the page the sun's own width reaches for each metre up: away from it, and across. */
+uniform vec2 sunReach;
+uniform vec3 sunLight;
+varying vec3 vAt;
+varying vec3 vOwn;
+flat varying int vPaper;
+uniform vec3 palette[32];
+#ifdef ROUND
+  varying vec3 vNormal;
+#endif
+${HEIGHTS}
+${TORN}
+
+vec3 facing() {
+  #ifdef ROUND
+    vec3 n = normalize(vNormal);
+  #else
+    vec3 n = normalize(cross(dFdx(vAt), dFdy(vAt)));
+  #endif
+  return n;
+}
+vec3 inShadowMap(vec3 at) {
+  vec4 p = shadowMatrix * vec4(at, 1.0);
+  return p.xyz / p.w * 0.5 + 0.5;
+}`;
+
+/** A small, blurred picture of the sunlit paper, and of how high it stands. It is the light that paper throws on paper. */
+export const GLOW = /* glsl */ `
+${LIGHT}
+void main() {
+  cutAway(vAt);
+  vec3 n = facing();
+  float facesSun = dot(n, toSun);
+  float open = facesSun > 0.0 ? textureLod(shadowDepth, inShadowMap(vAt + n * 0.03), 0.0) : 0.0;
+  gl_FragColor = vec4(palette[vPaper] * sunLight * max(facesSun, 0.0) * open, asShare(vAt.z));
+}`;
+
+export const SCREEN = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+export const BLUR = /* glsl */ `
+uniform sampler2D picture;
+uniform vec2 way;
+varying vec2 vUv;
+void main() {
+  vec4 all = texture2D(picture, vUv) * 0.1633;
+  all += (texture2D(picture, vUv + way * 1.4584) + texture2D(picture, vUv - way * 1.4584)) * 0.2773;
+  all += (texture2D(picture, vUv + way * 3.4039) + texture2D(picture, vUv - way * 3.4039)) * 0.1167;
+  all += (texture2D(picture, vUv + way * 5.3517) + texture2D(picture, vUv - way * 5.3517)) * 0.0244;
+  gl_FragColor = all;
+}`;
+
+/** The places around a point where the sun is asked, evenly spread over a disc. */
+const spread = (count: number): string =>
+  Array.from({ length: count }, (_, i) => {
+    const [far, angle] = [Math.sqrt((i + 0.5) / count), i * 2.399963];
+    return `vec2(${f(far * Math.cos(angle))}, ${f(far * Math.sin(angle))})`;
+  }).join(', ');
+const LOOKS = 8;
+const TAPS = 12;
+
+export const PAPER = /* glsl */ `
+${LIGHT}
+uniform vec3 skyLight;
+uniform sampler2D near;
+uniform sampler2D wide;
+uniform sampler2D tooth;
+uniform vec2 screen;
+uniform vec4 creases;
+#ifdef ROUND
+  uniform vec3 eye;
+#endif
+
+const vec2 LOOKS[${LOOKS}] = vec2[](${spread(LOOKS)});
+const vec2 TAPS[${TAPS}] = vec2[](${spread(TAPS)});
+
+/** How much of the sun is seen from here. Its edge is as soft as the blocker is far, and never harder than a pixel. */
+float sunAt(vec3 at, vec3 n) {
+  vec3 p = inShadowMap(at + n * 0.014);
+  p.z += shadowRise * 0.006;
+  if (any(lessThan(p.xy, vec2(0.0))) || any(greaterThan(p.xy, vec2(1.0)))) return 1.0;
+
+  // on a slanted card a step along the page is also a step up or down
+  vec2 away = normalize(toSun.xy);
+  vec2 climb = -vec2(dot(n.xy, away) * sunReach.x, dot(n.xy, vec2(-away.y, away.x)) * sunReach.y)
+    * toSun.z / max(dot(n, toSun), 0.12);
+
+  float most = max(${f(HIGH)} - at.z, 0.0);
+  float up = 0.0, found = 0.0;
+  for (int i = 0; i < ${LOOKS}; i++) {
+    vec2 go = LOOKS[i] * most;
+    float blocker = asHeight(textureLod(shadowHeight, p.xy + shadowAlong.xy * go.x + shadowAcross.xy * go.y, 0.0).r);
+    if (blocker - at.z > dot(climb, go) + 0.05) { up += blocker - at.z; found += 1.0; }
+  }
+  vec2 least = 1.1 / vec2(length(shadowAlong.xy * shadowTexels), length(shadowAcross.xy * shadowTexels));
+  vec2 soft = max(vec2(found > 0.0 ? up / found : 0.0), least);
+  float light = 0.0;
+  for (int i = 0; i < ${TAPS}; i++) {
+    vec2 go = TAPS[i] * soft;
+    float rises = clamp(dot(climb, go), -0.25, 0.25);
+    vec3 there = p + shadowAlong * go.x + shadowAcross * go.y + vec3(0.0, 0.0, rises * shadowRise);
+    light += textureLod(shadowDepth, there, 0.0);
+  }
+  return light / float(${TAPS});
+}
+
+/** The plan was folded to fit an envelope: each panel leans a little, and each fold catches the light. */
+vec2 folds(vec2 at, out float line) {
+  vec2 panels = (at - creases.yw) / creases.xz;
+  vec2 side = mod(floor(panels), 2.0) * 2.0 - 1.0;
+  vec2 far = (0.5 - abs(fract(panels) - 0.5)) * creases.xz;
+  vec2 pixel = fwidth(at) * 0.75;
+  vec2 lines = 1.0 - smoothstep(pixel, pixel * 2.2, far);
+  line = max(lines.x, lines.y);
+  return side * 0.022;
+}
+
+vec3 onScreen(vec3 light) {
+  vec3 c = clamp(light, 0.0, 1.0);
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+
+void main() {
+  float left = cutAway(vAt);
+  vec3 flatly = facing();
+  vec3 n = flatly;
+  vec3 paper = palette[vPaper];
+  bool plain = vPaper < 4 || vPaper == 7 || vPaper == 8;
+  float fold = 0.0;
+  if (plain) {
+    bool lies = abs(n.z) > 0.6;
+    vec3 across = lies ? vec3(1.0, 0.0, 0.0) : normalize(vec3(-n.y, n.x, 0.0));
+    vec3 upward = lies ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+    vec2 bumps = texture(tooth, lies ? vOwn.xy * 0.8 : vec2(dot(vOwn, across), vOwn.z) * 0.8).rg * 2.0 - 1.0;
+    if (vPaper == 7 && lies) bumps += folds(vAt.xy, fold) / 0.09;
+    n = normalize(n + (across * bumps.x + upward * bumps.y) * 0.09);
+  }
+
+  float facesSun = dot(flatly, toSun);
+  float sun = 0.0;
+  vec3 through = vec3(0.0);
+  if (facesSun > 0.0) sun = max(dot(n, toSun), 0.0) * sunAt(vAt, flatly);
+  #ifndef ROUND
+    // card is thin, so a sheet with the sun behind it glows a little
+    else if (plain) through = vec3(1.0, 0.8, 0.58) * 0.13 * -facesSun * sunAt(vAt + toSun * 0.075, -flatly);
+  #endif
+
+  vec2 uv = gl_FragCoord.xy / screen;
+  vec4 close = texture2D(near, uv);
+  vec4 around = texture2D(wide, uv);
+  // what stands higher all around takes sky away
+  float hidden = clamp((asHeight(close.a) - vAt.z) * 0.7, 0.0, 0.32) + clamp((asHeight(around.a) - vAt.z) * 0.25, 0.0, 0.16);
+  vec3 sky = skyLight * (0.55 + 0.45 * n.z) * (1.0 - hidden);
+  vec3 bounce = around.rgb * (0.1 + 0.8 * (1.0 - n.z)) + close.rgb * 0.08;
+  // red and amber things are folded and hollow, so they light themselves
+  if (vPaper == 2 || vPaper == 3) bounce += paper * sunLight * (0.3 - 0.12 * n.z);
+
+  vec3 light = paper * (sunLight * (sun + through) + sky + bounce);
+  #ifdef ROUND
+    vec3 look = normalize(eye - vAt);
+    vec3 mirrored = reflect(-look, n);
+    vec3 seen = mix(around.rgb * 1.5, skyLight * 2.6, smoothstep(-0.3, 0.5, mirrored.z));
+    float shine = pow(max(dot(mirrored, toSun), 0.0), 40.0) * step(0.001, sun);
+    light = paper * (sunLight * sun * 0.75 + seen) + vec3(1.0, 0.75, 0.45) * shine * 1.6;
+  #endif
+  light *= 1.0 - fold * 0.16;
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  gl_FragColor = vec4(onScreen(light) + (grain - 0.5) / 255.0, left);
+}`;

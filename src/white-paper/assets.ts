@@ -1,0 +1,88 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  type Mesh,
+  RepeatWrapping,
+  RGBAFormat,
+  Vector3,
+} from 'three';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import townUrl from './assets/town.glb?url';
+
+/** Plain numbers in metres, so that every piece can be drawn by the same shader. */
+function unpacked(mesh: Mesh): BufferGeometry {
+  const { position, normal, _paper } = mesh.geometry.attributes;
+  if (!position || !_paper) throw new Error(`${mesh.name} has no paper`);
+  mesh.updateWorldMatrix(true, false);
+  const places = new Float32Array(position.count * 3);
+  const papers = new Uint8Array(position.count);
+  const at = new Vector3();
+  for (let i = 0; i < position.count; i++) {
+    at.fromBufferAttribute(position, i)
+      .applyMatrix4(mesh.matrixWorld)
+      .toArray(places, i * 3);
+    papers[i] = Math.round(_paper.getX(i));
+  }
+  const geometry = new BufferGeometry()
+    .setAttribute('position', new BufferAttribute(places, 3))
+    .setAttribute('paper', new BufferAttribute(papers, 1))
+    .setIndex(mesh.geometry.index);
+  if (normal) geometry.setAttribute('normal', normal);
+  return geometry;
+}
+
+export async function loadShapes(): Promise<ReadonlyMap<string, BufferGeometry>> {
+  const town = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(townUrl);
+  const shapes = new Map<string, BufferGeometry>();
+  town.scene.traverse((node) => {
+    if ((node as Mesh).isMesh) shapes.set(node.name, unpacked(node as Mesh));
+  });
+  return shapes;
+}
+
+const SIDE = 256;
+
+/** The tooth of the card: slopes of a small bumpy tile. The same every time. */
+export function toothOfCard(): DataTexture {
+  let state = 11;
+  const next = (): number => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
+  const heights = new Float32Array(SIDE * SIDE);
+  for (const [cells, weight] of [
+    [16, 1.4],
+    [64, 1],
+    [128, 0.7],
+  ] as const) {
+    const grid = Float32Array.from({ length: cells * cells }, next);
+    const at = (x: number, y: number): number => grid[(y % cells) * cells + (x % cells)] ?? 0;
+    for (let i = 0; i < heights.length; i++) {
+      const [x, y] = [((i % SIDE) / SIDE) * cells, (Math.floor(i / SIDE) / SIDE) * cells];
+      const [ix, iy] = [Math.floor(x), Math.floor(y)];
+      const [u, v] = [x - ix, y - iy].map((t) => t * t * (3 - 2 * t)) as [number, number];
+      const low = at(ix, iy) * (1 - u) + at(ix + 1, iy) * u;
+      const high = at(ix, iy + 1) * (1 - u) + at(ix + 1, iy + 1) * u;
+      heights[i] = (heights[i] ?? 0) + (low * (1 - v) + high * v) * weight;
+    }
+  }
+  const height = (x: number, y: number): number => heights[(y % SIDE) * SIDE + (x % SIDE)] ?? 0;
+  const slopes = new Uint8Array(SIDE * SIDE * 4);
+  for (let i = 0; i < SIDE * SIDE; i++) {
+    const [x, y] = [i % SIDE, Math.floor(i / SIDE)];
+    slopes[i * 4] = 128 + (height(x + 1, y) - height(x, y)) * 160;
+    slopes[i * 4 + 1] = 128 + (height(x, y + 1) - height(x, y)) * 160;
+  }
+  const texture = new DataTexture(slopes, SIDE, SIDE, RGBAFormat);
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
