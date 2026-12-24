@@ -6,7 +6,8 @@ import { LEAST_TAP, project } from './tap.ts';
 
 const DEGREE = Math.PI / 180;
 
-/** How high up each part its screw hole sits. docs/PLAY.md tells why the crane's is low and the signal's half way. */
+/** How high up each part its screw hole sits. docs/PLAY.md tells why the crane's is low and the signal's half way.
+ * The bridge has it in one of its two posts. */
 const UP: Readonly<Record<PartId, number>> = {
   tram: 0.6,
   flour: 0.5,
@@ -25,11 +26,12 @@ const up = ([x, y, z]: Point, by: number): Point => [x, y, z + by];
 /** The screw hole of every part, in the layout's metres. */
 export function holesOf(layout: Layout, moment: Moment): Record<PartId, Point> {
   const { bridge, crane, mill, signal } = layout;
+  const [hx, hy, hz] = bridge.hinge;
   return {
     tram: up(moment.tram.at, UP.tram),
     flour: up(moment.flour.at, UP.flour),
     boat: up(moment.boat.at, UP.boat),
-    bridge: up(bridge.hinge, UP.bridge),
+    bridge: up([hx, hy + bridge.frame[1] / 2, hz], UP.bridge),
     crane: up(crane.at, UP.crane),
     mill: up(mill.at, UP.mill),
     signal: up(signal.at, UP.signal),
