@@ -1,6 +1,8 @@
 import { Card, type Outline, type Spot2 } from './card.ts';
 import { PAPERS } from './papers.ts';
 
+/** The page is open this many real seconds after the crash. */
+const OPENS_IN = 0.18;
 /** How deep the red lies under the torn page. */
 export const LEVEL_BELOW = 0.05;
 /** No crack comes farther than this from the crash. */
@@ -103,4 +105,9 @@ export function tearAt(faces: number, [west, south, east, north]: Room = ENDLESS
     return [outline];
   });
   return { cracks, card };
+}
+
+/** How far the tear is open, from 0 to 1, this many real seconds after the crash. */
+export function openAfter(age: number, calm: boolean): number {
+  return calm ? 1 : Math.min(0.35 + (0.65 * age) / OPENS_IN, 1);
 }

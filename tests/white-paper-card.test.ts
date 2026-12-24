@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Card, type Outline } from '../src/white-paper/card.ts';
 import { fanPlaces, numeral, scaleOf } from '../src/white-paper/fan.ts';
-import { LEVEL_BELOW, REACH, tearAt } from '../src/white-paper/tear.ts';
+import { LEVEL_BELOW, openAfter, REACH, tearAt } from '../src/white-paper/tear.ts';
 
 const areaOf = (places: readonly number[]): number => {
   let all = 0;
@@ -130,4 +130,10 @@ test('in a narrow canal the tear runs along the water: three cracks go farther t
   const long = cracks.filter((outline) => outline.some(([, y]) => Math.abs(y) > 1.4));
   assert.ok(long.length >= 3, `only ${long.length} do`);
   for (const outline of cracks) assert.ok(!crossing(outline), 'a crack crosses itself');
+});
+
+test('the page tears open within a fifth of a second, and with reduced motion it is open at once', () => {
+  assert.ok(openAfter(0, false) > 0.2 && openAfter(0, false) < 0.5);
+  assert.equal(openAfter(0.2, false), 1);
+  assert.equal(openAfter(0, true), 1);
 });

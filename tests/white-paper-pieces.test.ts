@@ -152,3 +152,14 @@ test('a held part shakes, but not with reduced motion', () => {
   assert.notDeepEqual(shaken.tram.elements, still.tram.elements);
   assert.deepEqual(still.tram.elements, placedPieces(layout, shownAt(0, 9.53)).tram.elements);
 });
+
+test('two that crash turn against each other, and with reduced motion they lie so at once', () => {
+  const after = (age: number, calm: boolean) =>
+    placedPieces(layout, {
+      ...shownAt(0, 20),
+      end: { age, crash: { parts: ['tram', 'flour'], at: [-0.74, -0.52] } },
+      calm,
+    }).flour.elements;
+  assert.notDeepEqual(after(0, false), after(1.5, false));
+  assert.deepEqual(after(0, true), after(1.5, false));
+});

@@ -20,12 +20,10 @@ import type { Light } from './light.ts';
 import { PAPERS } from './papers.ts';
 import { PIECES, papersOf, placedPieces } from './pieces.ts';
 import { LEANS } from './sun.ts';
-import { REACH, tearAt } from './tear.ts';
+import { openAfter, REACH, tearAt } from './tear.ts';
 
 const DEGREE = Math.PI / 180;
 const MASK = 1024;
-/** The page is open this many real seconds after the crash. */
-const OPENS_IN = 0.18;
 /** The screw model is as long as this, in metres. */
 const SCREW_LONG = 1.09;
 /** A screw in a part is as large as the hole it sits in. */
@@ -153,7 +151,7 @@ export class PaperTown {
     matrix.copy(upright([x, y, z + out], turn + screw.turned * 5 * Math.PI, IN_PART));
   }
 
-  #tearPage({ end, moment }: Shown): void {
+  #tearPage({ end, moment, calm }: Shown): void {
     const { tear, tearMask, tearReach, inside } = this.#light.uniforms;
     const crash = end?.crash;
     this.#tear.visible = crash !== undefined;
@@ -183,7 +181,7 @@ export class PaperTown {
       tearReach.value = REACH;
     }
     const level = onWater ? canal.water : 0;
-    const open = Math.min(0.35 + (0.65 * end.age) / OPENS_IN, 1);
+    const open = openAfter(end.age, calm);
     tear.value.set(x, y, level, open);
     this.#place('tear').compose(new Vector3(x, y, level), new Quaternion(), new Vector3(open, open, 1));
   }

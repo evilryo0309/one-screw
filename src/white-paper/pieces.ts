@@ -87,7 +87,7 @@ export function placedPieces(layout: Layout, shown: Shown): Record<PieceName, Ma
     for (const [i, part] of parts.entries()) {
       if (part !== 'tram' && part !== 'flour' && part !== 'boat') continue;
       const [, , z] = moment[part].at;
-      const push = about(new Vector3(...at, z + 0.1), KNOCKED[i ? 1 : 0], knock(end.age));
+      const push = about(new Vector3(...at, z + 0.1), KNOCKED[i ? 1 : 0], shown.calm ? 1 : knock(end.age));
       all[part].premultiply(push);
       if (part === 'flour' && moment.mill.sack === 1) all.sack.premultiply(push);
     }

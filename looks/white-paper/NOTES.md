@@ -94,6 +94,7 @@ Both cast every shadow live, with the same number of texels and the same soft ed
 
 - **Bounced light** comes from a small blurred copy of the lit page. The amber tram warms the white beside it with no painted patch.
 - **One tear** serves every crash. It is laid out from the point and direction of the crash, so it also fits a crash after a wrong screw. Its shader costs time, so it is only on while the page is torn.
+- **With reduced motion** nothing shakes, and the crash and its tear are there at once.
 - **Card, not an unpainted model:** each card has a brown cut edge, folds have a crease, and the numbers 0, 5, 10 and 15 stand on the scale.
 - **A pass for depth first** was dropped. Drawing the highest cards first does the same for less.
 
@@ -127,6 +128,5 @@ npx vite build && node looks/white-paper/trial/page.ts <out folder>
 ### Still open
 
 - The signs for the way a part will go, for a part that was served and for the bridge that strains are not drawn.
-- With reduced motion the page no longer shakes. The knock after a crash and the opening of the tear still move.
 - Less shade in corners than in the drawn picture. The hole in the flour sack shows cream where the drawn one shows red. The screw looks less like metal.
 - The tear's edge is a little rough on the desktop.
