@@ -4,23 +4,23 @@ One tin town on one tray. A key winds it up, it runs for 20 seconds, and the run
 
 This page settles the town before any model is made. The numbers live in `town/layout.json`. The proof is a small simulation in `src/rules`, which knows nothing about drawing or the clock on the wall.
 
-| Phone, 390 x 844 | Desktop, 1280 x 800 |
-| --- | --- |
+| Phone, 390 x 844                                        | Desktop, 1280 x 800                                         |
+| ------------------------------------------------------- | ----------------------------------------------------------- |
 | ![Plain boxes seen by the phone camera](plan-phone.jpg) | ![Plain boxes seen by the desktop camera](plan-desktop.jpg) |
 
 The pictures show plain boxes at the real places, seen by the real cameras. They judge the plan, not the look.
 
 ## Moving parts
 
-| Part | Id | What it does | Its job |
-| --- | --- | --- | --- |
-| Red tram | `tram` | Leaves the beach, waits at the bridge, crosses the canal and the ring | Bring the passengers to the station |
-| Flour cart | `flour` | Waits at the mill for a sack, then goes round the ring | Bring the flour to the bakery |
-| Boat | `boat` | Waits at the quay for a crate, then passes the bridge | Bring the crate to the harbour light |
-| Lifting bridge | `bridge` | Opens for the boat, closes for the tram | |
-| Harbour crane | `crane` | Swings one crate from its pile to the boat | |
-| Mill | `mill` | Drops the sack that sends the flour cart off | |
-| Signal | `signal` | Its arm picks the flour cart's way: right is the quay way, left is the west way | |
+| Part           | Id       | What it does                                                                    | Its job                              |
+| -------------- | -------- | ------------------------------------------------------------------------------- | ------------------------------------ |
+| Red tram       | `tram`   | Leaves the beach, waits at the bridge, crosses the canal and the ring           | Bring the passengers to the station  |
+| Flour cart     | `flour`  | Waits at the mill for a sack, then goes round the ring                          | Bring the flour to the bakery        |
+| Boat           | `boat`   | Waits at the quay for a crate, then passes the bridge                           | Bring the crate to the harbour light |
+| Lifting bridge | `bridge` | Opens for the boat, closes for the tram                                         |                                      |
+| Harbour crane  | `crane`  | Swings one crate from its pile to the boat                                      |                                      |
+| Mill           | `mill`   | Drops the sack that sends the flour cart off                                    |                                      |
+| Signal         | `signal` | Its arm picks the flour cart's way: right is the quay way, left is the west way |                                      |
 
 ## Where the ways cross
 
@@ -45,11 +45,11 @@ The flour cart starts beside the mill. The quay way takes it past the crane firs
 
 Times are in seconds. "Room" is how long the right part stays a right answer.
 
-| Accident | Left alone | The one answer | When | Room |
-| --- | --- | --- | --- | --- |
-| The second lift | Tram and flour cart crash on the diamond at 12.72 | Bridge | 6.00 to 7.60 | 1.62 |
-| The late boat | Boat hits the bridge at 14.96 | Flour cart | 3.72 to 7.34 | 3.64 |
-| The low crate | Flour cart hits the crate at 5.98 | Signal | 1.30 to 3.90 | 2.62 |
+| Accident        | Left alone                                        | The one answer | When         | Room |
+| --------------- | ------------------------------------------------- | -------------- | ------------ | ---- |
+| The second lift | Tram and flour cart crash on the diamond at 12.72 | Bridge         | 6.00 to 7.60 | 1.62 |
+| The late boat   | Boat hits the bridge at 14.96                     | Flour cart     | 3.72 to 7.34 | 3.64 |
+| The low crate   | Flour cart hits the crate at 5.98                 | Signal         | 1.30 to 3.90 | 2.62 |
 
 The search tries all 7 parts at all moments before the crash. In each accident only the part in the table works, and it is never one of the two that crash.
 
@@ -87,14 +87,14 @@ The signal shows the west way from 1.6, but turns back to the quay way at 3.6. T
 - Angles are degrees, counter-clockwise from +x seen from above.
 - `at` is the middle of a part's foot. `size` is along, across, high, where along is the way the part `faces`.
 
-| Key | What it holds |
-| --- | --- |
-| `tray`, `canal`, `key` | The base, the water and the wind-up key |
-| `movers` | Speed, size, bumpers and routes. A route is a path plus its stops |
-| `bridge`, `crane`, `mill`, `signal` | Places, sizes and the two ends of each movement |
-| `tracks` | The middle line of the rails to model, longer than the routes |
-| `buildings` | Bakery, station, boat house, harbour light, beach hotel |
-| `views` | The two cameras |
+| Key                                 | What it holds                                                     |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| `tray`, `canal`, `key`              | The base, the water and the wind-up key                           |
+| `movers`                            | Speed, size, bumpers and routes. A route is a path plus its stops |
+| `bridge`, `crane`, `mill`, `signal` | Places, sizes and the two ends of each movement                   |
+| `tracks`                            | The middle line of the rails to model, longer than the routes     |
+| `buildings`                         | Bakery, station, boat house, harbour light, beach hotel           |
+| `views`                             | The two cameras                                                   |
 
 Points on a path are at equal distances, so the place at `s` metres needs no search. `src/rules/path.ts` reads it, and `town/moment.ts` gives the place and angle of every rigid part at one tick.
 
@@ -104,10 +104,10 @@ For a still picture, `node tools/print-moment.ts "the second lift" 9` prints tha
 
 Both are plain perspective cameras with a vertical angle of view of 24 degrees.
 
-| View | Camera at | Looks at | Town keeps to (px) | Free for the dial (px) |
-| --- | --- | --- | --- | --- |
-| Phone, 390 x 844 | (28.5, -3.87, 32.71) | (1.32, -0.05, 0) | x 8 to 382, y 70 to 640 | Bottom, y 640 to 844 |
-| Desktop, 1280 x 800 | (8, -15.94, 17.51) | (0.63, 0.62, 0) | x 24 to 1044, y 24 to 776 | Right, x 1044 to 1280 |
+| View                | Camera at            | Looks at         | Town keeps to (px)        | Free for the dial (px) |
+| ------------------- | -------------------- | ---------------- | ------------------------- | ---------------------- |
+| Phone, 390 x 844    | (28.5, -3.87, 32.71) | (1.32, -0.05, 0) | x 8 to 382, y 70 to 640   | Bottom, y 640 to 844   |
+| Desktop, 1280 x 800 | (8, -15.94, 17.51)   | (0.63, 0.62, 0)  | x 24 to 1044, y 24 to 776 | Right, x 1044 to 1280  |
 
 The phone looks along the long side of the tray, and the desktop looks across it. The same corner of the tray, sea side and front, is nearest in both. So one set of models needs its best detail on the same two sides.
 
@@ -117,15 +117,15 @@ On the phone the wind-up key sits right above the dial.
 
 The number is the shorter side of the box a part covers on the screen, in CSS pixels. For a cart it is the smallest value anywhere on its way. For a machine it is the smaller of its two ends.
 
-| Part | Phone | Desktop |
-| --- | --- | --- |
-| Red tram | 56 | 129 |
-| Flour cart | 46 | 79 |
-| Boat | 77 | 119 |
-| Lifting bridge | 63 | 79 |
-| Harbour crane, without its arm | 49 | 95 |
-| Mill, without its sails | 76 | 168 |
-| Signal | 49 | 84 |
+| Part                           | Phone | Desktop |
+| ------------------------------ | ----- | ------- |
+| Red tram                       | 56    | 129     |
+| Flour cart                     | 46    | 79      |
+| Boat                           | 77    | 119     |
+| Lifting bridge                 | 63    | 79      |
+| Harbour crane, without its arm | 49    | 95      |
+| Mill, without its sails        | 76    | 168     |
+| Signal                         | 49    | 84      |
 
 Parts can overlap on the screen, for example when the tram is on the bridge. A tap should pick the part whose middle is nearest. While an answer is open, the nearest other part on the phone is 72 px away for the bridge, 80 px for the flour cart and 38 px for the signal. The signal is the tight one: its neighbour is the flour cart at the mill.
 
@@ -138,14 +138,14 @@ Parts can overlap on the screen, for example when the tram is on the bridge. A t
 
 ## Run it again
 
-| Command | What it does |
-| --- | --- |
-| `npm test` | Rules, three accidents, clearances, tap targets, views |
-| `npm run types`, `npm run lint` | Type check, formatter and linter |
-| `npm run prove` | Prints each accident and its answers, and fails if one is not fair |
-| `npm run tap` | Prints the tap targets |
-| `npm run layout` | Writes `town/layout.json` |
-| `blender --background --factory-startup --python tools/blockout.py -- <moment.json> <phone\|desktop> <out.jpg>` | Renders the plain boxes |
+| Command                                                                                                         | What it does                                                       |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `npm test`                                                                                                      | Rules, three accidents, clearances, tap targets, views             |
+| `npm run types`, `npm run lint`                                                                                 | Type check, formatter and linter                                   |
+| `npm run prove`                                                                                                 | Prints each accident and its answers, and fails if one is not fair |
+| `npm run tap`                                                                                                   | Prints the tap targets                                             |
+| `npm run layout`                                                                                                | Writes `town/layout.json`                                          |
+| `blender --background --factory-startup --python tools/blockout.py -- <moment.json> <phone\|desktop> <out.jpg>` | Renders the plain boxes                                            |
 
 ## Not known yet
 
