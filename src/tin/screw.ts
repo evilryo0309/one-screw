@@ -88,9 +88,12 @@ export class StandingScrew extends Group {
     return { on, at: on.worldToLocal(hit?.point ?? hole.clone()) };
   }
 
-  /** Drives it into the hole of a part. That part no longer moves by itself, so its surface is looked for once. */
+  /**
+   * Drives it into the hole of a part. That part no longer moves by itself, so its surface is looked for once, and
+   * again only when the part gets or loses a piece: a sack that falls onto the cart must not hide the screw.
+   */
   drive(view: View, hole: Point, into: readonly Object3D[], turned: number): void {
-    const key = `${hole} ${view.at} ${view.screen}`;
+    const key = `${hole} ${view.at} ${view.screen} ${into.map(({ id }) => id)}`;
     if (this.#home?.key !== key) this.#home = { key, ...this.#meet(view, inScene(hole), into) };
     const { on, at } = this.#home;
     const surface = on.localToWorld(at.clone());

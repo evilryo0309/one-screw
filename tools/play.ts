@@ -270,11 +270,12 @@ async function sound(): Promise<void> {
   await player.untilLine('turn');
   await player.until('resting');
   assert.deepEqual(await heard(), { contexts: [], started: 0 });
-  await player.turnTo(6.5);
+  await player.turnTo(9);
   await page.waitForTimeout(200);
-  const after = await heard();
-  assert.deepEqual(after.contexts, ['running']);
-  assert.ok(after.started > 5, 'the dial ticks');
+  const touched = await heard();
+  assert.deepEqual(touched.contexts, ['running'], 'a browser allows sound at the end of the first touch');
+  await player.turnTo(5);
+  assert.ok((await heard()).started > touched.started + 2, 'the dial ticks');
   await player.press('#sound');
   await page.waitForTimeout(200);
   const off = await heard();

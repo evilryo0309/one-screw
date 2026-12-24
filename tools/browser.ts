@@ -57,12 +57,22 @@ export const hidden = (): Promise<Browser> => chromium.launch({ channel: 'chromi
 
 export interface Opened {
   readonly page: Page;
-  /** Errors, warnings, failed files and requests to other addresses. */
+  /** Errors, warnings, failed files, requests to other addresses, and shader programs that came too late. */
   readonly problems: string[];
   /** Bytes that came over the line so far. */
   bytes(): number;
   /** Milliseconds until the game could be played. */
   readonly ready: number;
+}
+
+/** To build a shader program takes up to a second and stops the page, so all of them have to be there at the start. */
+function warnOfLatePrograms(): void {
+  const { linkProgram } = WebGL2RenderingContext.prototype;
+  WebGL2RenderingContext.prototype.linkProgram = function (program) {
+    const { state, accident, line } = document.documentElement.dataset;
+    if (state) console.warn(`a shader program too late: accident ${accident}, ${state}, line ${line}`);
+    linkProgram.call(this, program);
+  };
 }
 
 export async function openPage(
@@ -86,6 +96,7 @@ export async function openPage(
   page.on('response', (response) => {
     if (response.status() >= 400) problems.push(`${response.status()}: ${response.url()}`);
   });
+  await page.addInitScript(warnOfLatePrograms);
   const session = await context.newCDPSession(page);
   await session.send('Network.enable');
   let bytes = 0;

@@ -38,6 +38,8 @@ export interface TownScene {
   readonly scene: Scene;
   fit(view: View, laid: Laid, grow: number): void;
   show(shown: Shown): void;
+  /** Everything at once, with every piece lit or none. It is no picture of the town. It is there to get ready. */
+  showAll(lit: boolean): void;
   /** Turns the sun a little, in degrees, to blur the edge of a shadow over many pictures. */
   aimSun(aside: number, up: number): void;
 }
@@ -148,7 +150,7 @@ export function buildScene(layout: Layout, assets: Assets, renderer: WebGLRender
     if (screw.on !== 'part') return;
     const { part, turned } = screw;
     const own = piecesOf(moment, part).map((piece) => pieces[piece]);
-    const into = MOVES_WHOLE.includes(part) ? own.slice(0, 1) : [...own, fixed];
+    const into = MOVES_WHOLE.includes(part) ? own : [...own, fixed];
     scene.updateMatrixWorld();
     standing.drive(view, holesOf(layout, moment)[part], into, turned);
   };
@@ -156,6 +158,12 @@ export function buildScene(layout: Layout, assets: Assets, renderer: WebGLRender
   return {
     scene,
     aimSun,
+    showAll(lit) {
+      scene.traverse((node) => {
+        node.visible = true;
+      });
+      for (const lightUp of Object.values(lights)) lightUp(lit);
+    },
     fit(view, laid, grow) {
       given = { view, laid, grow };
       fitEdge(view.screen[0], view.screen[1], grow);
