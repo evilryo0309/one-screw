@@ -1,0 +1,444 @@
+# How it plays
+
+The town runs and crashes. You turn time back on the dial, put your one screw into one moving part at one moment, and the town runs on. It ends well when nothing crashes and every cart still does its job.
+
+This page settles the play before it is built. The town, its parts and its three accidents are in [The town](TOWN.md). The final look is not chosen, so nothing here says how a thing is drawn. [What a look must offer](#what-a-look-must-offer) is the only link between the two. Until a look is chosen, the tin toy stands in.
+
+Seconds in this page are town seconds, the ones on the dial, unless it says "real".
+
+## The first minute
+
+1. The page opens and the town already runs, 3.5 s before the crash. The title stands above it.
+2. It crashes. Everything stops, a red ring marks the spot, and the dial gets a red mark.
+3. The hand goes back 1 s by itself, the town goes back with it, and it crashes again. Once only. The words say **Turn time back**.
+4. The player turns the dial. The whole town follows the finger.
+5. The finger lifts and time stands still. A small screw hole shows on all seven parts. The words say **One screw. Stop one part.**
+6. The player presses a part. It lights up and shows its name. The finger lifts, the screw goes in, and the town runs on by itself.
+7. The run ends, and one line says what the screw did.
+
+The player tries again with one tap on the town. Nothing is locked, nothing is counted, and nothing can be lost.
+
+## Order of the accidents
+
+1, 2, 3 are the second lift, the late boat and the low crate. The page shows only the numbers, because the names give the answer away.
+
+## States
+
+| State    | What it is                                                                                                                                                                                                   | It ends when                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Opening  | The accident plays from 3.5 s before its crash, at normal speed                                                                                                                                              | It crashes: Swinging the first time, then Resting. A touch on the dial: Turning. Any other touch: Resting at the crash |
+| Resting  | Time stands still                                                                                                                                                                                            | The dial, the town, the screw or the hub is touched                                                                    |
+| Turning  | Time follows the finger                                                                                                                                                                                      | The finger lifts: Resting                                                                                              |
+| Aiming   | Time stands still and the part under the finger is lit                                                                                                                                                       | The finger lifts on a part: Driving. It lifts on nothing: Resting                                                      |
+| Driving  | The screw goes in, 0.5 s real. Touches do nothing                                                                                                                                                            | The screw is in: Running                                                                                               |
+| Running  | The town plays                                                                                                                                                                                               | The run ends: Resting. A touch on the dial: Turning. A tap on the hub: Resting                                         |
+| Swinging | The hand moves by itself, 0.3 s real each way. It shows the dial after the first crash, answers a press at the crash, and goes back to the screw's moment when a tap takes the screw out. Touches do nothing | It arrives: Resting                                                                                                    |
+
+**The end of a run is a place, not a state.** The ending, its words and the **Next** button show whenever the hand stands on the last moment of the run. They go when the hand leaves it and come back when it returns.
+
+Two runs exist at most: the accident left alone, and the player's own run with the screw in it. The dial always moves through one of them, from 0 to its last moment, and stops hard at both ends.
+
+## What a touch does
+
+| Touch                                     | What happens                                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Drag on the dial                          | Time moves as far as the finger goes round. Only the change counts, so the hand never jumps to the finger                                  |
+| Cross the middle of the dial              | Nothing. Inside 0.35 of its radius the angle is too wild, so it does not count, and it starts anew outside                                 |
+| Tap the hub, the same middle              | Runs or stops. At the last moment of a run it starts again from 0                                                                          |
+| Press the town, screw on the table        | Time stops and the nearest part lights up, with its name above the finger. Slide to change it. Lift to put the screw in. Slide off to stop |
+| Drag the screw off the table              | The same, but the screw floats 56 px above the finger and its tip does the picking. A mouse carries it at the pointer                      |
+| Press the town at the crash itself        | "Too late", a tink, and the hand goes back 1 s and returns                                                                                 |
+| Tap the town, screw in it, time still     | The screw comes out, goes back to the table, and the hand swings to the moment it went in                                                  |
+| Tap the placed screw at any time          | The same                                                                                                                                   |
+| Turn back past the moment of the screw    | The screw comes out on the way                                                                                                             |
+| Tap the town while the player's run plays | Nothing, so a tap out of impatience costs nothing. The dial, the hub and the screw itself still work                                       |
+| Tap `1`, `2`, `3` or **Next**             | That accident begins with its opening, whatever was going on                                                                               |
+
+One finger counts at a time. A second finger does nothing until the first has lifted, and a touch that the phone breaks off counts as lifted on nothing.
+
+There is no confirm step, because every screw comes out with one tap.
+
+**Picking.** The part whose screw hole is nearest wins, if the finger is within that part's reach. The look says how far the reach goes: half of the part's longer side on the screen, and never less than 44 px. Another part takes over only when its hole is 8 px nearer, so the light does not flicker.
+
+**Holes.** They show on all seven parts at once, always the same, whenever the screw is on the table, time stands still, and the hand is not on the crash. They never hint at the answer.
+
+**A bridge that is nearly flat.** For 0.1 s before it is flat the leaf already looks flat. A screw at that moment makes the tram wait for good, and the player cannot see why. So a screw that goes into the bridge at less than 5% open goes in at the nearest moment when the bridge is flat, at most 0.1 s away. The play code does this. The rules stay as they are. For the player the answer of accident 1 is then 5.90 to 7.70.
+
+**The two marks on the dial.** Red is where a crash is known to happen. When the hand passes the old crash safely, the red mark goes out with a small click. A new crash gets its own red mark once the player has seen it. Blue is the moment of the screw.
+
+### Mouse and keys
+
+Moving the mouse over a part lights it, and a click puts the screw in.
+
+| Key                 | What it does                                                            |
+| ------------------- | ----------------------------------------------------------------------- |
+| Left, Right         | Time back or on by 0.1 s, with Shift by 1 s                             |
+| Home, End           | First and last moment of the run                                        |
+| Space               | Runs or stops, unless a button has the focus                            |
+| Tab                 | Dial, the seven parts, then the other buttons. A part with focus is lit |
+| Enter               | Puts the screw into the part with focus                                 |
+| Backspace or Escape | Takes the screw out                                                     |
+
+The keys work from the first moment, without a click. The dial is a slider for a screen reader, the seven parts are real buttons that nobody sees, and the line of words is read out when it changes.
+
+## How fast a run plays
+
+The result is known the moment the screw goes in, so the run hurries through its dull parts.
+
+| Where the hand is                                                               | Speed |
+| ------------------------------------------------------------------------------- | ----- |
+| From 0.4 s before the old crash to 0.2 s after it                               | 0.5   |
+| From 1.2 s before a crash, an arrival or a cart's last stop to 0.8 s after it   | 1     |
+| Everywhere else after the screw                                                 | 2.5   |
+| The opening, and a run that the player starts with the screw still on the table | 1     |
+
+Speed changes over 0.2 s real, never at once. The slow part comes at the old crash whether the town passes it or not, so it gives nothing away.
+
+One frame counts for 0.1 s real at most, so a page that was hidden goes on where it stopped.
+
+A run ends at its crash. Without a crash it ends 0.5 s after the last of these: the old crash moment, each job done, and the last move of each cart whose job stays undone.
+
+Worked out for all 11,690 screws, in real seconds from the moment the screw is in to the end. The change of speed is left out, so the built game differs a little:
+
+| Result         | Half of them within | The longest |
+| -------------- | ------------------- | ----------- |
+| The same crash | 2.9                 | 6.5         |
+| Another ending | 7.7                 | 11.8        |
+| Saved          | 8.5                 | 10.8        |
+
+## What each part does
+
+The rules were run for each part at each fiftieth of a second before the crash. Nothing here is a guess. "Same" means the same crash at the same moment. The last column is the key of the [line](#words) that the player reads.
+
+|            | Same crash | No crash, a job undone | Another crash | Saved |
+| ---------- | ---------- | ---------------------- | ------------- | ----- |
+| Accident 1 | 46.4%      | 45.5%                  | 6.3%          | 1.8%  |
+| Accident 2 | 47.6%      | 34.9%                  | 13.5%         | 3.9%  |
+| Accident 3 | 57.4%      | 37.1%                  | 0.4%          | 5.1%  |
+
+### Accident 1, the second lift
+
+Left alone, tram and flour cart crash on the diamond at 12.72. The bridge lifts a second time at 7.6 for nobody, and the tram has to wait for it from 7.62 to 10.70.
+
+| Part       | Screw at       | What happens                                                                   | Line           |
+| ---------- | -------------- | ------------------------------------------------------------------------------ | -------------- |
+| Bridge     | 0.00 to 2.54   | It is not up far enough, and the boat hits it at 2.92                          | `bridge.crash` |
+| Bridge     | 2.56 to 5.98   | The boat gets through. The bridge never gets flat, and the tram waits for good | `bridge.tram`  |
+| **Bridge** | 6.00 to 7.60   | **Saved.** It stays flat, and the tram crosses long before the cart            | `saved.bridge` |
+| Bridge     | 7.62 to 10.68  | It stays open for nobody, and the tram waits for good                          | `bridge.tram`  |
+| Bridge     | 10.70 to 12.70 | Same. The tram is already on its way                                           | `same.moment`  |
+| Tram       | 0.00 to 12.56  | It never gets to the station                                                   | `tram.tram`    |
+| Tram       | 12.58 to 12.70 | It stands on the diamond, and the cart runs into it between 12.74 and 13.04    | `tram.crash`   |
+| Flour cart | 0.00 to 12.40  | The bakery gets no flour                                                       | `flour.flour`  |
+| Flour cart | 12.42 to 12.68 | It stands in the tram's way, and the tram hits it between 12.74 and 13.18      | `flour.crash`  |
+| Flour cart | 12.70          | Same                                                                           | `same.moment`  |
+| Boat       | 0.00 to 2.90   | Same. The harbour light gets no crate either                                   | `same.moment`  |
+| Boat       | 2.92 to 5.06   | It stands under the open bridge, which comes down on it at 5.36                | `boat.crash`   |
+| Boat       | 5.08 to 12.70  | Same. It is already through                                                    | `same.moment`  |
+| Crane      | 0.00 to 0.52   | Same. The crate hangs short of the rails                                       | `same.moment`  |
+| Crane      | 0.54 to 1.00   | The crate hangs over the rails, and the cart hits it between 11.72 and 12.16   | `crane.crash`  |
+| Crane      | 1.02 to 12.70  | Same. The crate is past the rails                                              | `same.moment`  |
+| Mill       | 0.00 to 8.98   | The sack never lands, and the cart never leaves                                | `mill.flour`   |
+| Mill       | 9.00 to 12.70  | Same. The cart has its sack                                                    | `same.moment`  |
+| Signal     | 0.00 to 12.70  | Same, always                                                                   | `same.never`   |
+
+### Accident 2, the late boat
+
+Left alone, the boat hits the bridge at 13.36. The flour cart stands on the plate when the crane wants to swing, so the crane is held from 8.30 to 10.28 and the boat leaves late.
+
+| Part           | Screw at       | What happens                                                                   | Line           |
+| -------------- | -------------- | ------------------------------------------------------------------------------ | -------------- |
+| Flour cart     | 0.00 to 3.70   | The bakery gets no flour                                                       | `flour.flour`  |
+| **Flour cart** | 3.72 to 7.34   | **Saved.** Its flour is home, and it stands where nobody needs to pass         | `saved.flour`  |
+| Flour cart     | 7.36 to 9.34   | It stands in the tram's way, and the tram hits it between 15.88 and 16.46      | `flour.crash`  |
+| Flour cart     | 9.36 to 10.28  | It stands on the plate, and the crane never swings. The boat waits for good    | `flour.boat`   |
+| Flour cart     | 10.30 to 13.34 | Same. The crane is already late                                                | `same.moment`  |
+| Bridge         | 0.00 to 10.64  | It is not up far enough, and the boat hits it at 12.90                         | `bridge.crash` |
+| Bridge         | 10.66 to 13.34 | The boat gets through. The bridge never gets flat, and the tram waits for good | `bridge.tram`  |
+| Boat           | 0.00 to 12.88  | The harbour light gets no crate                                                | `boat.boat`    |
+| Boat           | 12.90 to 13.34 | Same. It is already under the bridge                                           | `same.moment`  |
+| Crane          | 0.00 to 11.88  | The crate never lands, and the boat waits for good                             | `crane.boat`   |
+| Crane          | 11.90 to 13.34 | Same. The boat has its crate                                                   | `same.moment`  |
+| Mill           | 0.00 to 0.48   | The sack never lands, and the cart never leaves                                | `mill.flour`   |
+| Mill           | 0.50 to 13.34  | Same. The cart has its sack                                                    | `same.moment`  |
+| Tram           | 0.00 to 13.34  | Same, always                                                                   | `same.never`   |
+| Signal         | 0.00 to 13.34  | Same, always                                                                   | `same.never`   |
+
+### Accident 3, the low crate
+
+Left alone, the flour cart hits the hanging crate at 7.32. The signal shows the west way from 1.30 to 3.90 and then turns back. The cart leaves at 4.60 and takes the quay way.
+
+| Part       | Screw at     | What happens                                                                                  | Line           |
+| ---------- | ------------ | --------------------------------------------------------------------------------------------- | -------------- |
+| Signal     | 0.00 to 1.28 | Same. It still shows the quay way                                                             | `same.moment`  |
+| **Signal** | 1.30 to 3.90 | **Saved.** The cart goes to the bakery first and passes the crane long after the crate landed | `saved.signal` |
+| Signal     | 3.92 to 7.30 | Same. It shows the quay way again                                                             | `same.moment`  |
+| Flour cart | 0.00 to 7.30 | The bakery gets no flour                                                                      | `flour.flour`  |
+| Crane      | 0.00 to 7.08 | The crate never lands, and the boat waits for good                                            | `crane.boat`   |
+| Crane      | 7.10 to 7.26 | The crate hangs over the rails, and the cart hits it between 7.34 and 7.76                    | `crane.crash`  |
+| Crane      | 7.28 to 7.30 | Same                                                                                          | `same.moment`  |
+| Mill       | 0.00 to 4.58 | The sack never lands, and the cart never leaves                                               | `mill.flour`   |
+| Mill       | 4.60 to 7.30 | Same. The cart has its sack                                                                   | `same.moment`  |
+| Tram       | 0.00 to 7.30 | Same, always                                                                                  | `same.never`   |
+| Boat       | 0.00 to 7.30 | Same, always                                                                                  | `same.never`   |
+| Bridge     | 0.00 to 7.30 | Same, always                                                                                  | `same.never`   |
+
+## Seeing why
+
+A line of words after the run is not enough. Two signs in the town show the cause while the player turns the dial. Both come from the rules and hold in every accident, so neither is a hint.
+
+- **The way.** Until the flour cart leaves the mill, the first stretch of the way it would take now is marked on the rails. When the signal passes its middle, the mark jumps to the other way with a clack. In accident 3 it shows the west way from 1.30 to 3.90, which is exactly when the signal is the answer.
+- **The strain.** A part that wants to go and is held shakes a little and ticks. That is the tram before a bridge that is not flat, and the crane while a cart stands on the plate. A part with the screw in it never strains. In accident 2 the crane strains from 8.30 to 10.28, and without this sign nobody can see why the boat is late.
+
+Each job shows on its building. The station, the bakery and the harbour light turn on when the tram, the flour or the crate arrives, and off again when time goes back. At an ending without a crash, the one that stayed dark blinks three times.
+
+## Words
+
+One line at a time, above the town. It never covers the town, and it has no full stop in Chinese.
+
+| Key    | When                                                                                   | 中文                       | English                              |
+| ------ | -------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------ |
+| `name` | The first opening                                                                      | 一根螺絲                   | One Screw                            |
+| `turn` | At the first crash, until the dial is turned                                           | 把時間轉回去               | Turn time back                       |
+| `pick` | The first time the hand rests before the crash, until a screw goes in                  | 只有一根螺絲，鎖住一個零件 | One screw. Stop one part.            |
+| `late` | The town is pressed at the crash                                                       | 太晚了，再往回轉           | Too late. Turn back.                 |
+| `take` | 4 s real after the first ending that is not good, in place of its line                 | 點一下小鎮，拿回螺絲       | Tap the town to take the screw back  |
+| `all`  | 3 s real after the third save, in place of its line                                    | 三場都救回來了             | All three saved                      |
+| `next` | Button after a save, while one accident is not saved. It opens the first one like that | 下一場                     | Next                                 |
+| `fail` | The browser cannot draw                                                                | 這個瀏覽器畫不出小鎮       | This browser could not draw the town |
+
+`name`, `turn`, `pick` and `take` are for a newcomer. None of them comes back once an accident is saved.
+
+### Endings
+
+The line comes from the part and the result, never from the number of the accident. So a new accident needs no new words unless it has a new kind of ending.
+
+| Key            | 中文                     | English                                   |
+| -------------- | ------------------------ | ----------------------------------------- |
+| `tram.tram`    | 沒撞，可是電車到不了站   | No crash, but the tram never came.        |
+| `tram.crash`   | 太晚了，麵粉車撞上來     | Too late. The flour cart hit it.          |
+| `flour.flour`  | 沒撞，可是今天沒麵包     | No crash, but no bread today.             |
+| `flour.crash`  | 停在電車的路上，被撞了   | It stopped in the tram's way.             |
+| `flour.boat`   | 麵粉車擋著，吊車不敢動   | The cart stood in the crane's way.        |
+| `boat.boat`    | 沒撞，可是燈塔等不到木箱 | No crash, but the crate never came.       |
+| `boat.crash`   | 橋放下來，壓到船了       | The bridge came down on the boat.         |
+| `bridge.tram`  | 橋沒放平，電車還在等     | The bridge is not flat. The tram waits.   |
+| `bridge.crash` | 橋不夠高，船撞上去了     | The bridge was too low for the boat.      |
+| `crane.boat`   | 木箱沒放下，船還在等     | The crate never landed. The boat waits.   |
+| `crane.crash`  | 麵粉車撞上吊著的木箱     | The cart hit the hanging crate.           |
+| `mill.flour`   | 麵粉沒掉下來，車還在等   | No flour fell. The cart still waits.      |
+| `same.never`   | 跟{零件}沒關係           | The {part} had nothing to do with it.     |
+| `same.moment`  | 這一刻沒用，照樣撞       | Not at this moment. Same crash.           |
+| `saved.bridge` | 橋不再升起，大家都到了   | The bridge stayed flat. Everyone arrived. |
+| `saved.flour`  | 它的事做完了，大家都到了 | Its job was done. Everyone arrived.       |
+| `saved.signal` | 先去麵包店，大家都到了   | Bakery first. Everyone arrived.           |
+
+`same.never` is for a part that changes nothing at any moment of this accident. It clears a suspect. `same.moment` is for a part that does change something at another moment, for better or for worse.
+
+### Parts
+
+| Id     | 中文   | English    |
+| ------ | ------ | ---------- |
+| tram   | 電車   | tram       |
+| flour  | 麵粉車 | flour cart |
+| boat   | 小船   | boat       |
+| bridge | 橋     | bridge     |
+| crane  | 吊車   | crane      |
+| mill   | 風車   | mill       |
+| signal | 號誌   | signal     |
+
+The language follows the browser: Chinese for any `zh`, English for the rest. A button changes it.
+
+## Where things sit on the page
+
+| Window                             | View       | Words and buttons                                                           |
+| ---------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| Taller than wide                   | `phone`    | Buttons in y 0 to 44, the words in one line in y 44 to 64                   |
+| Wider than tall, under 500 px high | `sideways` | The top right corner, 234 px wide and 100 px high. The words take two lines |
+| Wider than tall, the rest          | `desktop`  | The same corner                                                             |
+
+- The buttons are `1` `2` `3`, `中/EN` and sound, each 44 px or more. All three accidents are open from the start. The one on screen is marked, and a saved one shows a screw head.
+- **Next** takes the empty place of the screw on the table, because the screw is in the town at that moment.
+- The name of a lit part sits above the finger and never leaves the screen.
+- The page shows a phone held sideways with the desktop camera today. The `sideways` view in the plan is ready for it.
+
+## Sound
+
+Made by code, no files. No sound before the first touch, and one button turns it off.
+
+| Sound                        | When                                 | What it is                                                                     |
+| ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
+| `purr`                       | The town runs                        | Quiet clockwork. Its pitch follows the speed                                   |
+| `tick`                       | The dial passes half a second        | A small click, lower on the way back                                           |
+| `clack`                      | The signal passes its middle         | A point lever                                                                  |
+| `strain`                     | A part is held while time moves      | Dry ticks                                                                      |
+| `drive`                      | The screw goes in                    | Three clicks and a thud                                                        |
+| `out`                        | The screw comes out                  | The three clicks, going up                                                     |
+| `tink`                       | Too late                             | One thin note                                                                  |
+| `crash`                      | A crash                              | A tin clang. The purr stops                                                    |
+| `past`                       | The old crash moment passes safely   | One soft click                                                                 |
+| `station`, `bakery`, `light` | That job is done while the town runs | Three bells, the three notes of one chord                                      |
+| `end`                        | An ending without a crash            | The three bells again. A save rings them together. A job undone leaves its gap |
+
+A turn of the dial rings no bells. The play code only names the sound, and the page makes it. The words say everything that the sounds say.
+
+## Reduced motion
+
+The page opens at rest on the crash, with the ring, the red mark and `turn` already there. The hand never moves by itself. The screw goes in at once. Nothing shakes or blinks: a held part and a dark building get a still sign instead. The town still runs after a screw, because that is the game, and the hub stops it.
+
+## Saving
+
+The page keeps one entry in `localStorage`, under `one-screw`:
+
+```json
+{ "saved": ["the second lift"], "language": "zh", "sound": true }
+```
+
+- An accident is saved when the hand reaches the last moment of a run where everyone arrived.
+- The page opens at the first accident that is not saved, or at the first one when all are.
+- It keeps no half-played run. A reload starts the accident again.
+- A missing, broken or refused entry counts as empty. The game never fails because of it.
+
+## What a look must offer
+
+A look draws and measures. It decides nothing, writes no words, makes no sound and keeps no time. The whole interface is one file, `src/play/look.ts`:
+
+```ts
+import type { Moment } from '../../town/moment.ts';
+import type { MoverId, PartId } from '../rules/town.ts';
+
+/** A place on the screen, in CSS pixels from the top left. */
+export interface Spot {
+  readonly x: number;
+  readonly y: number;
+  /** How far from here a finger still means this thing. 44 or more. */
+  readonly reach: number;
+}
+
+export interface Look {
+  /** Whether words over this look are dark or light. */
+  readonly ink: 'dark' | 'light';
+  /** Called at the start and whenever the window changes. */
+  fit(width: number, height: number): void;
+  /** Draws one frame. The same Shown always gives the same picture. */
+  draw(shown: Shown): void;
+  /** Called once per frame while nothing changes. True once the picture is as good as it gets. */
+  rest(): boolean;
+  /** Where things are in the last picture. A part's spot is its screw hole. */
+  places(): { readonly screw: Spot; readonly parts: Readonly<Record<PartId, Spot>> };
+  /** The second under a point of the dial, and its distance from the middle in dial radii. */
+  onDial(x: number, y: number): { readonly second: number; readonly far: number };
+}
+
+export interface Shown {
+  /** Where every part is. */
+  readonly moment: Moment;
+  /** Where the hand of the dial is. */
+  readonly seconds: number;
+  /** Seconds on the dial: red for a crash, blue for the screw. */
+  readonly marks: { readonly crash?: number; readonly screw?: number };
+  readonly screw:
+    | { readonly on: 'table' }
+    | { readonly on: 'finger'; readonly x: number; readonly y: number }
+    | { readonly on: 'part'; readonly part: PartId; readonly turned: number };
+  readonly holes: boolean;
+  /** The part under the finger, the mouse or the focus. */
+  readonly lit?: PartId;
+  /** The way the flour cart would take now, until it leaves. */
+  readonly way?: 'quay' | 'west';
+  /** Parts that want to go and are held. */
+  readonly strains: readonly PartId[];
+  /** Whose job is done: tram at the station, flour at the bakery, crate at the harbour light. */
+  readonly served: Readonly<Record<MoverId, boolean>>;
+  /** Only at the last moment of a run. */
+  readonly end?: {
+    /** Real seconds since the run ended. It stops at 1.5. */
+    readonly age: number;
+    /** Where the ring goes, in the layout's metres. */
+    readonly crash?: { readonly parts: readonly [PartId, PartId]; readonly at: readonly [number, number] };
+    readonly missing?: MoverId;
+  };
+  /** Reduced motion: nothing shakes and nothing blinks. */
+  readonly calm: boolean;
+}
+```
+
+Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded. One line in `src/page/main.ts` names the look, and nothing else in the page or the play code knows which one it is.
+
+- **Only the change of `second` counts.** So a look may turn the hand, or turn the face under a still hand.
+- **`turned`** goes from 0, where the screw touches the part, to 1, where it is home.
+- **Keep free:** in a tall window the top 64 px, in a wide one the top right 234 x 100 px. The dial and the screw need a place outside the town, and the screw's place must take a 44 px button.
+- **The dial** needs a radius of 70 px or more on a phone, so the hub is a target of 44 px or more.
+- **The holes of signal and crane decide whether accident 3 can be played by touch.** In the plan's cameras, put the signal's hole 1.0 up its mast and the crane's 0.45 up its cabin. Then signal, crane, mill and flour cart are 40 px apart or more on the phone at every moment before a crash, and 43 px sideways. At the foot of the mast, the signal's hole would come within 18 px of the flour cart sideways.
+- A look with its own cameras must hold in `npm run camera`, and pass check 11 below.
+
+## Where the code goes
+
+| Folder       | What it holds                                                                              | It may import                         |
+| ------------ | ------------------------------------------------------------------------------------------ | ------------------------------------- |
+| `src/rules/` | The town's rules, as they are                                                              | Nothing outside                       |
+| `src/play/`  | States, touches, picking, speed, endings, the two signs, words, names of sounds, `look.ts` | `src/rules/`, `town/`                 |
+| `src/page/`  | Pointer, keys, buttons, the line of words, sound, saving, the frame loop                   | `src/play/` and the look              |
+| `src/tin/`   | The tin toy, moved out of `src/page/`, behind `openLook`                                   | `src/play/look.ts`, three.js, `town/` |
+
+`src/play/` has one state and one function that takes the state and an event and returns the next state. Time comes in as an event, "so many real seconds have passed". It never asks for the time, for chance or for the screen, so Node can play a whole game.
+
+## Checks
+
+### In Node, with `npm test`
+
+1. **The endings.** For every part at every tick of every accident, the result and the line are the ones in [What each part does](#what-each-part-does). The windows in the test are the windows on this page.
+2. **The words.** Every one of the 11,690 screws gets exactly one line, in both languages, and no line is left over.
+3. **The nearly flat bridge.** The screw moves only for the bridge, by 5 ticks at most. Every bridge screw from 5.90 to 7.70 in accident 1 saves the town.
+4. **The speed.** Every screw shows its ending within 12 s real after it is in, and each crash and arrival passes at speed 1 or slower.
+5. **The signs.** The way and the strain hold at the times in [Seeing why](#seeing-why).
+6. **No broken state.** 10,000 lists of random touches from a fixed seed: the hand stays inside the run, there is one screw, and every state can be left.
+7. **The same touches give the same game.** One list of events, played twice, gives the same list of `Shown`.
+8. **A look that draws nothing.** A `Look` of a few lines, without three.js, plays all three accidents to a save. This proves that a look can be changed.
+9. **Clean borders.** No file in `src/rules/` or `src/play/` imports three.js, `src/page/` or a look, or uses `window`, `document`, `Date`, `performance` or `Math.random`.
+10. **Saving.** A broken entry, an unknown accident and a refused write each start an empty game.
+11. **A finger that misses.** 16 px off the hole in 16 directions still picks the right part, at every moment before a crash, at 390 x 844, 390 x 664, 844 x 390 and 1280 x 800. The one exception is tram against bridge while the tram is under it.
+
+### In a hidden browser, on the built page
+
+The page writes its state on the root element as `data-state`, `data-accident`, `data-line` and `data-rests`, so a script waits for a fact and not for a time.
+
+12. **Play it through.** A script saves all three accidents by touch at 390 x 844, 390 x 664 and 844 x 390, by mouse at 1280 x 800, and by keys alone. In each accident it first gets one ending that is not good and takes the screw back with one tap.
+13. **The same as Node.** Each ending in check 12 has the line and the last second that Node gives for the same screw.
+14. **The first minute.** With no touch at all, `turn` shows within 6 s real after the page is ready. The first touch on a part gives `late`.
+15. **The dial.** A straight drag through the middle never moves time by more than 0.5 s in one step. Tapping parts, screw and hub does what the table says.
+16. **The words fit.** Every line in both languages stays inside its place at all four sizes, on one line in a tall window. Buttons are 44 px or more, and none covers a hole, the dial or the town.
+17. **Sound.** No audio exists before the first touch. After it, each event names its sound once.
+18. **Reduced motion.** Two pictures of the opened page, one second apart, are the same.
+19. **Reload.** Saved accidents, language and sound come back.
+20. **Weight and speed.** 3 MB or less in all, playable within 5 s at 10 Mbit/s. While a run plays, 95% of the frames take 17 ms or less, and none takes more than 50 ms.
+21. **Quiet.** No error, no warning, and no request to any other address.
+
+Every picture that a script saves gets looked at. A check cannot see that a thing is ugly.
+
+The page without the game downloads 2.26 MB today, so about 0.7 MB is left. Its frames take 16.7 ms, and the slowest took 22 ms on this PC in a hidden browser.
+
+### What only a person can say
+
+- Whether somebody who has never seen the code can say in one sentence, after each save, why it worked. If it cannot, make the way and the strain stronger. Do not add words.
+- Whether one thumb on a real phone finds the signal in accident 3. If it does not, a round magnifier above the finger comes next.
+- Whether the speed of 2.5 looks charming or rushed.
+
+## What was decided, and why
+
+| Decision                             | Why                                                                                                                                                                                                                          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The second lift comes first          | Its answer is large and has 88 px of free space around it. A wrong moment in the right part gives a line that points to the right one. The low crate is shorter, but its answer is a thin post at the back, so it comes last |
+| The town opens running               | A town that stands still looks like a picture. The first crash shows the problem without a word                                                                                                                              |
+| Lift to place, no confirm            | One tap undoes it                                                                                                                                                                                                            |
+| A line for each part and result      | Almost half of all screws change nothing. "It had nothing to do with it" turns those into a step forward                                                                                                                     |
+| The signs are true in every accident | A sign that shows up only near the answer would play the game for the player                                                                                                                                                 |
+| Play and look share one interface    | Other looks are being drawn. One of them can replace the tin toy without a change in the play code                                                                                                                           |
+
+Left out of the first version, on purpose:
+
+- **A row of all seven parts to fill, with a tune at the end.** It asks people to collect bad endings and takes 44 px from the town. The buildings and the lines already say what a screw did.
+- **A link that shows a friend your accident.** Nice, but the game must be good first. A run is only an accident, a part and a tick, so it can be added without a change to what is here.
+- **Marks for moments already tried, a tap that throws the hand across the dial, a tap on the wind-up key.** Each adds a rule, and none is needed to win.
+- **Shaking the screen and the phone.** The two toys jump, the tin clangs, and that is enough.
+- **Stars, scores, a clock.** Nothing here gets better by being fast.
