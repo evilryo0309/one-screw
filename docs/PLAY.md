@@ -47,6 +47,7 @@ Two runs exist at most: the accident left alone, and the player's own run with t
 | Tap the hub, the same middle              | Runs or stops. At the last moment of a run it starts again from 0                                                                          |
 | Press the town, screw on the table        | Time stops and the nearest part lights up, with its name above the finger. Slide to change it. Lift to put the screw in. Slide off to stop |
 | Drag the screw off the table              | The same, but the screw floats 56 px above the finger and its tip does the picking. A mouse carries it at the pointer                      |
+| Tap the screw on the table                | It stays there, and the words say how to use it                                                                                            |
 | Press the town at the crash itself        | "Too late", a tink, and the hand goes back 1 s and returns                                                                                 |
 | Tap the town, screw in it, time still     | The screw comes out, goes back to the table, and the hand swings to the moment it went in                                                  |
 | Tap the placed screw at any time          | The same                                                                                                                                   |
@@ -197,18 +198,21 @@ Each job shows on its building. The station, the bakery and the harbour light tu
 
 One line at a time, above the town. It never covers the town, and it has no full stop in Chinese.
 
-| Key    | When                                                                                   | 中文                       | English                              |
-| ------ | -------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------ |
-| `name` | The first opening                                                                      | 一根螺絲                   | One Screw                            |
-| `turn` | At the first crash, until the dial is turned                                           | 把時間轉回去               | Turn time back                       |
-| `pick` | The first time the hand rests before the crash, until a screw goes in                  | 只有一根螺絲，鎖住一個零件 | One screw. Stop one part.            |
-| `late` | The town is pressed at the crash                                                       | 太晚了，再往回轉           | Too late. Turn back.                 |
-| `take` | 4 s real after the first ending that is not good, in place of its line                 | 點一下小鎮，拿回螺絲       | Tap the town to take the screw back  |
-| `all`  | 3 s real after the third save, in place of its line                                    | 三場都救回來了             | All three saved                      |
-| `next` | Button after a save, while one accident is not saved. It opens the first one like that | 下一場                     | Next                                 |
-| `fail` | The browser cannot draw                                                                | 這個瀏覽器畫不出小鎮       | This browser could not draw the town |
+| Key    | When                                                                                                                                                                                                             | 中文                       | English                               |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------- |
+| `name` | The first opening                                                                                                                                                                                                | 一根螺絲                   | One Screw                             |
+| `turn` | At the first crash, until the dial is turned                                                                                                                                                                     | 把時間轉回去               | Turn time back                        |
+| `pick` | The first time the hand rests before the crash, until a screw goes in                                                                                                                                            | 只有一根螺絲，鎖住一個零件 | One screw. Stop one part.             |
+| `use`  | The screw on the table is tapped, not dragged                                                                                                                                                                    | 拖到零件上，或直接點零件   | Drag it onto a part, or tap the part. |
+| `late` | The town is pressed at the crash                                                                                                                                                                                 | 太晚了，再往回轉           | Too late. Turn back.                  |
+| `take` | 4 s real after the first ending that is not good, in place of its line. Also when the hand stands still before that ending with the screw in: after 1 s real, or after 4 s once the player has taken a screw out | 點一下小鎮，拿回螺絲       | Tap the town to take the screw back   |
+| `all`  | 3 s real after the third save, in place of its line                                                                                                                                                              | 三場都救回來了             | All three saved                       |
+| `next` | Button after a save, while one accident is not saved. It opens the first one like that                                                                                                                           | 下一場                     | Next                                  |
+| `fail` | The browser cannot draw                                                                                                                                                                                          | 這個瀏覽器畫不出小鎮       | This browser could not draw the town  |
 
-`name`, `turn`, `pick` and `take` are for a newcomer. None of them comes back once an accident is saved.
+`name`, `turn` and `pick` are for a newcomer, and so is `take` at an ending. None of these comes back once an accident is saved. `take` before the ending is for everyone, because a player who turns back and sees the screw still in the town has to know the way out. It never shows in a run that saved the town, and any touch that moves time takes it away.
+
+`use` and `late` answer a touch that did nothing. They stay until time moves, or until the next press on the town or the screw.
 
 ### Endings
 
