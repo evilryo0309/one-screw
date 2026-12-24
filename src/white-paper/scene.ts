@@ -104,7 +104,7 @@ export class PaperTown {
     this.#fan = light.add(numbered(fan, 'fan'));
     this.#scale = light.add(new BufferGeometry());
     light.add(highFirst(shape('ground')), { tears: true });
-    this.#tear = light.add(new BufferGeometry(), { inside: true });
+    this.#tear = light.add(numbered(tearAt(0).card.geometry(), 'tear'), { inside: true });
   }
 
   show(shown: Shown, frame: Frame): void {

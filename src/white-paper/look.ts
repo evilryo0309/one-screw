@@ -1,4 +1,4 @@
-import { LinearSRGBColorSpace, NoToneMapping, PerspectiveCamera, WebGLRenderer } from 'three';
+import { LinearSRGBColorSpace, NoToneMapping, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import type { Layout } from '../../town/layout.ts';
 import type { Moment } from '../../town/moment.ts';
 import type { Look } from '../play/look.ts';
@@ -46,6 +46,7 @@ export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promi
     light.resize();
   };
   fit(canvas.clientWidth, canvas.clientHeight);
+  await light.warmUp(camera, new Vector3(0, 0, 1));
 
   return {
     ink: 'dark',

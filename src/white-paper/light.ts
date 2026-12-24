@@ -179,6 +179,29 @@ export class Light {
     this.#cards[thing] = PAPERS.indexOf(paper);
   }
 
+  /** Builds every shader and draws one picture with each. To build one in the middle of a game would stop it. */
+  async warmUp(camera: PerspectiveCamera, sun: Vector3): Promise<void> {
+    const { value: tear } = this.uniforms.tear;
+    const built: Promise<unknown>[] = [];
+    for (const open of [0, 1]) {
+      tear.w = open;
+      for (const pass of ['sun', 'glow', 'paper'] as const) {
+        this.#wear(pass);
+        built.push(this.#renderer.compileAsync(this.#scene, camera));
+      }
+    }
+    await Promise.all(built);
+    for (const open of [1, 0]) {
+      tear.w = open;
+      this.draw(camera, sun);
+    }
+  }
+
+  #wear(pass: keyof Passes): void {
+    const torn = this.uniforms.tear.value.w > 0;
+    for (const lit of this.#lit) lit.mesh.material = (torn ? lit.torn : lit.whole)[pass];
+  }
+
   resize(): void {
     const size = this.#renderer.getDrawingBufferSize(new Vector2());
     const pixels = size.x * BEYOND[0] * size.y * BEYOND[1];
@@ -216,8 +239,7 @@ export class Light {
   }
 
   #pass(pass: keyof Passes, to: WebGLRenderTarget | null, camera: PerspectiveCamera, behind: Color): void {
-    const torn = this.uniforms.tear.value.w > 0;
-    for (const lit of this.#lit) lit.mesh.material = (torn ? lit.torn : lit.whole)[pass];
+    this.#wear(pass);
     this.#renderer.setRenderTarget(to);
     this.#renderer.setClearColor(behind, 0.15);
     this.#renderer.clear();
