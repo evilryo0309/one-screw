@@ -127,9 +127,8 @@ header svg {
   height: 15px;
   border-radius: 50%;
   border: 2px solid var(--paper);
-  background:
-    linear-gradient(-45deg, transparent 43%, #0c1f5c 43% 57%, transparent 57%),
-    radial-gradient(circle at 35% 30%, #7fa2ff, var(--blue) 60%);
+  background: var(--blue)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15'%3E%3Cpath d='M3 12 12 3' stroke='%23fffaf0' stroke-width='2.4'/%3E%3C/svg%3E");
 }
 
 #line {
@@ -173,9 +172,6 @@ header svg {
   border-radius: 99px;
   background: var(--blue);
   color: #fffaf0;
-  box-shadow:
-    0 2px 0 #0c1f5c,
-    0 5px 12px rgb(20 22 34 / 0.35);
 }
 #next[hidden] {
   display: none;

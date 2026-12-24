@@ -42,7 +42,7 @@ export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promi
   };
   fit(canvas.clientWidth, canvas.clientHeight);
 
-  return {
+  const look: Look = {
     ink: 'dark',
     fit,
     draw(shown) {
@@ -63,4 +63,15 @@ export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promi
     }),
     onDial: (x, y) => onDial(seen.view, seen.laid, x, y),
   };
+
+  // What is first drawn in the middle of a game stops it for half a second, so everything is drawn here once.
+  const build = () => renderer.compileAsync(town.scene, camera);
+  for (const lit of [false, true]) {
+    town.showAll(lit);
+    await build();
+    await still.within(build);
+    renderer.render(town.scene, camera);
+    look.rest();
+  }
+  return look;
 }
