@@ -182,13 +182,15 @@ varying vec3 up;
 varying vec4 paint;
 varying vec4 own;
 varying vec3 kind;
-/** From the middle of the screw to here, and nothing for every other piece. */
+/** From the middle of the screw to here, and the way the screw points. Nothing for every other piece. */
 varying vec3 fromAxis;
+varying vec3 axis;
 void main() {
   int piece = int(_kind.x * 255.0 + 0.5);
   vec4 place = pieces[piece] * modelMatrix * vec4(position, 1.0);
   at = place.xyz;
   fromAxis = (${isScrew}) ? at - pieces[piece][3].xyz : vec3(0.0);
+  axis = pieces[piece][1].xyz;
   up = mat3(pieces[piece]) * mat3(modelMatrix) * normal;
   place.y *= flip;
   paint = _paint;
@@ -205,6 +207,7 @@ varying vec4 paint;
 varying vec4 own;
 varying vec3 kind;
 varying vec3 fromAxis;
+varying vec3 axis;
 uniform sampler2D lamplight;
 uniform sampler2D houseField;
 uniform sampler2D around;
@@ -223,6 +226,23 @@ const vec3 MOON = normalize(vec3(-0.62, 0.72, -0.52));
 vec3 reflected(vec3 way) {
   vec2 uv = vec2(0.5 + atan(way.z, way.x) / 6.2831853, 1.0 - acos(clamp(way.y, -1.0, 1.0)) / 3.14159265);
   return lightOf(texture2D(around, uv).rgb);
+}
+
+/** Steel from a lathe, under a strip lamp at its left, a lit town at its right and a black sky over it. */
+vec3 steel(vec3 n, vec3 eye, vec3 between) {
+  vec3 up = normalize(axis);
+  float high = dot(fromAxis, up);
+  // fine rings round the axis draw the light on the flat out into a bow tie
+  float along = dot(normalize(cross(n, fromAxis)), between);
+  float top = 0.10 + 1.05 * pow(max(1.0 - along * along, 0.0), 14.0);
+  // a thread is a stack of thin discs, but shines like the rod that it was cut from
+  vec3 faces = high < 0.0 ? normalize(fromAxis - up * high) : n;
+  float across = dot(faces, normalize(cross(eye, up)));
+  float strip = exp(-pow((across + 0.52) / 0.20, 2.0)) + 0.28 * exp(-pow((across - 0.30) / 0.16, 2.0));
+  vec3 town = vec3(1.0, 0.45, 0.12) * 0.34 * exp(-pow((across - 0.78) / 0.16, 2.0));
+  float over = dot(n, up);
+  vec3 sides = (vec3(0.05 + strip) + town) * smoothstep(-0.9, 0.6, over);
+  return mix(sides, vec3(top), high < 0.0 ? 0.0 : smoothstep(0.80, 0.95, over));
 }
 
 void main() {
@@ -257,11 +277,10 @@ void main() {
     vec3 seen = reflected(reflect(eye, n));
     // bare metal shines with the lamps that hang on it, most of all where it leans back to the eye
     vec3 between = normalize(vec3(0.0, 1.0, 0.0) - eye);
-    float shine = 0.12 + 1.1 * pow(max(dot(n, between), 0.0), 8.0);
+    vec3 shine = vec3(0.12 + 1.1 * pow(max(dot(n, between), 0.0), 8.0));
     if (dot(fromAxis, fromAxis) > 0.0) {
-      // steel from a lathe has fine rings round its axis, which draw the light out into a bow tie
-      float along = dot(normalize(cross(n, fromAxis)), between);
-      shine = 0.10 + 0.95 * pow(max(1.0 - along * along, 0.0), 14.0);
+      shine = steel(n, eye, between);
+      seen *= 0.4;
     }
     light += colour * lightOf(own.rgb) * paint.a * shine;
     light += colour * falls * (1.0 - paint.a) + seen * mix(vec3(kind.y * (0.04 + 0.5 * edge)), colour, paint.a);

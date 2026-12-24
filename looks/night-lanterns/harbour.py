@@ -480,7 +480,6 @@ def tram():
         beam((1.02, 0, 0.36), (1, 0, -0.05), 1.9, 0.07, 0.42, (1.0, 0.70, 0.36), 0.26)
         for side in (-1, 1):
             light((0, side * 0.56, 0.62), GOLD, 7, kind="AREA", to=(0, side, -0.7), size=(1.8, 0.3))
-        halo((0, 0, 0.75), 1.45, WARM, 0.20)
 
 
 def flour_cart():
@@ -512,7 +511,6 @@ def flour_cart():
             drum("ring", 0.055, mid(0.03, z), BRASS, (0.36, 0, 0), 16)
         light((0.36, 0, 0.79), (1.0, 0.20, 0.50), 26, 0.17)
         halo((0.36, 0, 0.79), 0.95, PEONY, 0.9)
-        halo((-0.2, 0, 0.42), 1.0, PEONY, 0.28)
         drum("lamp rim", 0.09, (0, 0.05), BRASS, (0.785, 0, 0.36), rot=(0, Q, 0))
         drum("headlamp", 0.072, (0, 0.06), bulb_paint((1.0, 0.62, 0.74), 40), (0.785, 0, 0.36), rot=(0, Q, 0))
         halo((0.85, 0, 0.36), 0.5, PEONY, 1.1)
@@ -778,8 +776,8 @@ def street_lamp(x, y, high=0.86, rgb=WARM, watts=14.0):
         halo((0, 0, high - 0.02), 0.55, rgb, 0.55)
 
 
-# one where a way starts, stops or crosses another, and nowhere else: bakery, station, mill, diamond, bridge, beach, plate
-STREET_LAMPS = ((-5.0, -3.18), (-2.35, -3.22), (-6.25, 0.55), (0.24, 0.62), (2.38, 1.10), (4.93, 0.55), (-3.55, 3.12))
+# one where a way starts, stops or crosses another, and nowhere else: bakery, station, mill, diamond, bridge, beach, plate, landing
+STREET_LAMPS = ((-5.0, -3.18), (-2.35, -3.22), (-6.25, 0.55), (0.24, 0.62), (2.38, 1.10), (4.93, 0.55), (-3.55, 3.12), (2.42, -2.95))
 
 
 def quay_things():
@@ -1022,6 +1020,7 @@ def stage(view, eye):
     clock = view["clock"]
     clock_house(clock["at"], clock["faces"], clock["size"], clock["tilt"])
     screw((*view["post"]["at"], SEA), eye, view["post"]["size"])
+    rowing_boat(*view["boat"], lit=False)
 
 
 def standing():
@@ -1037,7 +1036,6 @@ def standing():
     key()
     rowing_boat(-8.0, -1.0, 74, lit=False)
     rowing_boat(-3.4, 5.9, 12, 1.6, lit=False)
-    rowing_boat(6.6, 3.3, 130, 1.5, lit=False)
 
 
 def before_arrival(served):

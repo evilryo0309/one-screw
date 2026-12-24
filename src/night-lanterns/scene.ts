@@ -364,17 +364,16 @@ export class Town {
   }
 
   #coldLight(screw: Shown['screw'], hole: readonly [number, number, number] | undefined): void {
-    this.#coldGlow.visible = screw.on !== 'table';
     const wide = this.#matrices[indexOf('screw')]?.getMaxScaleOnAxis() ?? 1;
-    const size = 1.5 * wide;
+    const size = (screw.on === 'table' ? 1.15 : 1.5) * wide;
     putHalo(this.#coldGlow.geometry, 0, indexOf('screw'), {
       // behind the steel, so that it stands out dark and bright against its own light
-      place: [0, 0, -1.2],
+      place: [0, 0, screw.on === 'table' ? -0.4 : -1.2],
       size: [size, size],
       turn: 0,
       streak: false,
       rgb: [0.45, 0.7, 1],
-      strength: 0.55,
+      strength: screw.on === 'table' ? 0.16 : 0.36,
     });
     const cold = this.#all.cold.value;
     if (!hole) {

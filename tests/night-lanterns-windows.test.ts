@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { dialSpot, onDial } from '../src/night-lanterns/clock.ts';
+import { frame, viewFor } from '../src/night-lanterns/framing.ts';
+import { planOf } from '../src/night-lanterns/plans.ts';
+import { HUB } from '../src/play/dial.ts';
+import { filmOf } from '../src/play/film.ts';
+import { pick } from '../src/play/pick.ts';
+import { PARTS } from '../src/rules/answers.ts';
+import { accidents } from '../town/accidents.ts';
+import { spotsOf } from '../town/holes.ts';
+import { layout, type View } from '../town/layout.ts';
+import { momentOf } from '../town/moment.ts';
+import { project } from '../town/tap.ts';
+
+const WINDOWS = [
+  [390, 844],
+  [390, 664],
+  [360, 640],
+  [430, 932],
+  [844, 390],
+  [667, 375],
+  [932, 430],
+  [1280, 800],
+  [1024, 768],
+  [1920, 1080],
+] as const;
+/** The smallest phones are not named in docs/PLAY.md. There the hub alone sets how small the dial may be. */
+const least = (short: number): number => (short < 390 ? 60 : 70);
+const moments = accidents.flatMap((accident) => {
+  const { states, last } = filmOf(accident);
+  return states.slice(0, last).map((state) => momentOf(layout, accident, state));
+});
+
+function standsIn(width: number, height: number) {
+  const plan = planOf(layout, viewFor(width, height));
+  const { view } = frame(plan.view, plan.plate, width, height);
+  const [x, y] = project(view, plan.post.at);
+  return { view, plan, dial: dialSpot(view, plan.dial), screw: { x, y } };
+}
+/** docs/PLAY.md, "What a look must offer": what the page keeps for its buttons and its words. */
+const isKept = (width: number, height: number, x: number, y: number): boolean =>
+  height > width ? y < 64 : x > width - 234 && y < 100;
+
+for (const [width, height] of WINDOWS) {
+  const size = `${width} x ${height}`;
+  const { view, plan, dial, screw } = standsIn(width, height);
+
+  test(`the dial and the screw stand clear of the words, of each other and of the edge at ${size}`, () => {
+    assert.ok(dial.reach * 2 * HUB >= 44, `the hub is ${dial.reach * 2 * HUB} px`);
+    const short = Math.min(width, height);
+    if (short < 500) assert.ok(dial.reach >= least(short), `the dial's radius is ${dial.reach}`);
+    for (let i = 0; i < 32; i++) {
+      const [c, s] = [Math.cos((i * Math.PI) / 16), Math.sin((i * Math.PI) / 16)];
+      const rim = plan.dial.middle.map(
+        (v, k) => v + c * (plan.dial.right[k] ?? 0) + s * (plan.dial.up[k] ?? 0),
+      );
+      for (const [x, y] of [
+        project(view, rim as unknown as View['at']),
+        [screw.x + 22 * c, screw.y + 22 * s] as const,
+      ]) {
+        assert.ok(x >= 0 && x <= width && y >= 0 && y <= height, `${x}, ${y} is off the screen`);
+        assert.ok(!isKept(width, height, x, y), `${x}, ${y} is under the words`);
+      }
+    }
+    const { far } = onDial(view, plan.dial, screw.x, screw.y);
+    assert.ok(far > 1.3, `a finger on the screw is ${far} radii out and turns the dial`);
+  });
+
+  test(`16 px off its hole a finger still picks the right part, and never the dial or the screw, at ${size}`, () => {
+    const wrong = new Set<string>();
+    for (const moment of moments) {
+      const spots = spotsOf(layout, view, moment);
+      for (const part of PARTS)
+        for (let i = 0; i < 16; i++) {
+          const { x, y } = spots[part];
+          const angle = (i / 16) * 2 * Math.PI;
+          const [fx, fy] = [x + 16 * Math.cos(angle), y + 16 * Math.sin(angle)];
+          const found = pick(spots, fx, fy);
+          if (found !== part) wrong.add(`${part} gives ${found}`);
+          if (onDial(view, plan.dial, fx, fy).far <= 1.3) wrong.add(`${part} gives the dial`);
+          if (Math.hypot(fx - screw.x, fy - screw.y) < 48) wrong.add(`${part} gives the screw`);
+        }
+    }
+    const tramUnderBridge = ['tram gives bridge', 'bridge gives tram'];
+    assert.deepEqual(
+      [...wrong].filter((pair) => !tramUnderBridge.includes(pair)),
+      [],
+    );
+  });
+}

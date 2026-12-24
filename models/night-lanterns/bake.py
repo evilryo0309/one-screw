@@ -77,7 +77,6 @@ hangs_on = {card: parent for card, parent, *_ in halos}
 everything = [thing for thing in bpy.data.objects if thing.type != "EMPTY"]
 piece_of = {thing: owner(hangs_on.get(thing, thing), PARTS) for thing in everything}
 house_of = {thing: owner(hangs_on.get(thing, thing), HOUSES) for thing in everything}
-still = [thing for thing in everything if not piece_of[thing]]
 sea = bpy.data.objects["sea"]
 moon = bpy.data.objects["moon"]
 
@@ -92,6 +91,14 @@ def is_lamp(thing):
 
 def is_shape(thing):
     return thing.type in ("MESH", "CURVE") and not is_card(thing)
+
+
+"""The mist round the one screw leaves its post with it, so the page draws that."""
+still = [
+    thing
+    for thing in everything
+    if not piece_of[thing] and not (is_card(thing) and is_under(hangs_on.get(thing, thing), "screw post"))
+]
 
 
 # ---------------------------------------------------------------- the renderer
