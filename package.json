@@ -17,7 +17,7 @@
     "camera": "node tools/check-camera.ts",
     "models": "node models/build.mjs",
     "build": "vite build",
-    "look": "node tools/shoot.ts"
+    "play": "vite build && node tools/play.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

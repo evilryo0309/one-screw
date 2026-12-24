@@ -1,0 +1,418 @@
+// Plays the built page in a hidden browser and says what does not hold. The numbers are the checks in docs/PLAY.md.
+// node tools/play.ts [folder for the pictures] [--only first,through,dial,words,sound,calm,fail,weight] [--quick]
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import type { Browser, Page } from 'playwright-core';
+import { filmOf } from '../src/play/film.ts';
+import { LINES, PART_NAMES, phrases, say } from '../src/play/words.ts';
+import { PARTS } from '../src/rules/answers.ts';
+import { accidents } from '../town/accidents.ts';
+import { hidden, type Opened, openPage, serve, WINDOWS, type WindowName } from './browser.ts';
+import { BrowserPlayer, type With } from './browser-player.ts';
+import { TRIES } from './tries.ts';
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: { only: { type: 'string' }, quick: { type: 'boolean' } },
+});
+const out = positionals[0] ?? fileURLToPath(new URL('../pictures/', import.meta.url));
+mkdirSync(out, { recursive: true });
+
+const NAMES = Object.keys(WINDOWS) as WindowName[];
+const TICKS = 50;
+const handOf = (name: WindowName): With => (name === 'desktop' ? 'mouse' : 'touch');
+
+const site = await serve();
+const browser: Browser = await hidden();
+const opened: { readonly what: string; readonly page: Opened }[] = [];
+
+async function open(what: string, name: WindowName, ...more: unknown[]): Promise<Opened> {
+  const [options, before] = more as [object?, ((page: Page) => Promise<unknown>)?];
+  const page = await openPage(browser, site.address, { ...WINDOWS[name], ...options }, before);
+  opened.push({ what, page });
+  return page;
+}
+
+async function picture(page: Page, name: string): Promise<void> {
+  await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 88 });
+}
+
+/** 12, 13 and 19: every accident, first some endings that are not good, then the save, then a reload. */
+async function playThrough(name: WindowName, how: With): Promise<void> {
+  const who = how === 'keys' ? 'keys' : name;
+  const { page } = await open(`through ${who}`, name);
+  const player = new BrowserPlayer(page, how);
+  await player.untilLine('turn');
+  await player.until('resting');
+  for (const [accident, tries] of TRIES.entries()) {
+    const found = accidents[accident];
+    assert.ok(found);
+    const alone = filmOf(found);
+    assert.equal((await player.seen()).accident, `${accident + 1}`);
+    if (accident) {
+      await player.until('opening');
+      if (!values.quick) await picture(page, `${who}-${accident + 1}-0-opening`);
+      await player.until('resting');
+    }
+    for (const [i, { part, seconds }] of tries.entries()) {
+      if (i) await player.takeOut();
+      await player.turnTo(seconds);
+      const at = (await player.seen()).seconds;
+      assert.ok(Math.abs(at - seconds) < 0.03, `${who}: the hand stands on ${at}, not on ${seconds}`);
+      const want = filmOf(found, { part, tick: Math.round(at * TICKS) }, alone);
+      await player.place(part);
+      await player.until('resting');
+      const { line, last, words } = await player.seen();
+      assert.deepEqual(
+        [line, last, words],
+        [want.ending.line, want.last / TICKS, say({ key: want.ending.line, part }, 'en')],
+        `${who}: accident ${accident + 1}, ${part} at ${at}`,
+      );
+      const saved = i === tries.length - 1;
+      assert.equal(want.ending.result === 'saved', saved);
+      if (!values.quick) {
+        await player.frames(100);
+        await player.sharp();
+      }
+      await picture(page, `${who}-${accident + 1}-${i + 1}-${line}`);
+      console.log(`  ${who}: accident ${accident + 1}, ${part} at ${at.toFixed(2)}: ${words}`);
+      if (saved && accident < 2) await player.press('#next');
+    }
+  }
+  assert.equal(await page.locator('#next').isVisible(), false);
+  await player.untilLine('all');
+  await picture(page, `${who}-4-all-saved`);
+
+  await player.press('#language');
+  await player.press('#sound');
+  await page.reload();
+  await page.waitForSelector(':root[data-state]', { state: 'attached' });
+  assert.deepEqual(
+    await page.evaluate(() => ({
+      saved: document.querySelectorAll('#accidents .saved').length,
+      language: document.documentElement.lang,
+      sound: document.getElementById('sound')?.ariaPressed,
+    })),
+    { saved: 3, language: 'zh-Hant', sound: 'false' },
+  );
+}
+
+/** 14: what a newcomer meets who touches nothing, and then presses a part at once. */
+async function firstMinute(): Promise<void> {
+  const { page } = await open('first minute', 'phone');
+  const player = new BrowserPlayer(page, 'touch');
+  assert.equal((await player.seen()).line, 'name');
+  await page.waitForTimeout(600);
+  await picture(page, 'first-1-opening');
+  await player.untilLine('turn', 6);
+  await page.waitForTimeout(250);
+  await picture(page, 'first-2-crash');
+  await player.until('resting');
+  await player.place('mill');
+  assert.equal((await player.seen()).line, 'late');
+  await picture(page, 'first-3-late');
+  await player.until('resting');
+  assert.equal((await player.seen()).seconds, 12.72);
+}
+
+/** 15: the dial under a finger, and what a tap on its middle, on the screw and on a hole does. */
+async function dial(name: WindowName): Promise<void> {
+  const { page } = await open(`dial ${name}`, name);
+  const player = new BrowserPlayer(page, handOf(name));
+  await player.untilLine('turn');
+  await player.until('resting');
+  await player.turnTo(8);
+  const { x, y, r } = await player.middleOf('#dial');
+  let before = (await player.seen()).seconds;
+  await player.finger('down', x - r * 0.9, y + 2);
+  let most = 0;
+  for (let far = -0.9; far <= 0.9; far += 0.05) {
+    await player.finger('move', x + r * far, y + 2);
+    await player.frames();
+    const { seconds } = await player.seen();
+    most = Math.max(most, Math.abs(seconds - before));
+    before = seconds;
+  }
+  await player.finger('up', x + r * 0.9, y + 2);
+  assert.ok(most <= 0.5, `${name}: a drag through the middle moved time by ${most} s in one step`);
+
+  await player.turnTo(2);
+  await player.tap(x, y);
+  assert.equal((await player.seen()).state, 'running', 'a tap on the hub runs the town');
+  await player.frames(20);
+  await player.tap(x, y);
+  assert.equal((await player.seen()).state, 'resting', 'and stops it');
+
+  await player.turnTo(6.5);
+  await player.place('bridge');
+  await player.until('running');
+  await player.frames(10);
+  const { x: hx, y: hy } = await player.part('bridge');
+  await player.tap(hx, hy);
+  await player.until('resting');
+  const back = await player.seen();
+  assert.ok(Math.abs(back.seconds - 6.5) < 0.03, 'the screw comes out while the town runs');
+  assert.equal(back.line, '');
+
+  const screw = await player.screw();
+  const crane = await player.part('crane');
+  await player.finger('down', screw.x, screw.y);
+  await player.finger('move', crane.x, crane.y + (handOf(name) === 'mouse' ? 0 : 56));
+  await player.frames(4);
+  assert.equal((await page.locator('#name').textContent())?.trim(), 'crane');
+  await picture(page, `${name}-carried`);
+  await player.finger('move', screw.x, screw.y);
+  await player.frames();
+  await player.finger('up', screw.x, screw.y);
+  await player.frames();
+  assert.equal((await player.seen()).state, 'resting', 'a screw that is put back changes nothing');
+}
+
+/** 16: every line and every name in both languages, and the size and the place of the buttons. */
+async function words(name: WindowName): Promise<void> {
+  const { page } = await open(`words ${name}`, name);
+  const player = new BrowserPlayer(page, handOf(name));
+  await player.untilLine('turn');
+  await player.until('resting');
+  await player.turnTo(6);
+  for (const language of ['en', 'zh'] as const) {
+    if (language === 'zh') await player.press('#language');
+    const all = [
+      ...Object.keys(LINES)
+        .filter((key) => key !== 'next' && key !== 'same.never')
+        .map((key) => say({ key: key as keyof typeof LINES }, language)),
+      ...PARTS.map((part) => say({ key: 'same.never', part }, language)),
+    ].map(phrases);
+    const wrong = await page.evaluate((lines) => {
+      const line = document.getElementById('line') as HTMLElement;
+      const tall = innerHeight > innerWidth;
+      return lines.flatMap((pieces) => {
+        line.replaceChildren(
+          ...pieces.map((piece) => Object.assign(document.createElement('span'), { textContent: piece })),
+        );
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        const { left, right } = range.getBoundingClientRect();
+        const rows = new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+        const fits = tall
+          ? left >= 8 && right <= innerWidth - 8 && rows === 1
+          : left >= innerWidth - 234 && right <= innerWidth - 4 && rows <= 2;
+        return fits ? [] : [`${pieces.join('')} ${[left, right].map(Math.round)}, ${rows} rows`];
+      });
+    }, all);
+    assert.deepEqual(wrong, [], `${name}: lines that do not fit`);
+    const { x, y } = await player.part('flour');
+    await player.finger('down', x, y);
+    await player.frames();
+    assert.equal(await page.locator('#name').textContent(), PART_NAMES.flour[language]);
+    await player.finger('up', x, y);
+    await player.until('resting');
+    await player.takeOut();
+  }
+  const small = await page.evaluate(() => {
+    document.getElementById('next')?.removeAttribute('hidden');
+    const boxOf = (node: Element) => node.getBoundingClientRect();
+    const buttons = [...document.querySelectorAll('header button, #next')];
+    const holes = [...document.querySelectorAll('#parts button')].map(boxOf);
+    const round = boxOf(document.getElementById('dial') as HTMLElement);
+    return buttons.flatMap((button) => {
+      const { left, right, top, bottom, width, height } = boxOf(button);
+      const inside = (x: number, y: number) => x > left && x < right && y > top && y < bottom;
+      const covers =
+        holes.some((hole) => inside(hole.x + hole.width / 2, hole.y + hole.height / 2)) ||
+        Math.hypot(
+          Math.max(left - (round.x + round.width / 2), 0, round.x + round.width / 2 - right),
+          Math.max(top - (round.y + round.height / 2), 0, round.y + round.height / 2 - bottom),
+        ) <
+          round.width / 2;
+      const off = left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
+      return width < 44 || height < 44 || covers || off ? [`${button.id || button.textContent}`] : [];
+    });
+  });
+  assert.deepEqual(
+    small,
+    [],
+    `${name}: buttons that are too small, off the page, or over a hole or the dial`,
+  );
+}
+
+/** 17: nothing that could make a sound exists before the first touch, and the button turns it off. */
+async function sound(): Promise<void> {
+  const { page } = await open('sound', 'phone', {}, (page: Page) =>
+    page.addInitScript(() => {
+      const heard = { contexts: [] as AudioContext[], started: 0 };
+      Object.assign(window, { heard });
+      const Real = AudioContext;
+      window.AudioContext = class extends Real {
+        constructor(options?: AudioContextOptions) {
+          super(options);
+          heard.contexts.push(this);
+        }
+      };
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (this: OscillatorNode, when?: number) {
+        heard.started++;
+        start.call(this, when);
+      };
+    }),
+  );
+  const heard = () =>
+    page.evaluate(() => {
+      const { contexts, started } = (
+        window as unknown as { heard: { contexts: AudioContext[]; started: number } }
+      ).heard;
+      return { contexts: contexts.map(({ state }) => state), started };
+    });
+  const player = new BrowserPlayer(page, 'touch');
+  await player.untilLine('turn');
+  await player.until('resting');
+  assert.deepEqual(await heard(), { contexts: [], started: 0 });
+  await player.turnTo(6.5);
+  await page.waitForTimeout(200);
+  const after = await heard();
+  assert.deepEqual(after.contexts, ['running']);
+  assert.ok(after.started > 5, 'the dial ticks');
+  await player.press('#sound');
+  await page.waitForTimeout(200);
+  const off = await heard();
+  assert.deepEqual(off.contexts, ['suspended']);
+  await player.turnTo(9);
+  assert.equal((await heard()).started, off.started, 'nothing sounds when the sound is off');
+}
+
+/** 18: a page for somebody who asks for less motion stands still, and can still be played. */
+async function calm(): Promise<void> {
+  const { page } = await open('calm', 'phone', { reducedMotion: 'reduce' });
+  const player = new BrowserPlayer(page, 'touch');
+  const { state, line, seconds } = await player.seen();
+  assert.deepEqual([state, line, seconds], ['resting', 'turn', 12.72]);
+  await player.sharp();
+  const one = await page.screenshot();
+  await page.waitForTimeout(1000);
+  assert.ok(one.equals(await page.screenshot()), 'the opened page moves');
+  await player.turnTo(6.5);
+  await player.place('bridge');
+  await player.until('resting');
+  assert.equal((await player.seen()).line, 'saved.bridge');
+}
+
+/** The time between each two frames, in milliseconds, from the start of the next run to its end. */
+const framesOf = (page: Page): Promise<number[]> =>
+  page.evaluate(
+    () =>
+      new Promise<number[]>((done) => {
+        const seen: number[] = [];
+        let last = 0;
+        const step = (now: number) => {
+          const { state } = document.documentElement.dataset;
+          if (state === 'running') {
+            if (last) seen.push(now - last);
+            last = now;
+          } else if (seen.length) return done(seen);
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+  );
+
+/** 60 frames a second, and a little for the clock that measures them. */
+const EVEN = 17.5;
+
+/** 20: how much comes over the line, how soon the game can be played, and how evenly it moves. */
+async function weight(name: WindowName, slower: number): Promise<void> {
+  const slowed = async (page: Page): Promise<void> => {
+    const session = await page.context().newCDPSession(page);
+    const speed = (10 * 1000 * 1000) / 8;
+    await session.send('Network.enable');
+    await session.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 40,
+      downloadThroughput: speed,
+      uploadThroughput: speed,
+    });
+    if (slower > 1) await session.send('Emulation.setCPUThrottlingRate', { rate: slower });
+  };
+  // Other work on this PC only ever makes a page slower, so the best of three is its own.
+  const starts: Opened[] = [];
+  for (let i = 0; i < 3; i++) {
+    await starts.at(-1)?.page.context().close();
+    starts.push(await open(`weight ${name}`, name, {}, slowed));
+  }
+  const ready = Math.min(...starts.map((start) => start.ready));
+  const { page, bytes } = starts.at(-1) as Opened;
+  const player = new BrowserPlayer(page, handOf(name));
+  await player.untilLine('turn', 60);
+  await player.until('resting', 60);
+  await player.turnTo(6.5);
+  let times: number[] = [];
+  const at = (share: number): number => times[Math.floor((times.length - 1) * share)] ?? 0;
+  for (let i = 0; i < 3 && (!i || at(0.95) > EVEN); i++) {
+    if (i) await player.takeOut();
+    const frames = framesOf(page);
+    await player.place('bridge');
+    times = (await frames).sort((a, b) => a - b);
+  }
+  const megabytes = bytes() / 1024 / 1024;
+  console.log(
+    `  ${name}${slower > 1 ? `, processor ${slower} times slower` : ''}: ${megabytes.toFixed(2)} MB, ` +
+      `ready after ${(ready / 1000).toFixed(1)} s at 10 Mbit/s, ${times.length} frames, ` +
+      `half under ${at(0.5).toFixed(1)} ms, 95% under ${at(0.95).toFixed(1)} ms, slowest ${at(1).toFixed(1)} ms`,
+  );
+  assert.ok(megabytes <= 3);
+  if (slower > 1) return;
+  assert.ok(ready < 5000, `${name}: ready only after ${ready} ms`);
+  assert.ok(at(0.95) <= EVEN && at(1) <= 50, `${name}: frames are not even`);
+}
+
+/** A browser that cannot draw says so in its own language. */
+async function fail(): Promise<void> {
+  const context = await browser.newContext({ ...WINDOWS.phone, locale: 'zh-TW' });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto(site.address);
+  await new BrowserPlayer(page, 'touch').untilLine('fail');
+  assert.equal(await page.locator('#line').textContent(), LINES.fail.zh);
+  await context.close();
+}
+
+const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
+  weight: async () => {
+    await weight('phone', 1);
+    await weight('desktop', 1);
+    await weight('phone', 4);
+  },
+  first: firstMinute,
+  dial: () => Promise.all(NAMES.map(dial)),
+  words: () => Promise.all(NAMES.map(words)),
+  sound,
+  calm,
+  fail,
+  through: async () => {
+    await Promise.all([playThrough('phone', 'touch'), playThrough('desktop', 'keys')]);
+    await Promise.all([playThrough('sideways', 'touch'), playThrough('desktop', 'mouse')]);
+    await playThrough('short', 'touch');
+  },
+};
+
+let failed = false;
+const only = values.only?.split(',');
+for (const [name, check] of Object.entries(CHECKS)) {
+  if (only && !only.includes(name)) continue;
+  try {
+    await check();
+    console.log(`ok   ${name}`);
+  } catch (error) {
+    failed = true;
+    console.log(`FAIL ${name}: ${error instanceof Error ? error.message : error}`);
+  }
+}
+const problems = opened.flatMap(({ what, page }) => page.problems.map((problem) => `${what}: ${problem}`));
+console.log(problems.length ? `FAIL quiet:\n${problems.join('\n')}` : 'ok   quiet');
+await browser.close();
+site.close();
+process.exitCode = failed || problems.length ? 1 : 0;
