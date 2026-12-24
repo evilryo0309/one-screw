@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { spread } from '../src/page/spread.ts';
+import { spread } from '../src/tin/spread.ts';
 
 test('the first picture is taken from the middle, so nothing jumps when the town comes to rest', () => {
   assert.deepEqual(

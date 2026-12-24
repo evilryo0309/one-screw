@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { frame, onTable } from '../src/page/framing.ts';
+import { frame, onTable } from '../src/tin/framing.ts';
 import { layout } from '../town/layout.ts';
 import { project } from '../town/tap.ts';
 

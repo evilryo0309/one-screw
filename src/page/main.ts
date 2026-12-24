@@ -11,11 +11,11 @@ import { accidents } from '../../town/accidents.ts';
 import { layout } from '../../town/layout.ts';
 import { blend, momentOf } from '../../town/moment.ts';
 import { play } from '../rules/play.ts';
-import { loadAssets } from './assets.ts';
-import { turned } from './dial.ts';
-import { frame } from './framing.ts';
-import { buildScene, inScene } from './scene.ts';
-import { Still } from './still.ts';
+import { loadAssets } from '../tin/assets.ts';
+import { turned } from '../tin/dial.ts';
+import { frame } from '../tin/framing.ts';
+import { buildScene, inScene } from '../tin/scene.ts';
+import { Still } from '../tin/still.ts';
 
 const OPENS_AT = 10.9;
 const STEP = 0.1;
