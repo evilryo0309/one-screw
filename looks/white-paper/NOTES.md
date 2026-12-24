@@ -102,15 +102,15 @@ Both cast every shadow live, with the same number of texels and the same soft ed
 
 On a laptop with an RTX 4070 and a small Intel Arc chip, in headless Chrome. The processor was at 100% with other work all the time, so the slowed numbers are worse than on a quiet machine. No real phone was used.
 
-| What                                        | Phone upright | Phone sideways | Desktop      |
-| ------------------------------------------- | ------------- | -------------- | ------------ |
-| First visit, without the tin toy's town     | 0.40 MB       | 0.40 MB        | 0.40 MB      |
-| Ready at 10 Mbit/s                          | 3.5 to 3.8 s  | 1.7 to 1.9 s   | 2.8 to 5.6 s |
-| Ready, processor 4 times slower             | 3.2 to 7.3 s  | 3.6 to 9.1 s   | 6.7 to 8.4 s |
-| Picture to picture, middle                  | 16.7 ms       | 16.7 ms        | 16.7 ms      |
-| 4 times slower, dial turning, middle        | 16.7 ms       | 16.7 ms        | 16.7 ms      |
-| 4 times slower, town running, middle        | 17 to 33 ms   | 33 ms          | 33 ms        |
-| Small Intel chip, all passes of one picture | about 7 ms    |                | about 6 ms   |
+| What                                        | Phone upright            | Phone sideways | Desktop      |
+| ------------------------------------------- | ------------------------ | -------------- | ------------ |
+| First visit, without the tin toy's town     | 0.40 MB                  | 0.40 MB        | 0.40 MB      |
+| Ready at 10 Mbit/s                          | 3.4 to 4.0 s, once 8.9 s | 1.7 to 1.9 s   | 2.8 to 5.6 s |
+| Ready, processor 4 times slower             | 2.7 to 7.3 s             | 3.6 to 9.1 s   | 6.7 to 8.4 s |
+| Picture to picture, middle                  | 16.7 ms                  | 16.7 ms        | 16.7 ms      |
+| 4 times slower, dial turning, middle        | 16.7 ms                  | 16.7 ms        | 16.7 ms      |
+| 4 times slower, town running, middle        | 17 to 33 ms              | 33 ms          | 33 ms        |
+| Small Intel chip, all passes of one picture | about 7 ms               |                | about 6 ms   |
 
 The look's own share of a slowed picture is 6 to 8 ms, so 60 pictures a second should fit on a quiet machine. That is still to be shown. `index.html` fetches the tin toy's town for every look today, which makes the first visit 2.44 MB.
 
