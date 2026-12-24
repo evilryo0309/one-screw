@@ -8,10 +8,10 @@ A clockmaker's model of the town. The town plate stands on pillars inside a roun
 
 ## Pictures
 
-| File | What it is |
-| --- | --- |
-| `phone.png`, `desktop.png` | The look at exact screen size, 390x844 and 1280x800 |
-| `phone@2x.jpg`, `desktop@2x.jpg` | The same at double size, as a sharp screen shows it |
+| File                                     | What it is                                           |
+| ---------------------------------------- | ---------------------------------------------------- |
+| `phone.png`, `desktop.png`               | The look at exact screen size, 390x844 and 1280x800  |
+| `phone@2x.jpg`, `desktop@2x.jpg`         | The same at double size, as a sharp screen shows it  |
 | `raster-phone.png`, `raster-desktop.png` | The same town with no traced light and nothing baked |
 
 ## Run it again
