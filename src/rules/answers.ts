@@ -1,5 +1,6 @@
 import { play } from './play.ts';
-import type { Accident, PartId, Town } from './town.ts';
+import { MOVERS, type State } from './state.ts';
+import type { Accident, MoverId, PartId, Town } from './town.ts';
 
 export interface Answer {
   readonly part: PartId;
@@ -8,7 +9,12 @@ export interface Answer {
   readonly to: number;
 }
 
-export const PARTS: readonly PartId[] = ['tram', 'flour', 'boat', 'bridge', 'crane', 'mill', 'signal'];
+export const PARTS: readonly PartId[] = [...MOVERS, 'bridge', 'crane', 'mill', 'signal'];
+
+const isMover = (part: PartId): part is MoverId => MOVERS.some((id) => id === part);
+
+/** A cart that stops before its job is done never does it, so there is no need to play on. */
+const stopsShort = (part: PartId, state: State): boolean => isMover(part) && !state.movers[part].jobDone;
 
 /** Tries every part at every tick before the accident. */
 export function answers(town: Town, accident: Accident): Answer[] {
@@ -18,7 +24,10 @@ export function answers(town: Town, accident: Accident): Answer[] {
   for (const part of PARTS) {
     let from: number | undefined;
     for (const state of [...open, undefined]) {
-      const saves = state && play(town, accident, { part, tick: state.tick }, state).end === 'home';
+      const saves =
+        state &&
+        !stopsShort(part, state) &&
+        play(town, accident, { part, tick: state.tick }, state).end === 'home';
       if (saves) from ??= state.tick;
       else if (from !== undefined) {
         found.push({ part, from, to: (state?.tick ?? open.length) - 1 });

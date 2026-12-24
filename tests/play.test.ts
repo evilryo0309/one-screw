@@ -130,6 +130,29 @@ test('a cart that meets the crate on its way over the rails crashes, and one tha
   assert.equal(play(craneOver(0.1), swing(0)).end, 'home');
 });
 
+test('a crate that has landed is out of the way of the carts, even on the rails', () => {
+  const town = smallTown({
+    crane: {
+      swing: straight([5, 8, 0], [5, 0, 0], []).path,
+      crateRadius: 0.5,
+      plate: { at: [5, 0, 0], radius: 0.1 },
+    },
+  });
+  const landsAt = (seconds: number) => play(town, quiet({ crane: [{ at: seconds - 1, to: 1, takes: 1 }] }));
+  assert.equal(landsAt(2).end, 'home');
+  assert.deepEqual(landsAt(5).crash?.parts, ['tram', 'crane']);
+});
+
+test('a cart leaves at its departure time and not before', () => {
+  const town = withStops(smallTown(), 'tram', [
+    { name: 'beach', at: 0, until: { departure: true } },
+    { name: 'home', at: 10, until: { seconds: 0 }, job: true },
+  ]);
+  const run = play(town, { ...quiet(), departures: { tram: 2 } });
+  assert.equal(run.states[20]?.movers.tram.s, 0);
+  assert.equal(run.states[21]?.movers.tram.s.toFixed(6), '0.100000');
+});
+
 test('the crane does not start to swing while a cart stands on its plate', () => {
   const swing = quiet({ crane: [{ at: 4, to: 1, takes: 2 }] });
   const town = withStops(craneOver(2.04), 'boat', [

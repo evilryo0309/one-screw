@@ -12,7 +12,8 @@
     "types": "tsc -p .",
     "lint": "biome check .",
     "layout": "node town/write-layout.ts",
-    "prove": "node tools/prove.ts"
+    "prove": "node tools/prove.ts",
+    "tap": "node tools/measure-tap.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
