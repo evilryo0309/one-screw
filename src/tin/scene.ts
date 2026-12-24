@@ -162,7 +162,7 @@ export function buildScene(layout: Layout, assets: Assets, renderer: WebGLRender
       scene.traverse((node) => {
         node.visible = true;
       });
-      for (const light of Object.values(lights)) light(lit);
+      for (const lightUp of Object.values(lights)) lightUp(lit);
     },
     fit(view, laid, grow) {
       given = { view, laid, grow };

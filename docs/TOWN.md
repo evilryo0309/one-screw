@@ -211,7 +211,7 @@ The signal on the upright phone is the tight one: its neighbour is the flour car
 | `npm run layout`                                                                                                          | Writes `town/layout.json`                                                                              |
 | `npm run models`                                                                                                          | Prints the sheets, bakes every model in Blender, packs them for the page (`BLENDER` names the program) |
 | `npm run build`                                                                                                           | Builds the page into `dist/`                                                                           |
-| `npm run look`                                                                                                            | Opens the built page headless, saves `docs/look/`, prints bytes, frame times, errors                   |
+| `npm run play`                                                                                                            | Plays the built page in a hidden browser, as [How it plays](PLAY.md#checks) tells                      |
 | `blender --background --factory-startup --python tools/blockout.py -- <moment.json> <phone\|sideways\|desktop> <out.jpg>` | Renders the plain boxes of one `print-moment` file                                                     |
 
 ## Not known yet
@@ -219,5 +219,4 @@ The signal on the upright phone is the tight one: its neighbour is the flour car
 - Whether the accidents are fun or clear. The proof says they can be solved, not that a person sees why.
 - How the taps feel on a real phone. The numbers come from geometry.
 - The mill, the crane, the tram and the boat are never an answer in these three. A later accident should use one of them.
-- The page does not use the sideways camera yet. A phone held sideways gets the desktop one.
 - The pictures in `looks/` were made before the crane and the station moved, so they show the old places.

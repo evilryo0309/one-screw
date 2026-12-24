@@ -2,13 +2,13 @@
 
 The town runs and crashes. You turn time back on the dial, put your one screw into one moving part at one moment, and the town runs on. It ends well when nothing crashes and every cart still does its job.
 
-This page settles the play before it is built. The town, its parts and its three accidents are in [The town](TOWN.md). The final look is not chosen, so nothing here says how a thing is drawn. [What a look must offer](#what-a-look-must-offer) is the only link between the two. Until a look is chosen, the tin toy stands in.
+This page says how the game plays, and the checks hold it to that. The town, its parts and its three accidents are in [The town](TOWN.md). The final look is not chosen, so nothing here says how a thing is drawn. [What a look must offer](#what-a-look-must-offer) is the only link between the two. Until a look is chosen, the tin toy stands in.
 
 Seconds in this page are town seconds, the ones on the dial, unless it says "real".
 
 ## The first minute
 
-1. The page opens and the town already runs, 3.5 s before the crash. The title stands above it.
+1. The name shows while the town loads. The town comes up already running, 3.5 s before the crash, with the name still above it.
 2. It crashes. Everything stops, a red ring marks the spot, and the dial gets a red mark.
 3. The hand goes back 1 s by itself, the town goes back with it, and it crashes again. Once only. The words say **Turn time back**.
 4. The player turns the dial. The whole town follows the finger.
@@ -24,15 +24,15 @@ The player tries again with one tap on the town. Nothing is locked, nothing is c
 
 ## States
 
-| State    | What it is                                                                                                                                                                                                   | It ends when                                                                                                           |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Opening  | The accident plays from 3.5 s before its crash, at normal speed                                                                                                                                              | It crashes: Swinging the first time, then Resting. A touch on the dial: Turning. Any other touch: Resting at the crash |
-| Resting  | Time stands still                                                                                                                                                                                            | The dial, the town, the screw or the hub is touched                                                                    |
-| Turning  | Time follows the finger                                                                                                                                                                                      | The finger lifts: Resting                                                                                              |
-| Aiming   | Time stands still and the part under the finger is lit                                                                                                                                                       | The finger lifts on a part: Driving. It lifts on nothing: Resting                                                      |
-| Driving  | The screw goes in, 0.5 s real. Touches do nothing                                                                                                                                                            | The screw is in: Running                                                                                               |
-| Running  | The town plays                                                                                                                                                                                               | The run ends: Resting. A touch on the dial: Turning. A tap on the hub: Resting                                         |
-| Swinging | The hand moves by itself, 0.3 s real each way. It shows the dial after the first crash, answers a press at the crash, and goes back to the screw's moment when a tap takes the screw out. Touches do nothing | It arrives: Resting                                                                                                    |
+| State    | What it is                                                                                                                                                                               | It ends when                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Opening  | The accident plays from 3.5 s before its crash, at normal speed                                                                                                                          | It crashes: Swinging the first time, then Resting. A touch on the dial: Turning. Any other touch: Resting at the crash |
+| Resting  | Time stands still                                                                                                                                                                        | The dial, the town, the screw or the hub is touched                                                                    |
+| Turning  | Time follows the finger                                                                                                                                                                  | The finger lifts: Resting                                                                                              |
+| Aiming   | Time stands still and the part under the finger is lit                                                                                                                                   | The finger lifts on a part: Driving. It lifts on nothing: Resting                                                      |
+| Driving  | The screw goes in, 0.5 s real. Touches do nothing                                                                                                                                        | The screw is in: Running                                                                                               |
+| Running  | The town plays                                                                                                                                                                           | The run ends: Resting. A touch on the dial: Turning. A tap on the hub: Resting                                         |
+| Swinging | The hand moves by itself, 0.3 s real each way. It shows the dial after the first crash, answers a press at the crash, and goes back to the screw's moment when a tap takes the screw out | It arrives: Resting. While it shows the dial, a touch on the dial takes over: Turning. Other touches do nothing        |
 
 **The end of a run is a place, not a state.** The ending, its words and the **Next** button show whenever the hand stands on the last moment of the run. They go when the hand leaves it and come back when it returns.
 
@@ -70,14 +70,15 @@ There is no confirm step, because every screw comes out with one tap.
 
 Moving the mouse over a part lights it, and a click puts the screw in.
 
-| Key                 | What it does                                                            |
-| ------------------- | ----------------------------------------------------------------------- |
-| Left, Right         | Time back or on by 0.1 s, with Shift by 1 s                             |
-| Home, End           | First and last moment of the run                                        |
-| Space               | Runs or stops, unless a button has the focus                            |
-| Tab                 | Dial, the seven parts, then the other buttons. A part with focus is lit |
-| Enter               | Puts the screw into the part with focus                                 |
-| Backspace or Escape | Takes the screw out                                                     |
+| Key                      | What it does                                                            |
+| ------------------------ | ----------------------------------------------------------------------- |
+| Left, Right, or Down, Up | Time back or on by 0.1 s, with Shift by 1 s                             |
+| Page Down, Page Up       | Time back or on by 1 s                                                  |
+| Home, End                | First and last moment of the run                                        |
+| Space                    | Runs or stops, unless a button has the focus                            |
+| Tab                      | Dial, the seven parts, then the other buttons. A part with focus is lit |
+| Enter                    | Puts the screw into the part with focus                                 |
+| Backspace or Escape      | Takes the screw out                                                     |
 
 The keys work from the first moment, without a click. The dial is a slider for a screen reader, the seven parts are real buttons that nobody sees, and the line of words is read out when it changes.
 
@@ -251,20 +252,19 @@ The language follows the browser: Chinese for any `zh`, English for the rest. A 
 
 ## Where things sit on the page
 
-| Window                             | View       | Words and buttons                                                           |
-| ---------------------------------- | ---------- | --------------------------------------------------------------------------- |
-| Taller than wide                   | `phone`    | Buttons in y 0 to 44, the words in one line in y 44 to 64                   |
-| Wider than tall, under 500 px high | `sideways` | The top right corner, 234 px wide and 100 px high. The words take two lines |
-| Wider than tall, the rest          | `desktop`  | The same corner                                                             |
+| Window                             | View       | Words and buttons                                                                                    |
+| ---------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| Taller than wide                   | `phone`    | Buttons in y 0 to 44, the words in one line in y 44 to 64                                            |
+| Wider than tall, under 500 px high | `sideways` | The top right corner, 234 px wide and 100 px high. The words take a row for each phrase, two at most |
+| Wider than tall, the rest          | `desktop`  | The same corner                                                                                      |
 
 - The buttons are `1` `2` `3`, `中/EN` and sound, each 44 px or more. All three accidents are open from the start. The one on screen is marked, and a saved one shows a screw head.
 - **Next** takes the empty place of the screw on the table, because the screw is in the town at that moment.
 - The name of a lit part sits above the finger and never leaves the screen.
-- The page shows a phone held sideways with the desktop camera today. The `sideways` view in the plan is ready for it.
 
 ## Sound
 
-Made by code, no files. No sound before the first touch, and one button turns it off.
+Made by code, no files. The sound starts when the first touch ends, because a phone allows none before that, and to start it stops the page for a moment. One button turns it off.
 
 | Sound                        | When                                 | What it is                                                                     |
 | ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
@@ -301,85 +301,26 @@ The page keeps one entry in `localStorage`, under `one-screw`:
 
 ## What a look must offer
 
-A look draws and measures. It decides nothing, writes no words, makes no sound and keeps no time. The whole interface is one file, `src/play/look.ts`:
+A look draws and measures. It decides nothing, writes no words, makes no sound and keeps no time. The whole interface is one file, [`src/play/look.ts`](../src/play/look.ts): a `Look` is what the page calls, and a `Shown` is everything there is to draw.
 
-```ts
-import type { Moment } from '../../town/moment.ts';
-import type { MoverId, PartId } from '../rules/town.ts';
-
-/** A place on the screen, in CSS pixels from the top left. */
-export interface Spot {
-  readonly x: number;
-  readonly y: number;
-  /** How far from here a finger still means this thing. 44 or more. */
-  readonly reach: number;
-}
-
-export interface Look {
-  /** Whether words over this look are dark or light. */
-  readonly ink: 'dark' | 'light';
-  /** Called at the start and whenever the window changes. */
-  fit(width: number, height: number): void;
-  /** Draws one frame. The same Shown always gives the same picture. */
-  draw(shown: Shown): void;
-  /** Called once per frame while nothing changes. True once the picture is as good as it gets. */
-  rest(): boolean;
-  /** Where things are in the last picture. A part's spot is its screw hole, and the reach of the dial is its radius. */
-  places(): { readonly dial: Spot; readonly screw: Spot; readonly parts: Readonly<Record<PartId, Spot>> };
-  /** The second under a point of the dial, and its distance from the middle in dial radii. */
-  onDial(x: number, y: number): { readonly second: number; readonly far: number };
-}
-
-export interface Shown {
-  /** Where every part is. */
-  readonly moment: Moment;
-  /** Where the hand of the dial is. */
-  readonly seconds: number;
-  /** Seconds on the dial: red for a crash, blue for the screw. */
-  readonly marks: { readonly crash?: number; readonly screw?: number };
-  readonly screw:
-    | { readonly on: 'table' }
-    | { readonly on: 'finger'; readonly x: number; readonly y: number }
-    | { readonly on: 'part'; readonly part: PartId; readonly turned: number };
-  readonly holes: boolean;
-  /** The part under the finger, the mouse or the focus. */
-  readonly lit?: PartId;
-  /** The way the flour cart would take now, until it leaves. */
-  readonly way?: 'quay' | 'west';
-  /** Parts that want to go and are held. */
-  readonly strains: readonly PartId[];
-  /** Whose job is done: tram at the station, flour at the bakery, crate at the harbour light. */
-  readonly served: Readonly<Record<MoverId, boolean>>;
-  /** Only at the last moment of a run. */
-  readonly end?: {
-    /** Real seconds since the run ended. It stops at 1.5. */
-    readonly age: number;
-    /** Where the ring goes, in the layout's metres. */
-    readonly crash?: { readonly parts: readonly [PartId, PartId]; readonly at: readonly [number, number] };
-    readonly missing?: MoverId;
-  };
-  /** Reduced motion: nothing shakes and nothing blinks. */
-  readonly calm: boolean;
-}
-```
-
-Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded. One line in `src/page/main.ts` names the look, and nothing else in the page or the play code knows which one it is.
+Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded and everything has been drawn once. A thing that is first drawn in the middle of a game stops it for up to a second, because its shader programs are built then. `npm run play` names each program that comes late. One line in `src/page/main.ts` names the look, and nothing else in the page or the play code knows which one it is.
 
 - **Only the change of `second` counts.** So a look may turn the hand, or turn the face under a still hand.
 - **`turned`** goes from 0, where the screw touches the part, to 1, where it is home.
 - **Keep free:** in a tall window the top 64 px, in a wide one the top right 234 x 100 px. The dial and the screw need a place outside the town, and the screw's place must take a 44 px button.
 - **The dial** needs a radius of 70 px or more on a phone, so the hub is a target of 44 px or more.
-- **The holes of signal and crane decide whether accident 3 can be played by touch.** In the plan's cameras, put the signal's hole 1.0 up its mast and the crane's 0.45 up its cabin. Then signal, crane, mill and flour cart are 40 px apart or more on the phone at every moment before a crash, and 43 px sideways. At the foot of the mast, the signal's hole would come within 18 px of the flour cart sideways.
+- **`holesOf` in `town/holes.ts` says where each screw hole is.** The bridge has its hole in a post, because in the open frame it came within a pixel of the tram's.
+- **The holes of signal and crane decide whether accident 3 can be played by touch.** The signal's is 1.0 up its mast and the crane's 0.45 up its cabin. So signal, crane, mill and flour cart are 40 px apart or more on the phone at every moment before a crash, and 43 px sideways. At the foot of the mast, the signal's hole would come within 18 px of the flour cart sideways.
 - A look with its own cameras must hold in `npm run camera`, and pass check 11 below.
 
 ## Where the code goes
 
-| Folder       | What it holds                                                                              | It may import                         |
-| ------------ | ------------------------------------------------------------------------------------------ | ------------------------------------- |
-| `src/rules/` | The town's rules, as they are                                                              | Nothing outside                       |
-| `src/play/`  | States, touches, picking, speed, endings, the two signs, words, names of sounds, `look.ts` | `src/rules/`, `town/`                 |
-| `src/page/`  | Pointer, keys, buttons, the line of words, sound, saving, the frame loop                   | `src/play/` and the look              |
-| `src/tin/`   | The tin toy, moved out of `src/page/`, behind `openLook`                                   | `src/play/look.ts`, three.js, `town/` |
+| Folder       | What it holds                                                                              | It may import                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `src/rules/` | The town's rules, as they are                                                              | Nothing outside                                                                                    |
+| `src/play/`  | States, touches, picking, speed, endings, the two signs, words, names of sounds, `look.ts` | `src/rules/`, `town/`                                                                              |
+| `src/page/`  | Pointer, keys, buttons, the line of words, sound, saving, the frame loop                   | `src/play/`, `town/` and the look                                                                  |
+| `src/tin/`   | The tin toy, behind `openLook`                                                             | `src/play/look.ts`, the ids in `src/rules/town.ts`, `town/`, the light it was baked with, three.js |
 
 `src/play/` has one state and one function that takes the state and an event and returns the next state. Time comes in as an event, "so many real seconds have passed". It never asks for the time, for chance or for the screen, so Node can play a whole game.
 
@@ -399,24 +340,26 @@ Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. I
 10. **Saving.** A broken entry, an unknown accident and a refused write each start an empty game.
 11. **A finger that misses.** 16 px off the hole in 16 directions still picks the right part, at every moment before a crash, at 390 x 844, 390 x 664, 844 x 390 and 1280 x 800. The one exception is tram against bridge while the tram is under it.
 
-### In a hidden browser, on the built page
+### In a hidden browser, with `npm run play`
+
+It builds the page, plays it and saves pictures into `pictures/`. `node tools/play.ts <folder> --only dial,words --quick` runs a part of it on the page as it was last built.
 
 The page writes its state on the root element as `data-state`, `data-accident`, `data-line` and `data-rests`, so a script waits for a fact and not for a time.
 
-12. **Play it through.** A script saves all three accidents by touch at 390 x 844, 390 x 664 and 844 x 390, by mouse at 1280 x 800, and by keys alone. In each accident it first gets one ending that is not good and takes the screw back with one tap.
+12. **Play it through.** A script saves all three accidents by touch at 390 x 844, 390 x 664 and 844 x 390, by mouse at 1280 x 800, and by keys alone. In each accident it first gets three different endings that are not good, and takes the screw back with one tap after each.
 13. **The same as Node.** Each ending in check 12 has the line and the last second that Node gives for the same screw.
 14. **The first minute.** With no touch at all, `turn` shows within 6 s real after the page is ready. The first touch on a part gives `late`.
 15. **The dial.** A straight drag through the middle never moves time by more than 0.5 s in one step. Tapping parts, screw and hub does what the table says.
 16. **The words fit.** Every line in both languages stays inside its place at all four sizes, on one line in a tall window. Buttons are 44 px or more, and none covers a hole, the dial or the town.
-17. **Sound.** No audio exists before the first touch. After it, each event names its sound once.
+17. **Sound.** No audio exists before the first touch. Once that touch ends the dial ticks, and with the sound off nothing sounds.
 18. **Reduced motion.** Two pictures of the opened page, one second apart, are the same.
 19. **Reload.** Saved accidents, language and sound come back.
 20. **Weight and speed.** 3 MB or less in all, playable within 5 s at 10 Mbit/s. While a run plays, 95% of the frames take 17 ms or less, and none takes more than 50 ms.
-21. **Quiet.** No error, no warning, and no request to any other address.
+21. **Quiet.** No error, no warning, no request to any other address, and no shader program that is built after the start.
 
 Every picture that a script saves gets looked at. A check cannot see that a thing is ugly.
 
-The page without the game downloads 2.26 MB today, so about 0.7 MB is left. Its frames take 16.7 ms, and the slowest took 22 ms on this PC in a hidden browser.
+Measured with the tin toy in a hidden browser on a busy PC: 2.28 MB in all, playable after 3.8 s, 95% of the frames within 17 ms, the slowest 25 ms. With the processor slowed four times, half of the frames take between 16.7 and 33 ms, so a weak phone is on the edge.
 
 ### What only a person can say
 
