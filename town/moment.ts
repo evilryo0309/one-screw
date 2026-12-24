@@ -57,3 +57,26 @@ export function momentOf(layout: Layout, accident: Accident, state: State): Mome
     signal: between(signal.armFrom, signal.armTo, pose(layout, accident, state, 'signal')),
   };
 }
+
+/** Where everything is between two ticks that follow each other, for a screen that draws more often than the rules run. */
+export function blend(a: Moment, b: Moment, f: number): Moment {
+  const point = (p: Point, q: Point): Point => [
+    between(p[0], q[0], f),
+    between(p[1], q[1], f),
+    between(p[2], q[2], f),
+  ];
+  const stands = (id: MoverId): Standing => {
+    const [from, to] = [a[id], b[id]];
+    const turn = to.faces - from.faces;
+    return { at: point(from.at, to.at), faces: from.faces + (turn - 360 * Math.round(turn / 360)) * f };
+  };
+  return {
+    tram: stands('tram'),
+    flour: stands('flour'),
+    boat: stands('boat'),
+    bridge: between(a.bridge, b.bridge, f),
+    crane: { faces: between(a.crane.faces, b.crane.faces, f), crate: point(a.crane.crate, b.crane.crate) },
+    mill: { turned: between(a.mill.turned, b.mill.turned, f), sack: between(a.mill.sack, b.mill.sack, f) },
+    signal: between(a.signal, b.signal, f),
+  };
+}

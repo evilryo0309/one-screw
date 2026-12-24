@@ -138,14 +138,17 @@ Parts can overlap on the screen, for example when the tram is on the bridge. A t
 
 ## Run it again
 
-| Command                                                                                                         | What it does                                                       |
-| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `npm test`                                                                                                      | Rules, three accidents, clearances, tap targets, views             |
-| `npm run types`, `npm run lint`                                                                                 | Type check, formatter and linter                                   |
-| `npm run prove`                                                                                                 | Prints each accident and its answers, and fails if one is not fair |
-| `npm run tap`                                                                                                   | Prints the tap targets                                             |
-| `npm run layout`                                                                                                | Writes `town/layout.json`                                          |
-| `blender --background --factory-startup --python tools/blockout.py -- <moment.json> <phone\|desktop> <out.jpg>` | Renders the plain boxes                                            |
+| Command                                                                                                         | What it does                                                                                           |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `npm test`                                                                                                      | Rules, three accidents, clearances, tap targets, views                                                 |
+| `npm run types`, `npm run lint`                                                                                 | Type check, formatter and linter                                                                       |
+| `npm run prove`                                                                                                 | Prints each accident and its answers, and fails if one is not fair                                     |
+| `npm run tap`                                                                                                   | Prints the tap targets                                                                                 |
+| `npm run layout`                                                                                                | Writes `town/layout.json`                                                                              |
+| `npm run models`                                                                                                | Prints the sheets, bakes every model in Blender, packs them for the page (`BLENDER` names the program) |
+| `npm run build`                                                                                                 | Builds the page into `dist/`                                                                           |
+| `npm run look`                                                                                                  | Opens the built page headless, saves `docs/look/`, prints bytes, frame times, errors                   |
+| `blender --background --factory-startup --python tools/blockout.py -- <moment.json> <phone\|desktop> <out.jpg>` | Renders the plain boxes                                                                                |
 
 ## Not known yet
 

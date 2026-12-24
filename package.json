@@ -13,11 +13,25 @@
     "lint": "biome check .",
     "layout": "node town/write-layout.ts",
     "prove": "node tools/prove.ts",
-    "tap": "node tools/measure-tap.ts"
+    "tap": "node tools/measure-tap.ts",
+    "models": "node models/build.mjs",
+    "build": "vite build",
+    "look": "node tools/shoot.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
     "@types/node": "22.20.8",
-    "typescript": "7.1.2"
+    "@types/three": "0.188.0",
+    "meshoptimizer": "1.3.0",
+    "playwright-core": "1.65.2",
+    "sharp": "0.35.6",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "dependencies": {
+    "three": "0.188.0"
   }
 }

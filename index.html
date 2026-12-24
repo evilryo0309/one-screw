@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#cfc4b2" />
+    <title>One Screw 一根螺絲</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #cfc4b2;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100dvh;
+        outline: none;
+        touch-action: none;
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      canvas.ready {
+        opacity: 1;
+      }
+      p {
+        position: fixed;
+        inset: 45% 2rem auto;
+        text-align: center;
+        font: 1rem/1.5 system-ui, sans-serif;
+        color: #1f2536;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas role="slider" tabindex="0" aria-label="Time dial" aria-valuemin="0" aria-valuenow="10.9"></canvas>
+    <p role="alert" hidden></p>
+    <script type="module" src="/src/page/main.ts"></script>
+  </body>
+</html>

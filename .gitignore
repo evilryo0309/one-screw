@@ -3,3 +3,4 @@ dist/
 coverage/
 __pycache__/
 *.blend1
+models/out/
