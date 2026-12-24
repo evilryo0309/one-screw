@@ -41,6 +41,8 @@ varying vec3 vAt;
 varying vec3 vOwn;
 flat varying int vPaper;
 flat varying vec3 vCard;
+/** Whether it is cut from the card of the movers, which has fibres in it. */
+flat varying float vFibres;
 /** The light of the lamp inside this thing. */
 flat varying vec3 vLamp;
 #ifdef ROUND
@@ -55,6 +57,7 @@ void main() {
   int whole = int(paper + 0.5);
   int cut = whole >= ${CUT} ? ${CUT} : 0;
   vPaper = whole - cut;
+  vFibres = vPaper == ${CREAM} ? 1.0 : 0.0;
   if (vPaper == ${CREAM} || (vPaper == ${DARK} && !holes)) vPaper = cards[number];
   vPaper += cut;
   vCard = palette[vPaper];
@@ -134,6 +137,7 @@ uniform vec3 sunLight;
 varying vec3 vAt;
 varying vec3 vOwn;
 flat varying int vPaper;
+flat varying float vFibres;
 flat varying vec3 vCard;
 flat varying vec3 vLamp;
 #ifdef ROUND
@@ -351,7 +355,7 @@ void main() {
     vec2 sheet = lies ? vOwn.xy : vec2(dot(vOwn, across), vOwn.z);
     if (vPaper == ${RULED} || vPaper == ${SQUARED}) paper *= mix(vec3(1.0), vec3(0.58, 0.69, 0.84), lined(sheet, vPaper == ${SQUARED}));
     vec3 card = texture(tooth, sheet * 0.8).rgb;
-    if (vPaper >= ${CREAM} && vPaper < ${DARK}) paper *= mix(vec3(1.0), vec3(0.78, 0.7, 0.6), card.b);
+    paper *= mix(vec3(1.0), vec3(0.78, 0.7, 0.6), card.b * vFibres);
     vec2 bumps = card.rg * 2.0 - 1.0;
     if ((vPaper == ${PAGE} || vPaper == ${PRINT}) && lies) bumps += folds(vAt.xy, fold) / 0.09;
     n = normalize(n + (across * bumps.x + upward * bumps.y) * 0.09);
@@ -402,7 +406,7 @@ void main() {
       float turned = atan(vOwn.y, vOwn.x) - atan(toSun.y, toSun.x);
       float fans = pow(abs(cos(turned)), 5.0);
       float rings = 0.5 + 0.5 * sin(length(vOwn.xy) * 260.0);
-      room = mix(vec3(0.62, 0.55, 0.5), vec3(1.7, 1.6, 1.4), fans) * (0.94 + 0.06 * rings);
+      room = mix(vec3(0.62, 0.55, 0.5), vec3(1.45, 1.36, 1.2), fans) * (0.94 + 0.06 * rings);
     }
     float shine = pow(max(dot(mirrored, toSun), 0.0), 60.0) * shaded;
     light = paper * (sunLight * sun * 0.45 + room * mix(vec3(1.0), seen, 0.6)) + vec3(1.0, 0.8, 0.5) * shine * 1.8;

@@ -5,7 +5,7 @@ const DEGREE = Math.PI / 180;
 /** The whole run opens the fan once. */
 const SECONDS = 20;
 const HIGH = 27 * DEGREE;
-const FRESH: Colour = [1.39, 1.29, 1.16];
+const FRESH: Colour = [1.41, 1.28, 1.1];
 const GOLDEN: Colour = [1.5, 1.26, 0.88];
 /** The screw is stuck in at a slant, so that its head does not cover its own shadow. */
 export const LEANS = 14 * DEGREE;

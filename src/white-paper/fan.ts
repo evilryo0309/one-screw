@@ -19,6 +19,11 @@ const LEANS_BACK = Math.sin(55 * DEGREE);
 const TEETH = 3.2;
 /** How far the two ends of a torn scale stand apart, in degrees. */
 const GAP = 5;
+/** Half the flag, and how far the card goes on before 0 s, in degrees. */
+const FLAG = 1.6;
+const EDGE = 4.6;
+/** How far a number may move away from its second, the shortest way first. */
+const NEAREST = Array.from({ length: 61 }, (_, i) => ((i % 2 ? -1 : 1) * Math.ceil(i / 2)) / 2);
 
 const spot = (far: number, angle: number): Spot2 => [
   far * Math.cos(angle * DEGREE),
@@ -134,13 +139,16 @@ function written(text: string, angle: number): Written {
   return { text, glyphs, corners: glyphs.flatMap(({ outline }) => outline) };
 }
 
-/** Whether a number stands beside the place where the scale is torn, not in it. */
-function clearOf(torn: number, corners: Outline): boolean {
+/** A piece of the scale between two angles. */
+type Arc = readonly [from: number, to: number];
+
+/** Where a number stands, counted from an angle of the scale. */
+function arcOf(corners: Outline, from: number): Arc {
   const past = corners.map(([x, y]) => {
-    const by = torn - Math.atan2(y, x) / DEGREE;
+    const by = Math.atan2(y, x) / DEGREE - from;
     return by - 360 * Math.round(by / 360);
   });
-  return Math.max(...past) < -TEETH / 2 || Math.min(...past) > GAP + TEETH / 2;
+  return [from + Math.min(...past), from + Math.max(...past)];
 }
 
 /** A strip of a ring between two angles, with teeth where it was torn. */
@@ -186,8 +194,8 @@ const flag = (angle: number): Outline =>
     return [r * u - q * v, r * v + q * u];
   });
 
-/** The ring outside the fan: a slit for each second, a number at every fifth, and a tear at the crash. */
-export function scaleOf(fan: FanPlan, crash: number | undefined): Scale {
+/** The ring outside the fan: a slit for each second, a tear at the crash, and a number at every fifth that makes room for the tear and the flag. */
+export function scaleOf(fan: FanPlan, crash?: number, screw?: number): Scale {
   const [first, last] = [fan.start + 3, handAt(fan, SECONDS) - 3];
   const torn = crash === undefined ? undefined : handAt(fan, crash);
   const parts: [number, number, [boolean, boolean]][] =
@@ -197,15 +205,20 @@ export function scaleOf(fan: FanPlan, crash: number | undefined): Scale {
           [first, torn, [false, true]],
           [torn - GAP, last, [true, false]],
         ];
+  const taken: Arc[] = [];
+  if (torn !== undefined) taken.push([torn - GAP - TEETH / 2, torn + TEETH / 2]);
+  if (screw !== undefined) taken.push([handAt(fan, screw) - FLAG, handAt(fan, screw) + FLAG]);
   const seconds = Array.from({ length: SECONDS + 1 }, (_, i) => i);
   const numbers = seconds
     .filter((second) => second % NUMBERS.every === 0 && second <= NUMBERS.last)
     .map((second) => {
       const text = `${second}`;
-      const beside = (steps: number) => written(text, handAt(fan, second) + steps * 0.5);
-      if (torn === undefined) return beside(0);
-      const nearest = Array.from({ length: 41 }, (_, i) => (i % 2 ? -1 : 1) * Math.ceil(i / 2));
-      return nearest.map(beside).find(({ corners }) => clearOf(torn, corners)) ?? beside(0);
+      const own = handAt(fan, second);
+      const isFree = ({ corners }: Written): boolean => {
+        const [low, high] = arcOf(corners, own);
+        return high < fan.start + EDGE && taken.every(([from, to]) => high < from || low > to);
+      };
+      return NEAREST.map((by) => written(text, own + by)).find(isFree) ?? written(text, own);
     });
   return {
     pieces: parts.map(([a0, a1, ends], i) => ({
@@ -236,7 +249,7 @@ export function scaleCard(
   const [a0, a1] = [from + 90, to - 90];
   const knob = Array.from({ length: 31 }, (_, i) => spot(0.24, a1 - ((a1 + 360 - a0) * i) / 30));
   card.sheet([...rim, ...knob], [], 0, 0.022, 'white');
-  const { pieces, red, numbers } = scaleOf(fan, crash);
+  const { pieces, red, numbers } = scaleOf(fan, crash, screw);
   for (const { outline, slits, loose } of pieces) {
     const up = loose ? 0.008 : 0;
     card.sheet(outline, slits, 0.022 + up, 0.05 + up, 'white');

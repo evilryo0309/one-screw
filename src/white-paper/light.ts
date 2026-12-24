@@ -33,7 +33,7 @@ import { lightMap, pageMap, sunReach } from './shadow-map.ts';
 /** The two ways to look at the town from the sun. ?shadow= names one. */
 export type ShadowWay = 'page' | 'turning';
 
-const SKY: Colour = [0.375, 0.362, 0.415];
+const SKY: Colour = [0.385, 0.365, 0.405];
 /** The page was folded into panels of A4: panel width and first fold, across and along. */
 const CREASES = [4.2, 0.35, 5.94, 0.3] as const;
 /** How far the map on the page goes beyond the screen, to catch the shadows of what stands outside it. */

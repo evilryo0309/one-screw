@@ -76,6 +76,24 @@ for (const fan of [
     }
   });
 
+test('a number near the flag makes room for it, also when the scale tears beside it', () => {
+  const fan = { right: 24, start: -74, sweep: 104 };
+  for (const crash of [undefined, 7.4, 13.5])
+    for (let screw = 0; screw <= 20; screw += 0.1) {
+      const flag = fan.start - (fan.sweep * screw) / 20;
+      for (const { text, corners } of scaleOf(fan, crash, screw).numbers) {
+        const past = corners.map(
+          ([x, y]) => ((((flag - (Math.atan2(y, x) * 180) / Math.PI + 540) % 360) + 360) % 360) - 180,
+        );
+        const [low, high] = [Math.min(...past), Math.max(...past)];
+        assert.ok(
+          high < -1.3 || low > 1.3,
+          `${text} is under the flag at ${screw.toFixed(1)} s, crash at ${crash} s`,
+        );
+      }
+    }
+});
+
 test('a number has the height it is asked for', () => {
   for (const text of ['0', '1', '5']) {
     const high = numeral(text).flatMap(({ outline }) => outline.map(([, y]) => y));

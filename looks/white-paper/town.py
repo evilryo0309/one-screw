@@ -116,7 +116,9 @@ water()
 def hill(k):
     """The country behind the town, one contour higher at each step."""
     d = 0.72 * k
-    left = [(-7.15 - d + wavy(y, 1 + k * 0.3), y) for y in [-14 + 0.4 * i for i in range(43)]]
+    # on the phone the game writes its line between the second step and the third
+    west = (0, 0.72, 1.85, 2.45, 3.1)[k]
+    left = [(-7.15 - west + wavy(y, 1 + k * 0.3), y) for y in [-14 + 0.4 * i for i in range(43)]]
     corner = arc(-6.3 - d * 0.35, 3.3 + d * 0.35, 0.85 + d * 0.65, 180, 90, 14)
     back = [(x, 4.15 + d + wavy(x, 2.2 + k * 0.35) * 0.9) for x in [-6.1 - d * 0.35 + 0.35 * i for i in range(1, 17)]]
     end = -0.75 - k * 0.42
@@ -602,9 +604,9 @@ def shade_from_sun(x, y, r=0.32, tilt=(8, -10)):
         folded("shade", verts, [(0, 1 + i, 1 + (i + 1) % 16) for i in range(16)], 0.016)
 
 
-for x, y, r in ((-3.0, 0.35, 0.34), (3.0, 0.75, 0.34), (-6.1, -2.75, 0.34)):
+for x, y, r in ((-3.0, 0.35, 0.34), (3.0, 0.75, 0.34), (-6.1, -2.75, 0.34), (3.35, 5.5, 0.5), (4.35, 5.05, 0.36)):
     tree(x, y, r, turn=random.uniform(0, 80))
-for x, y, r, k in ((-4.1, 5.05, 0.5, 1), (-3.2, 5.2, 0.66, 1), (-7.75, 0.45, 0.46, 0), (-7.95, 1.35, 0.6, 1), (-7.7, -2.5, 0.4, 0)):
+for x, y, r, k in ((-4.1, 5.05, 0.5, 1), (-3.2, 5.2, 0.66, 1), (-7.3, 0.4, 0.42, 0), (-7.3, -2.5, 0.36, 0)):
     tree(x, y, r, 0.085 * (k + 1), random.uniform(0, 80))
 for x, y, f in ((-3.6, -1.6, 40), (-3.38, -1.72, 60), (-0.45, -2.75, 45), (-4.98, -0.45, 50), (3.35, -1.95, 30), (5.1, 1.2, 50), (5.3, 1.35, 35)):
     person(x, y, f, 0.42 + random.uniform(-0.05, 0.03))
