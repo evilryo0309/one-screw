@@ -29,10 +29,18 @@ const HEAD_SEEN = { carried: 34, home: 27 };
 const OVER_SIGNS = 20;
 const TURNS = 5;
 
+interface Home {
+  readonly key: string;
+  readonly on: Object3D;
+  /** The way in, as `on` measures. */
+  readonly at: Vector3;
+}
+
 /** A screw that stands on its tip, to be carried or driven in. */
 export class StandingScrew extends Group {
   readonly #turns = new Group();
   readonly #ray = new Raycaster();
+  #home?: Home;
   /** A brass washer, because blue on a blue post is hard to see. */
   readonly #washer = new Mesh(
     new CylinderGeometry(0.56, 0.56, 0.09, 40),
@@ -71,13 +79,21 @@ export class StandingScrew extends Group {
     this.position.copy(tip).addScaledVector(down, -TIP * size);
   }
 
-  /** Drives it into the first thing that the eye meets on its way to a hole. */
-  drive(view: View, hole: Point, into: readonly Object3D[], turned: number): void {
+  /** The first thing that the eye meets on its way to a hole, and where on it. */
+  #meet(view: View, hole: Vector3, into: readonly Object3D[]): Omit<Home, 'key'> {
     const eye = inScene(view.at);
-    const at = inScene(hole);
-    this.#ray.set(eye, at.clone().sub(eye).normalize());
+    this.#ray.set(eye, hole.clone().sub(eye).normalize());
     const [hit] = this.#ray.intersectObjects([...into], true);
-    const surface = hit?.point ?? at;
+    const on = hit?.object ?? (into[0] as Object3D);
+    return { on, at: on.worldToLocal(hit?.point ?? hole.clone()) };
+  }
+
+  /** Drives it into the hole of a part. That part no longer moves by itself, so its surface is looked for once. */
+  drive(view: View, hole: Point, into: readonly Object3D[], turned: number): void {
+    const key = `${hole} ${view.at} ${view.screen}`;
+    if (this.#home?.key !== key) this.#home = { key, ...this.#meet(view, inScene(hole), into) };
+    const { on, at } = this.#home;
+    const surface = on.localToWorld(at.clone());
     const metres = metresPerPixel(view, surface);
     const size = Math.max(0.52, (HEAD_SEEN.home * metres) / HEAD_WIDE);
     const down = this.#aim(view);
