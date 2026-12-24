@@ -188,7 +188,7 @@ Left alone, the flour cart hits the hanging crate at 7.32. The signal shows the 
 A line of words after the run is not enough. Two signs in the town show the cause while the player turns the dial. Both come from the rules and hold in every accident, so neither is a hint.
 
 - **The way.** Until the flour cart leaves the mill, the first stretch of the way it would take now is marked on the rails. When the signal passes its middle, the mark jumps to the other way with a clack. In accident 3 it shows the west way from 1.30 to 3.90, which is exactly when the signal is the answer.
-- **The strain.** A part that wants to go and is held shakes a little and ticks. That is the tram before a bridge that is not flat, and the crane while a cart stands on the plate. A part with the screw in it never strains. In accident 2 the crane strains from 8.30 to 10.28, and without this sign nobody can see why the boat is late.
+- **The strain.** A part that wants to go and is held shakes a little and ticks. That is the tram before a bridge that is not flat, and the crane while a cart stands on the plate. A part with the screw in it never strains. In accident 2 the crane strains from 8.30 to 10.28, and without this sign nobody can see why the boat is late. The tram strains there too, from 12.32, before the bridge that is up for the boat.
 
 Each job shows on its building. The station, the bakery and the harbour light turn on when the tram, the flour or the crate arrives, and off again when time goes back. At an ending without a crash, the one that stayed dark blinks three times.
 
