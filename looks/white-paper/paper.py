@@ -123,24 +123,41 @@ def _material(name, rgb, rough=1.0, metal=0.0, grain=1.0, sheen=0.0, creased=Fal
     return mat
 
 
-_touched = []
+_worn = []
 
 
-class touched:
-    """Card cut inside `with touched(True)` is amber: this is the part under the finger."""
+class painted:
+    """What is cut inside `with painted(...)` is that card. Amber and red win over the cream of a moving part."""
 
-    def __init__(self, yes):
-        self.yes = yes
+    def __init__(self, colour):
+        self.colour = colour
 
     def __enter__(self):
-        _touched.append(self.yes)
+        _worn.append(self.colour)
 
     def __exit__(self, *_):
-        _touched.pop()
+        _worn.pop()
 
 
 def white():
-    return amber() if any(_touched) else _material("white", (0.86, 0.86, 0.855))
+    for colour, mat in (("red", red), ("amber", amber), ("cream", cream)):
+        if colour in _worn:
+            return mat()
+    return bare()
+
+
+def bare():
+    return _material("white", (0.86, 0.86, 0.855))
+
+
+def cream():
+    """The card of the seven moving parts."""
+    return _material("cream", (0.885, 0.775, 0.555))
+
+
+def red():
+    """Under the page, seen only where it tears, and the thing that is hit."""
+    return _material("red", (0.82, 0.045, 0.008))
 
 
 def page():
