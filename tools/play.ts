@@ -1,7 +1,7 @@
 // Plays the built page in a hidden browser and says what does not hold. The numbers are the checks in docs/PLAY.md.
-// node tools/play.ts [folder for the pictures] [--only first,through,dial,words,sound,calm,fail,weight] [--quick]
+// node tools/play.ts [folder for the pictures] [look=<name>] [--only first,through,dial,words,sound,calm,fail,weight] [--quick]
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -18,7 +18,16 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { only: { type: 'string' }, quick: { type: 'boolean' } },
 });
-const out = positionals[0] ?? fileURLToPath(new URL('../pictures/', import.meta.url));
+const LOOK = 'look=';
+const look = positionals.find((word) => word.startsWith(LOOK))?.slice(LOOK.length);
+assert.ok(
+  !look || existsSync(new URL(`../src/${look}/look.ts`, import.meta.url)),
+  `there is no look ${look}`,
+);
+const query = look ? `?look=${look}` : '';
+const out =
+  positionals.find((word) => !word.startsWith(LOOK)) ??
+  fileURLToPath(new URL('../pictures/', import.meta.url));
 mkdirSync(out, { recursive: true });
 
 const NAMES = Object.keys(WINDOWS) as WindowName[];
@@ -31,7 +40,7 @@ const opened: { readonly what: string; readonly page: Opened }[] = [];
 
 async function open(what: string, name: WindowName, ...more: unknown[]): Promise<Opened> {
   const [options, before] = more as [object?, ((page: Page) => Promise<unknown>)?];
-  const page = await openPage(browser, site.address, { ...WINDOWS[name], ...options }, before);
+  const page = await openPage(browser, site.address, { ...WINDOWS[name], ...options }, before, query);
   opened.push({ what, page });
   return page;
 }
@@ -375,7 +384,7 @@ async function fail(): Promise<void> {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.goto(site.address);
+  await page.goto(site.address + query);
   await new BrowserPlayer(page, 'touch').untilLine('fail');
   assert.equal(await page.locator('#line').textContent(), LINES.fail.zh);
   await context.close();

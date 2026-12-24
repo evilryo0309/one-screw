@@ -1,5 +1,6 @@
 import type { Page } from 'playwright-core';
 import type { PartId } from '../src/rules/town.ts';
+import { learnDial, THERE } from './dial-step.ts';
 
 export type With = 'touch' | 'mouse' | 'keys';
 
@@ -119,14 +120,15 @@ export class BrowserPlayer {
   async turnTo(seconds: number): Promise<void> {
     if (this.with === 'keys') return this.#nudgeTo(seconds);
     const { x, y, r } = await this.middleOf('#dial');
+    const step = learnDial();
     let angle = 0.4;
     const at = (): [number, number] => [x + Math.sin(angle) * r * 0.75, y - Math.cos(angle) * r * 0.75];
     await this.finger('down', ...at());
     await this.frames();
     for (let i = 0; i < 200; i++) {
       const gap = seconds - (await this.seen()).seconds;
-      if (Math.abs(gap) < 0.009) break;
-      angle += Math.max(Math.min((gap / 20) * 2 * Math.PI, 0.5), -0.5);
+      if (Math.abs(gap) < THERE) break;
+      angle += step(gap);
       await this.finger('move', ...at());
       await this.frames();
     }
