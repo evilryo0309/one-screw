@@ -45,7 +45,6 @@ vec3 developed(vec3 rgb) {
 const THROWN = /* glsl */ `
 uniform vec3 crash;
 
-#ifdef PLAN
 uniform sampler2D plan;
 uniform vec4 field;
 
@@ -57,37 +56,6 @@ vec4 thrownOn(vec3 at, vec3 normal) {
   float falls = exp(-high * 1.3 + min(at.y, 0.0) * 9.0 * (1.0 - abs(normal.y))) * mix(0.75, 1.0, abs(normal.y));
   return vec4(seen.rgb * falls, mix(1.0, seen.a, exp(-high * 5.0) * max(normal.y, 0.0)));
 }
-#endif
-
-#ifdef LAMPS
-uniform vec4 lampAt[LAMPS];
-uniform vec4 lampTo[LAMPS];
-uniform vec3 lampRgb[LAMPS];
-uniform vec4 boxes[BOXES];
-uniform vec2 boxSizes[BOXES];
-
-vec4 thrownOn(vec3 at, vec3 normal) {
-  vec3 sum = vec3(0.0);
-  for (int i = 0; i < LAMPS; i++) {
-    vec3 way = lampAt[i].xyz - at;
-    float far2 = dot(way, way) + 0.01;
-    vec3 to = way * inversesqrt(far2);
-    float cone = lampTo[i].w > 1.0 ? 1.0 : smoothstep(lampTo[i].w, lampAt[i].w, -dot(to, lampTo[i].xyz));
-    sum += lampRgb[i] * (max(dot(normal, to), 0.0) * cone / far2);
-  }
-  float left = 1.0;
-  if (at.y < 0.05) {
-    vec2 flat2 = vec2(at.x, -at.z);
-    for (int i = 0; i < BOXES; i++) {
-      vec2 off = flat2 - boxes[i].xy;
-      vec2 cs = boxes[i].zw;
-      vec2 own = abs(vec2(dot(off, cs), dot(off, vec2(-cs.y, cs.x)))) - boxSizes[i];
-      left *= mix(0.15, 1.0, smoothstep(-0.10, 0.45, length(max(own, 0.0)) + min(max(own.x, own.y), 0.0)));
-    }
-  }
-  return vec4(sum, left);
-}
-#endif
 
 /** The flash on the stones round the two things that hit. */
 vec3 flash(vec3 at, vec3 normal) {
@@ -211,6 +179,8 @@ uniform float burns[${HOUSES.length}];
 ${LIGHT}
 ${THROWN}
 
+/** A side that faces a lamp gets less than the ground under it. */
+const float OTHERS = 0.6;
 const vec3 SKY = vec3(0.020, 0.075, 0.250);
 const vec3 MOONLIGHT = vec3(0.052, 0.076, 0.115);
 const vec3 MOON = normalize(vec3(-0.62, 0.72, -0.52));

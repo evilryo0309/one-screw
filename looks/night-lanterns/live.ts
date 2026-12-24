@@ -1,16 +1,16 @@
 // Plays the built page to the four trial moments and saves what the canvas shows, without the page's words.
-// npx vite build && node looks/night-lanterns/live.ts <folder> [plan|lamps]
+// npx vite build && node looks/night-lanterns/live.ts <folder>
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { hidden, openPage, serve, WINDOWS } from '../../tools/browser.ts';
 import { BrowserPlayer } from '../../tools/browser-player.ts';
 
-const [out = '.', way = 'plan'] = process.argv.slice(2);
+const [out = '.'] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const site = await serve();
 const browser = await hidden();
 try {
-  const address = `${site.address}?look=night-lanterns&light=${way}`;
+  const address = `${site.address}?look=night-lanterns`;
   const opened = await openPage(browser, address, { ...WINDOWS.phone, deviceScaleFactor: 2 });
   const { page, problems } = opened;
   const player = new BrowserPlayer(page, 'touch');
@@ -18,7 +18,7 @@ try {
   const shoot = async (name: string): Promise<void> => {
     await player.frames(3);
     console.log(name, await player.seen().then(({ state, seconds }) => `${state} ${seconds}`));
-    await page.screenshot({ path: join(out, `${way}-${name}.png`) });
+    await page.screenshot({ path: join(out, `${name}.png`) });
   };
   await player.untilLine('turn');
   await player.until('resting');

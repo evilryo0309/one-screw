@@ -4,7 +4,6 @@ import { Vector3 } from 'three';
 import { dialSpot, handMatrix, onDial } from '../src/night-lanterns/clock.ts';
 import { frame } from '../src/night-lanterns/framing.ts';
 import { burning } from '../src/night-lanterns/houses.ts';
-import { fewLamps, type Lamp } from '../src/night-lanterns/lamps.ts';
 import { matrixOf, onGround } from '../src/night-lanterns/placing.ts';
 import type { Shown } from '../src/play/look.ts';
 import type { View } from '../town/layout.ts';
@@ -142,24 +141,4 @@ test('the house that stayed dark blinks three times at the end, or glows still w
   assert.equal(bakery(1.5), low);
   assert.equal(bakery(0, true), bakery(0.7, true));
   assert.ok(bakery(0, true) > low);
-});
-
-test('a page counts few lamps: every spot stays, and the soft ones of a piece become one with all their light', () => {
-  const lamp = (more: Partial<Lamp>): Lamp => ({
-    piece: 'boat',
-    at: [0, 0, 1],
-    rgb: [1, 1, 1],
-    watts: 1,
-    ...more,
-  });
-  const spot = lamp({ piece: 'tram', to: [1, 0, 0], angle: 48, blend: 0.5, watts: 70 });
-  const few = fewLamps([
-    lamp({ at: [0, 0, 1], watts: 3 }),
-    spot,
-    lamp({ at: [4, 0, 1], watts: 1, rgb: [1, 0, 0] }),
-  ]);
-  assert.equal(few.length, 2);
-  assert.ok(few.includes(spot));
-  const soft = few.find((each) => !each.to);
-  assert.deepEqual(soft, { piece: 'boat', at: [1, 0, 1], rgb: [1, 0.75, 0.75], watts: 4 });
 });

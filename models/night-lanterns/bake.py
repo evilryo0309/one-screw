@@ -417,18 +417,6 @@ if "pieces" in wanted:
         if "beam" in thing and piece_of[thing]
     ]
 
-    settings["lamps"] = []
-    for thing in everything:
-        name = piece_of[thing]
-        if thing.type != "LIGHT" or not name:
-            continue
-        lamp = thing.data
-        entry = {"piece": name, "at": local(name, thing.matrix_world.translation), "rgb": [round(v, 4) for v in lamp.color], "watts": lamp.energy}
-        if lamp.type == "SPOT":
-            way = PARTS[name].matrix_world.inverted().to_3x3() @ (thing.matrix_world.to_3x3() @ Vector((0, 0, -1)))
-            entry |= {"to": [round(v, 4) for v in way], "angle": round(math.degrees(lamp.spot_size), 2), "blend": round(lamp.spot_blend, 3)}
-        settings["lamps"].append(entry)
-
 # ---------------------------------------------------------------- the light that each piece throws round itself
 
 """How far each pool reaches, in the piece's own metres, and how high the ground lies over the piece's zero."""

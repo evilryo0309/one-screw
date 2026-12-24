@@ -1,5 +1,5 @@
 // How heavy the look is on the built page: bytes, time to play at 10 Mbit/s, and the work in every frame of a run.
-// npx vite build && node looks/night-lanterns/speed.ts [plan] [lamps]
+// npx vite build && node looks/night-lanterns/speed.ts
 import type { Page } from 'playwright-core';
 import { hidden, openPage, serve, WINDOWS } from '../../tools/browser.ts';
 import { BrowserPlayer } from '../../tools/browser-player.ts';
@@ -90,12 +90,11 @@ async function withoutTin(page: Page): Promise<void> {
 }
 
 const TRIES = 4;
-const ways = process.argv.slice(2);
 const site = await serve();
 const browser = await hidden();
 
-async function run(way: string, rate: number) {
-  const address = `${site.address}?look=night-lanterns&light=${way}`;
+async function run(rate: number) {
+  const address = `${site.address}?look=night-lanterns`;
   const { page, bytes, ready } = await openPage(browser, address, WINDOWS.phone, async (page) => {
     await withoutTin(page);
     await slowed(rate)(page);
@@ -123,23 +122,22 @@ async function run(way: string, rate: number) {
 }
 
 try {
-  for (const way of ways.length ? ways : ['plan'])
-    for (const rate of [1, 4]) {
-      // other work on this PC only ever makes a page slower, so the best run is the page's own
-      const runs = [];
-      for (let i = 0; i < TRIES; i++) runs.push(await run(way, rate));
-      const best = runs.reduce((a, b) => (a.gaps.length > b.gaps.length ? a : b));
-      const ready = Math.min(...runs.map((each) => each.ready));
-      console.log(
-        [
-          `${way}, processor ${rate} times slower, best of ${TRIES}, ${best.gpu}`,
-          `  ${(best.bytes / 1024).toFixed(0)} KB, to play after ${(ready / 1000).toFixed(1)} s at 10 Mbit/s`,
-          `  from frame to frame: ${share(best.gaps)}`,
-          `  script in a frame:   ${share(best.work)}`,
-          `  graphics card:       ${share(best.drawn)}`,
-        ].join('\n'),
-      );
-    }
+  for (const rate of [1, 4]) {
+    // other work on this PC only ever makes a page slower, so the best run is the page's own
+    const runs = [];
+    for (let i = 0; i < TRIES; i++) runs.push(await run(rate));
+    const best = runs.reduce((a, b) => (a.gaps.length > b.gaps.length ? a : b));
+    const ready = Math.min(...runs.map((each) => each.ready));
+    console.log(
+      [
+        `processor ${rate} times slower, best of ${TRIES}, ${best.gpu}`,
+        `  ${(best.bytes / 1024).toFixed(0)} KB, to play after ${(ready / 1000).toFixed(1)} s at 10 Mbit/s`,
+        `  from frame to frame: ${share(best.gaps)}`,
+        `  script in a frame:   ${share(best.work)}`,
+        `  graphics card:       ${share(best.drawn)}`,
+      ].join('\n'),
+    );
+  }
 } finally {
   await browser.close();
   site.close();

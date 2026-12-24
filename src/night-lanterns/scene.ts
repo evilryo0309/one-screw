@@ -37,12 +37,8 @@ import type { Assets } from './assets.ts';
 import { type Dial, handMatrix } from './clock.ts';
 import { crashOf } from './crash.ts';
 import { burning, HOUSES } from './houses.ts';
-import { fewLamps, type Lamp } from './lamps.ts';
 import { inScene, matrixOf, onGround, type Pool } from './placing.ts';
 import * as shaders from './shaders.ts';
-
-/** `plan` draws each piece's baked pool of light on a map of the town. `lamps` adds up live lamps at every pixel. */
-export type LightWay = 'plan' | 'lamps';
 
 export const DIAL = night.dial as unknown as Dial;
 const PIECES = night.pieces as readonly (Piece | 'hand')[];
@@ -50,9 +46,6 @@ const PLAN = { x: [-9, 8], y: [-6, 6], pixels: [544, 384] } as const;
 /** The order in which bake.py lays the pools into their picture, three in a row, the first row on top. */
 const POOLS = ['tram', 'flour', 'boat', 'crane', 'arm', 'crate'] as const;
 const SEA = -0.35;
-/** Blender's watts to the light that comes back from a white wall one metre away. */
-const WATT = 1 / (4 * Math.PI ** 2);
-const RAD = Math.PI / 180;
 
 const glow = {
   blending: CustomBlending,
@@ -122,7 +115,6 @@ function beamsOf(): InstancedBufferGeometry {
 export class Town {
   readonly #renderer: WebGLRenderer;
   readonly #layout: Layout;
-  readonly #way: LightWay;
   readonly #scene = new Scene();
   readonly #mirrored = new Scene();
   readonly #planned = new Scene();
@@ -145,15 +137,10 @@ export class Town {
   readonly #seaShift = { value: 0 };
   readonly #pools: InstancedBufferGeometry;
   readonly #sparks: Mesh<InstancedBufferGeometry>;
-  readonly #lamps: readonly Lamp[];
-  readonly #lampAt: Vector4[];
-  readonly #lampTo: Vector4[];
-  readonly #boxes: Vector4[];
 
-  constructor(layout: Layout, assets: Assets, renderer: WebGLRenderer, way: LightWay) {
+  constructor(layout: Layout, assets: Assets, renderer: WebGLRenderer) {
     this.#layout = layout;
     this.#renderer = renderer;
-    this.#way = way;
     const { pictures, houses } = assets;
     const { field } = night;
     const rect = (x: readonly number[], y: readonly number[]): Vector4 => {
@@ -161,11 +148,6 @@ export class Town {
       const [y0 = 0, y1 = 0] = y;
       return new Vector4(x0, y0, x1 - x0, y1 - y0);
     };
-    this.#lamps = fewLamps(night.lamps as unknown as Lamp[]);
-    this.#lampAt = this.#lamps.map(() => new Vector4());
-    this.#lampTo = this.#lamps.map(() => new Vector4());
-    const boxed = [layout.movers.tram, layout.movers.flour];
-    this.#boxes = boxed.map(() => new Vector4());
 
     const everywhere = {
       screen: this.#screen,
@@ -176,20 +158,10 @@ export class Town {
       pieces: { value: this.#matrices },
       plan: { value: this.#plan.texture },
       field: { value: rect(PLAN.x, PLAN.y) },
-      lampAt: { value: this.#lampAt },
-      lampTo: { value: this.#lampTo },
-      lampRgb: {
-        value: this.#lamps.map(({ rgb, watts }) => new Vector3(...rgb).multiplyScalar(watts * WATT)),
-      },
-      boxes: { value: this.#boxes },
-      boxSizes: { value: boxed.map(({ size }) => new Vector2(size[0] / 2, size[1] / 2)) },
     };
-    const defines = way === 'plan' ? { PLAN: '' } : { LAMPS: this.#lamps.length, BOXES: this.#boxes.length };
-
     const ground = new ShaderMaterial({
       vertexShader: shaders.STILL_VERTEX,
       fragmentShader: shaders.STILL_FRAGMENT,
-      defines,
       uniforms: {
         ...everywhere,
         still: { value: pictures.still },
@@ -214,7 +186,7 @@ export class Town {
       new ShaderMaterial({
         vertexShader: shaders.PIECE_VERTEX,
         fragmentShader: shaders.PIECE_FRAGMENT,
-        defines: { ...defines, OTHERS: way === 'plan' ? '0.6' : '0.3', ...(mirrored && { MIRRORED: '' }) },
+        defines: mirrored ? { MIRRORED: '' } : {},
         side: mirrored ? BackSide : FrontSide,
         uniforms: {
           ...everywhere,
@@ -313,17 +285,14 @@ export class Town {
     const burns = burning({ served, end, calm });
     this.#burns.value = HOUSES.map((house) => burns[house]);
     this.#accident(end?.crash?.at, end?.age ?? 0, calm);
-    if (this.#way === 'plan') this.#layPools(places);
-    else this.#moveLamps();
+    this.#layPools(places);
   }
 
   draw(camera: PerspectiveCamera): void {
     const renderer = this.#renderer;
-    if (this.#way === 'plan') {
-      renderer.setRenderTarget(this.#plan);
-      renderer.setClearColor(0x000000, 1);
-      renderer.render(this.#planned, this.#flat);
-    }
+    renderer.setRenderTarget(this.#plan);
+    renderer.setClearColor(0x000000, 1);
+    renderer.render(this.#planned, this.#flat);
     renderer.setRenderTarget(this.#mirror);
     renderer.setClearColor(0x000000, 0);
     renderer.render(this.#mirrored, camera);
@@ -341,22 +310,6 @@ export class Town {
       put(this.#pools, 'sides', i, [...along, ...across]);
       const near = name === 'crate' ? Math.exp(-Math.max(place.at[2], 0) * 2.2) : 1;
       put(this.#pools, 'tile', i, [i % 3, i < 3 ? 1 : 0, near, near]);
-    });
-  }
-
-  #moveLamps(): void {
-    this.#lamps.forEach(({ piece, at, to, angle = 0, blend = 0 }, i) => {
-      const matrix = this.#matrices[indexOf(piece)] as Matrix4;
-      const place = inScene(at).applyMatrix4(matrix);
-      const way = to ? inScene(to).transformDirection(matrix) : new Vector3();
-      const outer = Math.cos((angle / 2) * RAD);
-      this.#lampAt[i]?.set(place.x, place.y, place.z, outer + (1 - outer) * blend);
-      this.#lampTo[i]?.set(way.x, way.y, way.z, to ? outer : 2);
-    });
-    (['tram', 'flour'] as const).forEach((mover, i) => {
-      const [c = 1, , s = 0, , , , , , , , , , x = 0, , z = 0] = (this.#matrices[indexOf(mover)] as Matrix4)
-        .elements;
-      this.#boxes[i]?.set(x, -z, c, -s);
     });
   }
 

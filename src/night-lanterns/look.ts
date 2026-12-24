@@ -19,8 +19,7 @@ const SCREW_REACH = 48;
 /** The town as a harbour at night after rain, lit by its own lamps. */
 export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promise<Look> {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  const way = new URLSearchParams(location.search).get('light') === 'lamps' ? 'lamps' : 'plan';
-  const town = new Town(layout, await loadAssets(), renderer, way);
+  const town = new Town(layout, await loadAssets(), renderer);
   const camera = new PerspectiveCamera(22, 1, 4, 300);
   const plan = { ...layout.views.phone, ...(night.view as unknown as Omit<View, 'town'>) };
   let view: View = plan;
