@@ -4,10 +4,12 @@ import { filmOf } from '../src/play/film.ts';
 import { pick } from '../src/play/pick.ts';
 import { PARTS } from '../src/rules/answers.ts';
 import type { PartId } from '../src/rules/town.ts';
-import { frameFor, onDial, spotsIn } from '../src/white-paper/framing.ts';
+import { frameFor, holesOn, onDial, spotsIn } from '../src/white-paper/framing.ts';
 import { accidents } from '../town/accidents.ts';
+import { type Box, boxesOf } from '../town/boxes.ts';
 import { layout } from '../town/layout.ts';
 import { momentOf } from '../town/moment.ts';
+import { seen } from '../town/sight.ts';
 
 /** The four windows of docs/PLAY.md, each also with the 44 px bar of a site that hosts the game. */
 const WINDOWS = [
@@ -30,6 +32,19 @@ const moments = accidents.flatMap((accident) => {
   return states.slice(0, last).map((state) => momentOf(layout, accident, state));
 });
 
+/** The hole as a thing of its own, a little above the part it is in. */
+const holeBox = (part: PartId, at: Box['at']): Box => ({
+  piece: 'hole',
+  part,
+  at,
+  faces: 0,
+  lift: 0,
+  roll: 0,
+  x: [-0.1, 0.1],
+  y: [-0.1, 0.1],
+  z: [0.02, 0.03],
+});
+
 for (const [width, height] of WINDOWS) {
   const size = `${width} x ${height}`;
   const frame = frameFor(layout, width, height);
@@ -49,6 +64,18 @@ for (const [width, height] of WINDOWS) {
       .filter(([, far]) => far < APART)
       .map(([pair, far]) => `${pair}: ${far.toFixed(1)}`);
     assert.deepEqual(close, []);
+  });
+
+  test(`nothing stands before the holes of signal and crane for long at ${size}`, () => {
+    const some = moments.filter((_, i) => i % 25 === 0);
+    for (const part of ['signal', 'crane'] as const) {
+      const open = some.filter((moment) => {
+        const hole = holeBox(part, holesOn(layout, moment)[part]);
+        return seen(frame.view, [...boxesOf(layout, moment), hole], (box) => box === hole).share >= 0.5;
+      });
+      const share = open.length / some.length;
+      assert.ok(share >= 0.8, `the ${part}'s is open ${(share * 100).toFixed()}% of the time`);
+    }
   });
 
   test(`16 px off its hole a finger still picks the right part, and never the dial or the screw, at ${size}`, () => {
