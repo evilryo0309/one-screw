@@ -231,7 +231,7 @@ void main() {
 
 export const SCREEN = /* glsl */ `
 varying vec2 vUv;
-void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
 export const BLUR = /* glsl */ `
 uniform sampler2D picture;
@@ -246,13 +246,15 @@ void main() {
 }`;
 
 /** The places around a point where the sun is asked, evenly spread over a disc. */
-const spread = (count: number, ask: string): string =>
+const spread = (count: number, ask: string): string[] =>
   Array.from({ length: count }, (_, i) => {
     const [far, angle] = [Math.sqrt((i + 0.5) / count), i * 2.399963];
     return `${ask}(vec2(${f(far * Math.cos(angle))}, ${f(far * Math.sin(angle))}));`;
-  }).join('\n  ');
+  });
 const LOOKS = 8;
 const TAPS = 20;
+/** The outermost taps go first. */
+const RIM = 5;
 
 export const PAPER = /* glsl */ `
 ${LIGHT}
@@ -290,11 +292,15 @@ float sunAt(vec3 at, vec3 n) {
 
   float most = max(${f(HIGH)} - at.z, 0.0);
   float up = 0.0, found = 0.0;
-  ${spread(LOOKS, 'LOOK')}
+  ${spread(LOOKS, 'LOOK').join('\n  ')}
   vec2 least = 1.1 / vec2(length(shadowAlong.xy * shadowTexels), length(shadowAcross.xy * shadowTexels));
   vec2 soft = max(vec2(found > 0.0 ? up / found : 0.0), least);
   float light = 0.0;
-  ${spread(TAPS, 'TAP')}
+  ${spread(TAPS, 'TAP').slice(-RIM).join('\n  ')}
+  // most places lie wholly in the sun or wholly in the shade, and five taps tell
+  if (found == 0.0 && light > ${f(RIM - 0.001)}) return 1.0;
+  if ((found == 0.0 || found == ${f(LOOKS)}) && light == 0.0) return 0.0;
+  ${spread(TAPS, 'TAP').slice(0, -RIM).join('\n  ')}
   return light / float(${TAPS});
 }
 

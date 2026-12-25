@@ -68,6 +68,9 @@ const numbered = (geometry: BufferGeometry, thing: Thing): BufferGeometry => {
 export class PaperTown {
   readonly #layout: Layout;
   readonly #light: Light;
+  readonly #pieces: Mesh;
+  readonly #screw: Mesh;
+  readonly #ground: Mesh;
   readonly #fan: Mesh;
   readonly #scale: Mesh;
   readonly #tear: Mesh;
@@ -76,17 +79,15 @@ export class PaperTown {
   #scaled = '';
   #signed = '';
 
-  constructor(layout: Layout, light: Light, shapes: ReadonlyMap<string, BufferGeometry>) {
+  constructor(layout: Layout, light: Light) {
     this.#layout = layout;
     this.#light = light;
-    const shape = (name: Thing): BufferGeometry => {
-      const found = shapes.get(name);
-      if (!found) throw new Error(`the models have no ${name}`);
-      return numbered(found, name);
-    };
-    // all that is not the page is one mesh, because each mesh costs the processor time in every picture
-    light.add(highFirst(mergeGeometries(PIECES.filter((name) => name !== 'ground').map(shape))));
-    light.add(shape('screw'), { round: true });
+    // three.js builds a shader again for a shape that lacks what the next one has, so an empty one has it too
+    const empty = (): BufferGeometry => new Card().geometry();
+    this.#pieces = light.add(empty());
+    this.#screw = light.add(empty().setAttribute('normal', new BufferAttribute(new Float32Array(), 3)), {
+      round: true,
+    });
     const folds = Array.from({ length: FOLDS }, (_, i) => [0, 1, 3, 0, 3, 2].map((k) => i * 2 + k)).flat();
     const fan = new BufferGeometry()
       .setAttribute('position', new BufferAttribute(new Float32Array((FOLDS + 1) * 6), 3))
@@ -96,10 +97,23 @@ export class PaperTown {
       )
       .setIndex(folds);
     this.#fan = light.add(numbered(fan, 'fan'));
-    this.#scale = light.add(new BufferGeometry());
-    light.add(highFirst(shape('ground')), { tears: true });
-    this.#signs = light.add(new BufferGeometry(), { drawn: true });
+    this.#scale = light.add(empty());
+    this.#ground = light.add(empty(), { tears: true });
+    this.#signs = light.add(empty(), { drawn: true });
     this.#tear = light.add(numbered(tearAt(0).card.geometry(), 'tear'), { inside: true });
+  }
+
+  /** Puts the models in. The town can be made before they are there, and its shaders are built meanwhile. */
+  fill(shapes: ReadonlyMap<string, BufferGeometry>): void {
+    const shape = (name: Thing): BufferGeometry => {
+      const found = shapes.get(name);
+      if (!found) throw new Error(`the models have no ${name}`);
+      return numbered(found, name);
+    };
+    // all that is not the page is one mesh, because each mesh costs the processor time in every picture
+    this.#pieces.geometry = highFirst(mergeGeometries(PIECES.filter((name) => name !== 'ground').map(shape)));
+    this.#screw.geometry = shape('screw');
+    this.#ground.geometry = highFirst(shape('ground'));
   }
 
   show(shown: Shown, frame: Frame): void {

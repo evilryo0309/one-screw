@@ -1,9 +1,11 @@
 import {
-  type BufferGeometry,
+  BufferGeometry,
+  Camera,
   Color,
   type DataTexture,
   DepthTexture,
   DoubleSide,
+  Float32BufferAttribute,
   HalfFloatType,
   type IUniform,
   LessEqualCompare,
@@ -25,7 +27,6 @@ import {
   type WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { COLOURS, type Colour, CUT, cutOf, PAPERS, type Paper } from './papers.ts';
 import { BLUR, EVEN, GLOW, OPEN, PAPER, SCREEN, SHAPE, SUN_SEES, VERTEX } from './shaders.ts';
 import { lightMap, pageMap, sunReach } from './shadow-map.ts';
@@ -120,7 +121,14 @@ export class Light {
   readonly #way: ShadowWay;
   readonly #scene = new Scene();
   readonly #lit: Lit[] = [];
-  readonly #quad = new FullScreenQuad();
+  /** One triangle that covers the whole screen. */
+  readonly #flat = new Mesh(
+    new BufferGeometry().setAttribute(
+      'position',
+      new Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3),
+    ),
+  );
+  readonly #flatCamera = new Camera();
   readonly #blur = overScreen(BLUR, { picture: { value: null }, way: { value: new Vector2() } });
   readonly #open;
   readonly #even;
@@ -219,10 +227,13 @@ export class Light {
     this.#cards[thing] = PAPERS.indexOf(paper);
   }
 
-  /** Builds every shader and draws one picture with each. To build one in the middle of a game would stop it. */
-  async warmUp(camera: PerspectiveCamera, sun: Vector3): Promise<void> {
+  /** Builds every shader. To build one in the middle of a game would stop it. */
+  async build(camera: PerspectiveCamera): Promise<void> {
     const { value: tear } = this.uniforms.tear;
-    const built: Promise<unknown>[] = [];
+    const built = [this.#blur, this.#open, this.#even].map((material) => {
+      this.#flat.material = material;
+      return this.#renderer.compileAsync(this.#flat, camera);
+    });
     for (const open of [0, 1]) {
       tear.w = open;
       for (const pass of ['sun', 'glow', 'shape', 'paper'] as const) {
@@ -230,10 +241,16 @@ export class Light {
         built.push(this.#renderer.compileAsync(this.#scene, camera));
       }
     }
+    tear.w = 0;
     await Promise.all(built);
+  }
+
+  /** Draws one picture with each shader, because some browsers build the last part of one only then. */
+  tryOut(camera: PerspectiveCamera): void {
+    const { value: tear } = this.uniforms.tear;
     for (const open of [1, 0]) {
       tear.w = open;
-      this.draw(camera, sun, [1, 1, 1]);
+      this.draw(camera, new Vector3(0, 0, 1), [1, 1, 1]);
     }
   }
 
@@ -312,8 +329,8 @@ export class Light {
   }
 
   #over(material: ShaderMaterial, to: WebGLRenderTarget | undefined): void {
-    this.#quad.material = material;
+    this.#flat.material = material;
     this.#renderer.setRenderTarget(to ?? null);
-    this.#quad.render(this.#renderer);
+    this.#renderer.render(this.#flat, this.#flatCamera);
   }
 }
