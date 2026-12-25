@@ -400,7 +400,19 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 
 Every picture that a script saves gets looked at. A check cannot see that a thing is ugly.
 
-Measured with the tin toy in a hidden browser on a busy PC: 2.28 MB in all, playable after 3.8 s, 95% of the frames within 17 ms, the slowest 33 ms. With the processor slowed four times it is playable after about 6 s, which is over the limit of 5 s. In a run, half of the frames then take 17 ms while the PC is calm and 50 ms while it is busy. So a weak phone is on the edge, and only a real one can tell.
+Measured in a hidden browser on a PC with a strong graphics card, at 10 Mbit/s:
+
+| First visit                           | White paper | Night lanterns |
+| ------------------------------------- | ----------- | -------------- |
+| Phone                                 | 0.50 MB     | 1.99 MB        |
+| Sideways                              | 0.50 MB     | 1.97 MB        |
+| Desktop                               | 0.50 MB     | 2.20 MB        |
+| Phone, playable after                 | 1.2 s       | 2.7 s          |
+| The same, processor four times slower | 2.2 s       | 4.0 s          |
+| Phone, slowest frame                  | 20 ms       | 19 ms          |
+| The same, processor four times slower | 50 ms       | 49 ms          |
+
+In every row 95% of the frames came within 18 ms. So a weak phone is on the edge, and only a real one can tell.
 
 ### What only a person can say
 
