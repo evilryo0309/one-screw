@@ -27,8 +27,7 @@ export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promi
   renderer.autoClear = false;
   // to ask for the errors of each shader stops the page for a second
   renderer.debug.checkShaderErrors = false;
-  const way = new URLSearchParams(location.search).get('shadow') === 'turning' ? 'turning' : 'page';
-  const light = new Light(renderer, toothOfCard(), way, THINGS.length);
+  const light = new Light(renderer, toothOfCard(), THINGS.length);
   const town = new PaperTown(layout, light);
   const camera = new PerspectiveCamera(8, 1, 10, 400);
   camera.up.set(0, 0, 1);

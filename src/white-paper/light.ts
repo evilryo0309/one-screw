@@ -29,18 +29,13 @@ import {
 } from 'three';
 import { COLOURS, type Colour, CUT, cutOf, PAPERS, type Paper } from './papers.ts';
 import { BLUR, EVEN, GLOW, OPEN, PAPER, SCREEN, SHAPE, SUN_SEES, VERTEX } from './shaders.ts';
-import { lightMap, pageMap, sunReach } from './shadow-map.ts';
-
-/** The two ways to look at the town from the sun. ?shadow= names one. */
-export type ShadowWay = 'page' | 'turning';
+import { pageMap, sunReach } from './shadow-map.ts';
 
 const SKY: Colour = [0.385, 0.365, 0.405];
 /** The page was folded into panels of A4: panel width and first fold, across and along. */
 const CREASES = [4.2, 0.35, 5.94, 0.3] as const;
 /** How far the map on the page goes beyond the screen, to catch the shadows of what stands outside it. */
 const BEYOND = [1.5, 1.25] as const;
-/** What the turning map has to hold: the page as far as anything stands on it. */
-const TOWN = [-9.5, 9.5, -6.5, 6.5] as const;
 /** Pixels of the screen for each pixel of the light that paper throws on paper. */
 const COARSE = 6;
 /** The same for the picture of how open each place is. */
@@ -118,7 +113,6 @@ class Lit {
 /** All that lights the paper: the sun with its shadows, the sky, and the paper around. */
 export class Light {
   readonly #renderer: WebGLRenderer;
-  readonly #way: ShadowWay;
   readonly #scene = new Scene();
   readonly #lit: Lit[] = [];
   /** One triangle that covers the whole screen. */
@@ -142,9 +136,8 @@ export class Light {
   readonly #cards: number[];
   readonly uniforms;
 
-  constructor(renderer: WebGLRenderer, tooth: DataTexture, way: ShadowWay, things: number) {
+  constructor(renderer: WebGLRenderer, tooth: DataTexture, things: number) {
     this.#renderer = renderer;
-    this.#way = way;
     this.places = Array.from({ length: things }, () => new Matrix4());
     this.#cards = this.places.map(() => PAPERS.indexOf('cream'));
     const depth = new DepthTexture(1, 1, UnsignedIntType);
@@ -261,14 +254,9 @@ export class Light {
 
   resize(): void {
     const size = this.#renderer.getDrawingBufferSize(new Vector2());
-    const pixels = size.x * BEYOND[0] * size.y * BEYOND[1];
     const most = this.#renderer.capabilities.maxTextureSize;
-    // both ways get the same number of pixels, so that only the way itself differs
-    const [w, h] =
-      this.#way === 'page'
-        ? [size.x * BEYOND[0], size.y * BEYOND[1]]
-        : [Math.sqrt(pixels), Math.sqrt(pixels)];
-    this.#shadow.setSize(Math.min(Math.round(w), most), Math.min(Math.round(h), most));
+    const long = (pixels: number, beyond: number): number => Math.min(Math.round(pixels * beyond), most);
+    this.#shadow.setSize(long(size.x, BEYOND[0]), long(size.y, BEYOND[1]));
     this.uniforms.shadowTexels.value.set(this.#shadow.width, this.#shadow.height);
     this.uniforms.screen.value.copy(size);
     const shrink = COARSE * this.#renderer.getPixelRatio();
@@ -281,7 +269,7 @@ export class Light {
     const { uniforms: u } = this;
     camera.updateMatrixWorld();
     const onScreen = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    const map = this.#way === 'page' ? pageMap(onScreen, sun, BEYOND) : lightMap(sun, TOWN);
+    const map = pageMap(onScreen, sun, BEYOND);
     u.shadowMatrix.value.copy(map.matrix);
     u.shadowAlong.value.copy(map.along);
     u.shadowAcross.value.copy(map.across);

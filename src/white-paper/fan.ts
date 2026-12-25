@@ -7,8 +7,8 @@ const SECONDS = 20;
 export const FOLDS = SECONDS * 2;
 const INNER = 0.13;
 const OUTER = 0.985;
-/** The amber knob that the folds are held in. */
-const HUB = 0.15;
+/** The amber knob that the folds are held in, and the hole that the screw leaves in it. */
+const HUB = { radius: 0.15, hole: 0.066 };
 /** The scale's inner and outer edge, and the edge of the card that all lies on. All in fan radii. */
 const SCALE = { from: 1.015, to: 1.355 };
 export const RIM = 1.375;
@@ -29,6 +29,8 @@ const spot = (far: number, angle: number): Spot2 => [
   far * Math.cos(angle * DEGREE),
   far * Math.sin(angle * DEGREE),
 ];
+
+const disc = (radius: number): Outline => Array.from({ length: 33 }, (_, i) => spot(radius, (i / 33) * 360));
 
 /** The folded amber paper from the first second to the hand. Two places for each fold, inside and outside. */
 export function fanPlaces(fan: FanPlan, seconds: number): Float32Array {
@@ -257,21 +259,8 @@ export function scaleCard(
   if (red) card.sheet(red, [], 0.022, 0.03, 'red');
   for (const { glyphs } of numbers)
     for (const { outline, holes } of glyphs) card.sheet(outline, holes, 0.05, 0.064, 'shade');
-  card.sheet(
-    Array.from({ length: 33 }, (_, i) => spot(HUB, (i / 33) * 360)),
-    [],
-    0.05,
-    0.15,
-    'amber',
-  );
-  // where the screw was
-  card.sheet(
-    Array.from({ length: 21 }, (_, i) => spot(0.066, (i / 21) * 360)),
-    [],
-    0.15,
-    0.152,
-    'shade',
-  );
+  card.sheet(disc(HUB.radius), [], 0.05, 0.15, 'amber');
+  card.sheet(disc(HUB.hole), [], 0.15, 0.152, 'shade');
   if (screw !== undefined) card.sheet(flag(handAt(fan, screw)), [], 0.05, 0.075, 'blue');
   return card;
 }

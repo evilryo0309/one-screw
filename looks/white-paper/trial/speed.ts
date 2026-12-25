@@ -1,5 +1,5 @@
 // How long one picture takes the processor and the graphics chip, while time runs from 0 s to 20 s and back.
-// node looks/white-paper/trial/speed.ts [way=page] [chip=low] [slower=4] [rounds=3]
+// node looks/white-paper/trial/speed.ts [chip=low] [slower=4] [rounds=3]
 import type { Page } from 'playwright-core';
 import { WINDOWS } from '../../../tools/browser.ts';
 import { openTrial } from './open.ts';
@@ -52,21 +52,19 @@ const burst = (page: Page) =>
   });
 
 const trial = await openTrial(options.chip === 'low' ? ['--force_low_power_gpu'] : []);
-const ways = options.way ? [options.way] : ['page', 'turning'];
 const slower = Number(options.slower ?? 4);
 for (let round = 0; round < Number(options.rounds ?? 3); round++)
-  for (const way of ways)
-    for (const window of ['phone', 'desktop'] as const) {
-      const page: Page = await trial.page(WINDOWS[window], `?shadow=${way}`);
-      const { best, name, size } = await burst(page);
-      if (round === 0) console.log(`${window} ${size} on ${name}`);
-      const session = await page.context().newCDPSession(page);
-      await session.send('Emulation.setCPUThrottlingRate', { rate: slower });
-      const { frames, work } = await runs(page);
-      console.log(
-        `${way} ${window}: whole picture ${best.toFixed(2)} ms at full speed; ${slower} times slower, ` +
-          `middle / 95 of 100 / worst: own work ${row(work)}, picture to picture ${row(frames)}`,
-      );
-      await page.close();
-    }
+  for (const window of ['phone', 'desktop'] as const) {
+    const page: Page = await trial.page(WINDOWS[window]);
+    const { best, name, size } = await burst(page);
+    if (round === 0) console.log(`${window} ${size} on ${name}`);
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: slower });
+    const { frames, work } = await runs(page);
+    console.log(
+      `${window}: whole picture ${best.toFixed(2)} ms at full speed; ${slower} times slower, ` +
+        `middle / 95 of 100 / worst: own work ${row(work)}, picture to picture ${row(frames)}`,
+    );
+    await page.close();
+  }
 await trial.close();

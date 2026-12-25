@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Matrix4, PerspectiveCamera, Vector3, Vector4 } from 'three';
 import type { Colour } from '../src/white-paper/papers.ts';
-import { lightMap, pageMap } from '../src/white-paper/shadow-map.ts';
+import { pageMap } from '../src/white-paper/shadow-map.ts';
 import { type FanPlan, handAt, screwTip, secondAt, sunlight, towardSun } from '../src/white-paper/sun.ts';
 
 /** Opens downwards on an upright phone, where right on the screen is +y in the layout. */
@@ -100,58 +100,43 @@ test('a map on the page can be wider than the screen', () => {
   near(wide.y, screen.y / 1.25);
 });
 
-for (const [name, mapOf] of [
-  ['on the page', (sun: Vector3) => pageMap(onScreen, sun, [1.5, 1.25])],
-  ['turning with the sun', (sun: Vector3) => lightMap(sun, [-7, 6, -4, 4])],
-] as const) {
-  test(`in a map ${name}, all that is on one ray is in one place, and the nearest to the sun is in front`, () => {
-    for (const sun of suns) {
-      const { matrix } = mapOf(sun);
-      const foot = new Vector3(1, 0.5, -0.35);
-      const [low, high] = [0.4, 3].map((up) => foot.clone().addScaledVector(sun, up / sun.z));
-      const [a, b, c] = [foot, low as Vector3, high as Vector3].map((at) => seen(matrix, at));
-      if (!a || !b || !c) throw new Error('three places');
-      near(a.x, c.x, 1e-6);
-      near(a.y, c.y, 1e-6);
-      assert.ok(-1 < c.z && c.z < b.z && b.z < a.z && a.z < 1, `${c.z} ${b.z} ${a.z}`);
-    }
-  });
+const mapOf = (sun: Vector3) => pageMap(onScreen, sun, [1.5, 1.25]);
 
-  test(`in a map ${name}, a metre up along a ray brings a place nearer by a known amount`, () => {
-    for (const sun of suns) {
-      const { matrix, rise } = mapOf(sun);
-      const foot = new Vector3(1, 0.5, -0.35);
-      const high = foot.clone().addScaledVector(sun, 1 / sun.z);
-      near((seen(matrix, high).z - seen(matrix, foot).z) / 2, rise, 1e-3);
-    }
-  });
-
-  test(`in a map ${name}, a blocker 1 m up softens the edge by the width of the sun`, () => {
-    for (const sun of suns) {
-      const { matrix, along, across } = mapOf(sun);
-      const flat = Math.hypot(sun.x, sun.y);
-      // half of 0.9 degrees, seen from 1 m up under a sun 27 degrees high
-      const half = (0.45 * Math.PI) / 180;
-      const place = (x: number, y: number) => seen(matrix, new Vector3(x, y, 0)).multiplyScalar(0.5);
-      const middle = place(0, 0);
-      const [ux, uy] = [sun.x / flat, sun.y / flat];
-      const far = half / 0.4539905 ** 2;
-      const wide = half / 0.4539905;
-      const [a, b] = [place(ux * far, uy * far).sub(middle), place(-uy * wide, ux * wide).sub(middle)];
-      near(a.distanceTo(along), 0, 2e-5);
-      near(b.distanceTo(across), 0, 2e-5);
-    }
-  });
-}
-
-test('a map that turns with the sun holds the whole town from the ground to the sails', () => {
+test('all that is on one ray is in one place of the map, and the nearest to the sun is in front', () => {
   for (const sun of suns) {
-    const { matrix } = lightMap(sun, [-7, 6, -4, 4]);
-    for (const x of [-7, 6])
-      for (const y of [-4, 4])
-        for (const z of [-0.5, 3.8]) {
-          const at = seen(matrix, new Vector3(x, y, z));
-          for (const value of [at.x, at.y, at.z]) assert.ok(Math.abs(value) <= 1.000001, `${value}`);
-        }
+    const { matrix } = mapOf(sun);
+    const foot = new Vector3(1, 0.5, -0.35);
+    const [low, high] = [0.4, 3].map((up) => foot.clone().addScaledVector(sun, up / sun.z));
+    const [a, b, c] = [foot, low as Vector3, high as Vector3].map((at) => seen(matrix, at));
+    if (!a || !b || !c) throw new Error('three places');
+    near(a.x, c.x, 1e-6);
+    near(a.y, c.y, 1e-6);
+    assert.ok(-1 < c.z && c.z < b.z && b.z < a.z && a.z < 1, `${c.z} ${b.z} ${a.z}`);
+  }
+});
+
+test('a metre up along a ray brings a place nearer by a known amount', () => {
+  for (const sun of suns) {
+    const { matrix, rise } = mapOf(sun);
+    const foot = new Vector3(1, 0.5, -0.35);
+    const high = foot.clone().addScaledVector(sun, 1 / sun.z);
+    near((seen(matrix, high).z - seen(matrix, foot).z) / 2, rise, 1e-3);
+  }
+});
+
+test('a blocker 1 m up softens the edge by the width of the sun', () => {
+  for (const sun of suns) {
+    const { matrix, along, across } = mapOf(sun);
+    const flat = Math.hypot(sun.x, sun.y);
+    // half of 0.9 degrees, seen from 1 m up under a sun 27 degrees high
+    const half = (0.45 * Math.PI) / 180;
+    const place = (x: number, y: number) => seen(matrix, new Vector3(x, y, 0)).multiplyScalar(0.5);
+    const middle = place(0, 0);
+    const [ux, uy] = [sun.x / flat, sun.y / flat];
+    const far = half / 0.4539905 ** 2;
+    const wide = half / 0.4539905;
+    const [a, b] = [place(ux * far, uy * far).sub(middle), place(-uy * wide, ux * wide).sub(middle)];
+    near(a.distanceTo(along), 0, 2e-5);
+    near(b.distanceTo(across), 0, 2e-5);
   }
 });

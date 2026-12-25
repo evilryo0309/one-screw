@@ -36,25 +36,6 @@ function measured(matrix: Matrix4, sun: Vector3): ShadowMap {
   };
 }
 
-/** The usual map: what a camera in the sun sees. Its pixels turn over the page together with the sun. */
-export function lightMap(
-  sun: Vector3,
-  [x0, x1, y0, y1]: readonly [number, number, number, number],
-): ShadowMap {
-  const right = new Vector3(-sun.y, sun.x, 0).normalize();
-  const up = new Vector3().crossVectors(sun, right);
-  const corners = [x0, x1].flatMap((x) =>
-    [y0, y1].flatMap((y) => [LOW, HIGH].map((z) => new Vector3(x, y, z))),
-  );
-  const row = (axis: Vector3, sign: 1 | -1): [number, number, number, number] => {
-    const all = corners.map((corner) => corner.dot(axis));
-    const [least, most] = [Math.min(...all), Math.max(...all)];
-    const by = (sign * 2) / (most - least);
-    return [axis.x * by, axis.y * by, axis.z * by, (-sign * (most + least)) / (most - least)];
-  };
-  return measured(new Matrix4().set(...row(right, 1), ...row(up, 1), ...row(sun, -1), 0, 0, 0, 1), sun);
-}
-
 /**
  * A map that lies on the page and is seen by the reader's own camera. Every place slides down its ray of sun to the
  * page, and from there to the screen. So a pixel of the map is a pixel of the page, and it stays there while the sun turns.

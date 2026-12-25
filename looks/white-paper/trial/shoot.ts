@@ -1,4 +1,4 @@
-// Pictures of the live look at chosen moments. node looks/white-paper/trial/shoot.ts <folder> [phone|desktop|sideways] [name ...] [way=turning]
+// Pictures of the live look at chosen moments. node looks/white-paper/trial/shoot.ts <folder> [phone|desktop|sideways] [name ...]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { WINDOWS, type WindowName } from '../../../tools/browser.ts';
@@ -22,21 +22,19 @@ const MOMENTS: Readonly<Record<string, (window: { width: number; height: number 
   undone: () => ({ accident: 1, seconds: 20, screw: { part: 'crane', at: 2 }, more: { holes: false } }),
 };
 
-const args = process.argv.slice(2);
-const [out = '.', screen = 'phone', ...names] = args.filter((arg) => !arg.includes('='));
-const way = args.find((arg) => arg.startsWith('way='))?.slice(4);
+const [out = '.', screen = 'phone', ...names] = process.argv.slice(2);
 const size = WINDOWS[screen as WindowName].viewport ?? { width: 390, height: 844 };
 mkdirSync(out, { recursive: true });
 const trial = await openTrial();
-const page = await trial.page(
-  { ...WINDOWS[screen as WindowName], ...(screen !== 'desktop' && { deviceScaleFactor: 2 }) },
-  way ? `?shadow=${way}` : '',
-);
+const page = await trial.page({
+  ...WINDOWS[screen as WindowName],
+  ...(screen !== 'desktop' && { deviceScaleFactor: 2 }),
+});
 for (const name of names.length ? names : Object.keys(MOMENTS)) {
   const asked = MOMENTS[name];
   if (!asked) throw new Error(`no moment is called ${name}`);
   await page.evaluate((what) => window.trial.show(what), asked(size));
   await page.waitForTimeout(100);
-  await page.screenshot({ path: join(out, `${screen}-${name}${way ? `-${way}` : ''}.png`) });
+  await page.screenshot({ path: join(out, `${screen}-${name}.png`) });
 }
 await trial.close();

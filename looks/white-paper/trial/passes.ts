@@ -1,14 +1,11 @@
 // Where the graphics chip spends its time: one timer for each target that is drawn to.
-// node looks/white-paper/trial/passes.ts [way=page] [window=phone] [chip=low]
+// node looks/white-paper/trial/passes.ts [window=phone] [chip=low]
 import { WINDOWS, type WindowName } from '../../../tools/browser.ts';
 import { openTrial } from './open.ts';
 
 const options = Object.fromEntries(process.argv.slice(2).map((arg) => arg.split('=')));
 const trial = await openTrial(options.chip === 'low' ? ['--force_low_power_gpu'] : []);
-const page = await trial.page(
-  WINDOWS[(options.window ?? 'phone') as WindowName],
-  `?shadow=${options.way ?? 'page'}`,
-);
+const page = await trial.page(WINDOWS[(options.window ?? 'phone') as WindowName]);
 const passes = await page.evaluate(async () => {
   const gl = document.querySelector('canvas')?.getContext('webgl2');
   const timer = gl?.getExtension('EXT_disjoint_timer_query_webgl2');

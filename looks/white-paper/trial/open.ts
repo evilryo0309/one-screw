@@ -34,13 +34,13 @@ export async function openTrial(browserArgs: readonly string[] = []) {
     : await hidden();
   return {
     browser,
-    async page(options: BrowserContextOptions, query = ''): Promise<Page> {
+    async page(options: BrowserContextOptions): Promise<Page> {
       const page = await browser.newPage(options);
       page.on('console', (message) => {
         if (message.type() !== 'log') console.log(`${message.type()}: ${message.text().slice(0, 1500)}`);
       });
       page.on('pageerror', (error) => console.log(`threw: ${error.message}`));
-      await page.goto(`${address}${query}`);
+      await page.goto(address);
       await page.waitForFunction(() => 'trial' in window, null, { timeout: 60_000 });
       return page;
     },
