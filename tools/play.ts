@@ -1,7 +1,7 @@
 // Plays the built page in a hidden browser and says what does not hold. The numbers are the checks in docs/PLAY.md.
 // node tools/play.ts [folder for the pictures] [look=<name>] [--only loading,first,through,dial,words,sound,calm,pinch,looks,hosted,language,fail,weight] [--quick]
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -39,6 +39,8 @@ mkdirSync(out, { recursive: true });
 
 const NAMES = Object.keys(WINDOWS) as WindowName[];
 const TICKS = 50;
+/** The name of the look on the page. A look that only its address opens has none, and its row begins at the first. */
+const LOOK_NOW = '#looks :is([aria-pressed="true"], button:first-child:not(:has(~ [aria-pressed="true"])))';
 const handOf = (name: WindowName): With => (name === 'desktop' ? 'mouse' : 'touch');
 
 const PER_SECOND = (10 * 1000 * 1000) / 8;
@@ -371,7 +373,7 @@ async function words(name: WindowName): Promise<void> {
     await picture(page, `${name}-looks-${language}`);
     await buttonsFit(player, name);
     // A finger of that check may have closed the row already. The name of the look on the page closes it too.
-    if (await page.locator('#looks').isVisible()) await player.press('#looks [aria-pressed="true"]');
+    if (await page.locator('#looks').isVisible()) await player.press(LOOK_NOW);
   }
 }
 
@@ -664,7 +666,12 @@ async function calm(): Promise<void> {
   await player.sharp();
   const one = await page.screenshot();
   await page.waitForTimeout(1000);
-  assert.ok(one.equals(await page.screenshot()), 'the opened page moves');
+  const other = await page.screenshot();
+  if (!one.equals(other)) {
+    writeFileSync(join(out, 'calm-1.png'), one);
+    writeFileSync(join(out, 'calm-2.png'), other);
+  }
+  assert.ok(one.equals(other), 'the opened page moves, see calm-1.png and calm-2.png');
   await player.turnTo(6.5);
   await player.place('bridge');
   await player.until('resting');
