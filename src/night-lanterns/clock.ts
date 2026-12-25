@@ -9,6 +9,8 @@ import { inScene } from './placing.ts';
 export const ROUND = 20;
 /** harbour.clock_house puts the hand this high over the glass, before the clock house is scaled. */
 const HAND = 0.075;
+/** The mark of a crash: how far it lies from the middle of the dial, and how far it reaches. In radii. */
+export const CRASH = { out: 1, reach: 0.182 };
 
 /** The dial's glass in the layout's metres. Both arrows are as long as its radius. */
 export interface Dial {
@@ -51,6 +53,15 @@ export function dialSpot(view: View, { middle, right }: Omit<Dial, 'scale' | 'up
   const [x, y] = project(view, middle);
   const [edge, low] = project(view, added(middle, right));
   return { x, y, reach: Math.hypot(edge - x, low - y) };
+}
+
+/** Where the mark of a crash lies on the dial, right and up from its middle, and how far it reaches, all in radii. */
+export function crashMark(second: number): {
+  readonly at: readonly [number, number];
+  readonly reach: number;
+} {
+  const turn = (second / ROUND) * 2 * Math.PI;
+  return { at: [CRASH.out * Math.sin(turn), CRASH.out * Math.cos(turn)], reach: CRASH.reach };
 }
 
 /** The hand's model points along its own x. */

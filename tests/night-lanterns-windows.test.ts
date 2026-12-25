@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dialSpot, onDial } from '../src/night-lanterns/clock.ts';
+import { crashMark, dialSpot, onDial, ROUND } from '../src/night-lanterns/clock.ts';
 import { frame, viewFor } from '../src/night-lanterns/framing.ts';
 import { standsOff } from '../src/night-lanterns/glows.ts';
 import { planOf } from '../src/night-lanterns/plans.ts';
@@ -88,6 +88,33 @@ for (const [width, height] of WINDOWS) {
     }
     const { far } = onDial(view, plan.dial, screw.x, screw.y);
     assert.ok(far > 1.3, `a finger on the screw is ${far} radii out and turns the dial`);
+  });
+
+  test(`the mark of a crash is plain at a glance, wherever it stands on the dial, at ${size}`, () => {
+    // the smallest phones have the smaller dial
+    const wanted = least(Math.min(width, height)) < 70 ? 18 : 24;
+    const { middle, right, up } = plan.dial;
+    for (let second = 0; second < ROUND; second += 0.5) {
+      const { at, reach } = crashMark(second);
+      assert.ok(Math.hypot(...at) - reach > 0.78, 'it covers a number, and they end at three quarters');
+      const seen = Array.from({ length: 32 }, (_, i) => {
+        const angle = (i * Math.PI) / 16;
+        const [x, y] = [at[0] + reach * Math.cos(angle), at[1] + reach * Math.sin(angle)];
+        const on = middle.map((m, k) => m + x * (right[k] ?? 0) + y * (up[k] ?? 0));
+        return project(view, on as unknown as View['at']);
+      });
+      const across = [0, 1].map((k) => {
+        const all = seen.map((point) => point[k] ?? 0);
+        return Math.max(...all) - Math.min(...all);
+      });
+      assert.ok(Math.min(...across) >= wanted, `at ${second} s it is ${Math.min(...across).toFixed(1)} px`);
+      for (const [x, y] of seen) {
+        assert.ok(x >= 0 && x <= width && y >= 0 && y <= height, `at ${second} s it is off the screen`);
+        assert.ok(!isKept(width, height, x, y), `at ${second} s it is under the words`);
+        // the Next button comes only after a save, when the mark is out, so the screw is its only neighbour
+        assert.ok(Math.hypot(x - screw.x, y - screw.y) > 22, `at ${second} s it touches the screw`);
+      }
+    }
   });
 
   test(`16 px off its hole a finger still picks the right part, and never the dial or the screw, at ${size}`, () => {

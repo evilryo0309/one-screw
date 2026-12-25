@@ -1,4 +1,5 @@
 import night from './assets/night.json' with { type: 'json' };
+import { CRASH, ROUND } from './clock.ts';
 import { HOUSES } from './houses.ts';
 
 const { half, gamma, exposure, knee, brightestLamp } = night.light;
@@ -395,21 +396,46 @@ uniform sampler2D still;
 uniform float seconds;
 uniform vec2 marks;
 ${LIGHT}
+vec2 wayTo(float mark) {
+  float a = mark / ${number(ROUND)} * 6.2831853;
+  return vec2(sin(a), cos(a));
+}
+
+/** Four rays, the long two a little turned, as the spark in the town has them. */
+float star(vec2 p) {
+  const float TURN = 0.35;
+  vec2 q = abs(mat2(cos(TURN), -sin(TURN), sin(TURN), cos(TURN)) * p);
+  float ray = max(0.24 * max(1.0 - q.x / 0.78, 0.0) - q.y, 0.24 * max(1.0 - q.y / 0.62, 0.0) - q.x);
+  return smoothstep(-0.02, 0.05, ray);
+}
+
 void main() {
   float far = length(on);
   float turn = fract(atan(on.x, on.y) / 6.2831853);
   vec3 light = lightOf(texture2D(still, onPlate()).rgb);
   vec3 glass = mix(vec3(0.62, 0.115, 0.004), vec3(1.42, 0.62, 0.075), 1.0 - smoothstep(0.0, 1.22, far * 1.16));
   float ink = clamp(light.r / glass.r, 0.0, 1.0);
-  float band = step(0.80, far) * step(far, 0.985) * step(turn, seconds / 20.0);
+  float band = step(0.80, far) * step(far, 0.985) * step(turn, seconds / ${number(ROUND)});
   vec3 done = mix(light, vec3(0.60, 0.030, 0.003) * ink, band);
   float seen = band;
-  for (int i = 0; i < 2; i++) {
-    float mark = i == 0 ? marks.x : marks.y;
-    if (mark < 0.0) continue;
-    float a = mark / 20.0 * 6.2831853;
-    float bead = 1.0 - smoothstep(0.052, 0.062, distance(on, 1.045 * vec2(sin(a), cos(a))));
-    done = mix(done, i == 0 ? vec3(2.7, 0.10, 0.05) : vec3(0.7, 1.5, 2.6), bead);
+  if (marks.x >= 0.0) {
+    // the star of the crash on a red lamp, in a dark collar that parts it from the red band
+    vec2 from = (on - ${number(CRASH.out)} * wayTo(marks.x)) / ${number(CRASH.reach)};
+    float out2 = length(from);
+    float soft = fwidth(out2);
+    float glow = 0.75 * exp(-max(out2 - 1.0, 0.0) * 4.5) * (1.0 - smoothstep(1.5, 2.0, out2));
+    done = mix(done, vec3(1.5, 0.05, 0.025), glow);
+    seen = max(seen, glow);
+    float lamp = 1.0 - smoothstep(0.80 - soft, 0.80 + soft, out2);
+    vec3 red = vec3(1.7, 0.045, 0.030) * (1.15 - 0.5 * out2 * out2);
+    red = mix(red, vec3(3.0, 2.4, 1.6), star(from));
+    float collar = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, out2);
+    done = mix(done, mix(vec3(0.006, 0.004, 0.008), red, lamp), collar);
+    seen = max(seen, collar);
+  }
+  if (marks.y >= 0.0) {
+    float bead = 1.0 - smoothstep(0.052, 0.062, distance(on, 1.045 * wayTo(marks.y)));
+    done = mix(done, vec3(0.7, 1.5, 2.6), bead);
     seen = max(seen, bead);
   }
   if (seen < 0.01) discard;

@@ -34,7 +34,7 @@ import { project } from '../../town/tap.ts';
 import type { Shown } from '../play/look.ts';
 import night from './assets/night.json' with { type: 'json' };
 import type { Assets, Seen } from './assets.ts';
-import { type Dial, handMatrix } from './clock.ts';
+import { CRASH, type Dial, handMatrix } from './clock.ts';
 import { crashOf, type Glow } from './crash.ts';
 import { beams, COVERS, halos, LIGHTENS, put, putHalo, squares, standsOff } from './glows.ts';
 import { burning, HOUSES, type House } from './houses.ts';
@@ -61,6 +61,8 @@ const PLAN = { x: [-9, 8], y: [-6, 6], pixels: [544, 384] } as const;
 /** The order in which bake.py lays the pools into their picture, three in a row, the first row on top. */
 const POOLS = ['tram', 'flour', 'boat', 'crane', 'arm', 'crate'] as const;
 const SEA = -0.35;
+/** The mark of a crash glows over the edge of the dial. In radii. */
+const DIAL_REACH = CRASH.out + 2 * CRASH.reach;
 const WAY_WIDE = 0.62;
 const RING = 1.75;
 const HUSHED = { by: 0.55, seconds: 0.25 };
@@ -189,7 +191,7 @@ export class Town {
     this.#coldGlow = glow(halos(1));
 
     this.#dial = new Mesh(
-      new PlaneGeometry(2.4, 2.4),
+      new PlaneGeometry(2 * DIAL_REACH, 2 * DIAL_REACH),
       made(shaders.DIAL_VERTEX, shaders.DIAL_FRAGMENT, { transparent: true, depthWrite: false }),
     );
     this.#dial.matrixAutoUpdate = false;
