@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { LINES, languageFor, PART_NAMES, phrases, say } from '../src/play/words.ts';
+import { LINES, languageFor, languageIn, PART_NAMES, phrases, say } from '../src/play/words.ts';
 
 const page = readFileSync(new URL('../docs/PLAY.md', import.meta.url), 'utf8');
 
@@ -24,7 +24,7 @@ test('every line says what the page says, in both languages, and no line is left
     key,
     { zh: zh?.replace('{零件}', '{part}'), en },
   ]);
-  assert.equal(words.length, 9);
+  assert.equal(words.length, 12);
   assert.equal(endings.length, 17);
   assert.deepEqual({ ...LINES }, Object.fromEntries([...words, ...endings]));
 });
@@ -61,6 +61,19 @@ test('Chinese of any kind gets Chinese, and the rest gets English', () => {
     'en',
     'en',
     'en',
+  ]);
+});
+
+test('the address may name the language, as a site that hosts the game writes it', () => {
+  assert.deepEqual(['zh-TW', 'zh', 'EN', 'en-US', 'english', 'ja', '', null].map(languageIn), [
+    'zh',
+    'zh',
+    'en',
+    'en',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
   ]);
 });
 

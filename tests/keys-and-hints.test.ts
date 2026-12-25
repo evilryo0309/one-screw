@@ -136,9 +136,48 @@ test('a screw that is carried and put back needs no words', () => {
   assert.deepEqual([player.now.screw, player.line], [{ on: 'table' }, 'pick']);
 });
 
+test('a screw that is dropped beside every hole goes back with a word and a tink', () => {
+  for (const mouse of [false, true]) {
+    const player = ready().turnTo(5);
+    const id = player.down(SCREW.x, SCREW.y, mouse);
+    player.move(id, 20, 640, mouse);
+    assert.equal(player.line, 'pick', 'nothing is wrong while the finger still carries it');
+    const before = player.heard.length;
+    player.up(id);
+    assert.deepEqual([player.state, player.now.screw, player.line], ['resting', { on: 'table' }, 'miss']);
+    assert.deepEqual(player.heard.slice(before), ['tink']);
+    assert.equal(player.turnTo(6).line, 'pick', 'the dial takes the words away');
+  }
+});
+
+test('a good drop says nothing of a miss, also right after one', () => {
+  const player = ready().turnTo(6.5);
+  const missed = player.down(SCREW.x, SCREW.y);
+  player.move(missed, 20, 640).up(missed);
+  assert.equal(player.line, 'miss');
+  const { x, y } = player.spot('bridge');
+  const id = player.down(SCREW.x, SCREW.y);
+  assert.notEqual(player.line, 'miss', 'the next try takes the words away');
+  player.move(id, x, y + 56).up(id);
+  assert.deepEqual([player.state, player.line], ['driving', undefined]);
+  player.rest();
+  assert.equal(player.line, 'saved.bridge');
+});
+
+test('a finger that pressed a part and slid off it changed its mind, and hears nothing', () => {
+  const player = ready().turnTo(5);
+  const { x, y } = player.spot('mill');
+  const id = player.down(x, y);
+  player.move(id, 20, 640).up(id);
+  assert.equal(player.line, 'pick');
+});
+
 test('a touch on the screw that the phone breaks off says nothing', () => {
   const player = ready().turnTo(5);
   player.do({ is: 'broken', id: player.down(SCREW.x, SCREW.y) });
+  assert.equal(player.line, 'pick');
+  const carried = player.down(SCREW.x, SCREW.y);
+  player.move(carried, 20, 640).do({ is: 'broken', id: carried });
   assert.equal(player.line, 'pick');
 });
 

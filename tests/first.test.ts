@@ -17,13 +17,13 @@ for (const name of looks)
 test('the player can tell the looks apart in both languages, and white paper is the one a visitor sees first', () => {
   const shown = looks
     .map((name) => ({ id: name, ...JSON.parse(readFileSync(`src/${name}/first.json`, 'utf8')) }))
+    .filter(({ place }) => place !== undefined)
     .sort((a, b) => a.place - b.place);
   assert.deepEqual(
     shown.map(({ id, place, name }) => [place, id, name?.zh, name?.en]),
     [
       [1, 'white-paper', '白紙', 'White paper'],
       [2, 'night-lanterns', '夜燈', 'Night lanterns'],
-      [3, 'tin', '鐵皮玩具', 'Tin toy'],
     ],
   );
 });

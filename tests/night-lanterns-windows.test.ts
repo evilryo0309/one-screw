@@ -14,7 +14,15 @@ import { layout, type View } from '../town/layout.ts';
 import { momentOf } from '../town/moment.ts';
 import { project } from '../town/tap.ts';
 
+/** 44 px less than a window: a site that hosts the game has its bar there. */
+const HOSTED = [
+  [390, 800],
+  [390, 620],
+  [844, 346],
+  [1280, 756],
+] as const;
 const WINDOWS = [
+  ...HOSTED,
   [390, 844],
   [390, 664],
   [360, 640],
