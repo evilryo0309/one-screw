@@ -9,6 +9,7 @@ export const LABELS = {
   accidents: { zh: '意外', en: 'Accidents' },
   accident: { zh: '第 {n} 場', en: 'Accident {n}' },
   saved: { zh: '第 {n} 場，已救回', en: 'Accident {n}, saved' },
+  look: { zh: '換外觀', en: 'Change the look' },
   sound: { zh: '聲音', en: 'Sound' },
 } as const satisfies Record<string, Readonly<Record<Language, string>>>;
 

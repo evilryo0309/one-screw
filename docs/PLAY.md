@@ -2,7 +2,7 @@
 
 The town runs and crashes. You turn time back on the dial, put your one screw into one moving part at one moment, and the town runs on. It ends well when nothing crashes and every cart still does its job.
 
-This page says how the game plays, and the checks hold it to that. The town, its parts and its three accidents are in [The town](TOWN.md). The final look is not chosen, so nothing here says how a thing is drawn. [What a look must offer](#what-a-look-must-offer) is the only link between the two. Until a look is chosen, the tin toy stands in.
+This page says how the game plays, and the checks hold it to that. The town, its parts and its three accidents are in [The town](TOWN.md). It can be drawn in more than one way, so nothing here says how a thing is drawn. [What a look must offer](#what-a-look-must-offer) is the only link between the two.
 
 Seconds in this page are town seconds, the ones on the dial, unless it says "real".
 
@@ -259,15 +259,32 @@ The language follows the browser: Chinese for any `zh`, English for the rest. A 
 
 ## Where things sit on the page
 
-| Window                             | View       | Words and buttons                                                                                    |
-| ---------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
-| Taller than wide                   | `phone`    | Buttons in y 0 to 44, the words in one line in y 44 to 64                                            |
-| Wider than tall, under 500 px high | `sideways` | The top right corner, 234 px wide and 100 px high. The words take a row for each phrase, two at most |
-| Wider than tall, the rest          | `desktop`  | The same corner                                                                                      |
+| Window                             | View       | Words and buttons                                                                                                                                         |
+| ---------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Taller than wide                   | `phone`    | Buttons in y 0 to 44, the words in one line in y 44 to 64                                                                                                 |
+| Wider than tall, under 500 px high | `sideways` | The top right corner: the buttons 264 x 44 px, and the words below them, 234 px wide and down to y 100. The words take a row for each phrase, two at most |
+| Wider than tall, the rest          | `desktop`  | The same corner                                                                                                                                           |
 
-- The buttons are `1` `2` `3`, `中/EN` and sound, each 44 px or more. All three accidents are open from the start. The one on screen is marked, and a saved one shows a screw head.
+- The buttons are `1` `2` `3`, the looks, `中/EN` and sound, each 44 px or more. All three accidents are open from the start. The one on screen is marked, and a saved one shows a screw head.
 - **Next** takes the empty place of the screw on the table, because the screw is in the town at that moment.
 - The name of a lit part sits above the finger and never leaves the screen.
+
+## Looks
+
+| Place | Folder           | 中文     | English        |
+| ----- | ---------------- | -------- | -------------- |
+| 1     | `white-paper`    | 白紙     | White paper    |
+| 2     | `night-lanterns` | 夜燈     | Night lanterns |
+| 3     | `tin`            | 鐵皮玩具 | Tin toy        |
+
+A new visitor sees the first one. `?look=<folder>` in the address goes before the player's own choice, and the choice goes before the first look.
+
+- **The palette button turns the row of buttons into three names.** Each stands on a card in the colour of its look, and the one on the page has a frame. So the names cover nothing that the buttons do not cover already. A tap on a name, a touch anywhere else, or Escape brings the buttons back.
+- **The try goes on.** The other look gets ready on a canvas of its own while the town still plays in the old one. Then it fades in at the same moment of the same run, with the same screw. The palette breathes until then. While the files are turned into a town, the page can stop for a moment.
+- **It never changes under a finger.** While one turns the dial or carries the screw, the new look waits until it lifts.
+- **Only a look that somebody asks for is downloaded.** The names and colours of all of them are in the page.
+- **The last wish counts.** If a look does not arrive, the old one stays and the names come back, so the player can try again.
+- **The choice is kept,** and an address with `?look=` in it is changed to match.
 
 ## Sound
 
@@ -298,7 +315,7 @@ The page opens at rest on the crash, with the ring, the red mark and `turn` alre
 The page keeps one entry in `localStorage`, under `one-screw`:
 
 ```json
-{ "saved": ["the second lift"], "language": "zh", "sound": true }
+{ "saved": ["the second lift"], "language": "zh", "sound": true, "look": "night-lanterns" }
 ```
 
 - An accident is saved when the hand reaches the last moment of a run where everyone arrived.
@@ -310,14 +327,14 @@ The page keeps one entry in `localStorage`, under `one-screw`:
 
 A look draws and measures. It decides nothing, writes no words, makes no sound and keeps no time. The whole interface is one file, [`src/play/look.ts`](../src/play/look.ts): a `Look` is what the page calls, and a `Shown` is everything there is to draw.
 
-Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded and everything has been drawn once. A thing that is first drawn in the middle of a game stops it for up to a second, because its shader programs are built then. `npm run play` names each program that comes late. A look is a folder beside `src/play/`, and `?look=<folder>` in the address opens it. Without a name, or with a wrong one, the tin toy opens. Only `src/page/pick-look.ts` and the first colours in `index.html` know which look it is.
+Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded and everything has been drawn once. A thing that is first drawn in the middle of a game stops it for up to a second, because its shader programs are built then. `npm run play` names each program that comes late. A look is a folder beside `src/play/`, and `?look=<folder>` in the address opens it. [Looks](#looks) says which one opens without it. The script at the top of `index.html` decides that before any code is there, and `src/page/pick-look.ts` opens it.
 
-- **`first.json` beside `look.ts`** says what the page needs before the look itself has arrived. `colour` is the page's background and theme colour. `ink` is `dark` or `light`, for the letters on it. `early` names the files to fetch at once, and may be empty.
+- **`first.json` beside `look.ts`** says what the page needs before the look itself has arrived. `place` is its place in the row of names, and 1 is for a new visitor. `name` is what the player reads. `colour` is the page's background and theme colour. `ink` is `dark` or `light`, for the letters on it. `early` names the files to fetch at once, and may be empty.
 - **The loading bar counts only files that come through `fetch`,** as models do. A picture that comes as an `<img>` is not in it. When the last byte is there the bar stands at four fifths. It breathes all the time, and it goes when the town is built.
 - **Two pixels for each CSS pixel are enough.** [What was decided](#what-was-decided-and-why) says why.
 - **Only the change of `second` counts.** So a look may turn the hand, or turn the face under a still hand.
 - **`turned`** goes from 0, where the screw touches the part, to 1, where it is home.
-- **Keep free:** in a tall window the top 64 px, in a wide one the top right 234 x 100 px. The dial and the screw need a place outside the town, and the screw's place must take a 44 px button.
+- **Keep free:** in a tall window the top 64 px, in a wide one the top right 264 x 44 px and 234 x 100 px. The dial and the screw need a place outside the town, and the screw's place must take a 44 px button.
 - **The dial** needs a radius of 70 px or more on a phone, so the hub is a target of 44 px or more. It may be only a part of the round. The scripts put their finger down and to the left of its middle, 206 degrees clockwise from the top at 0.75 of its radius, so the dial has to be open there.
 - **`holesOf` in `town/holes.ts` says where each screw hole is.** The bridge has its hole in a post, because in the open frame it came within a pixel of the tram's.
 - **The holes of signal and crane decide whether accident 3 can be played by touch.** The signal's is 1.0 up its mast and the crane's 0.45 up its cabin. So signal, crane, mill and flour cart are 40 px apart or more on the phone at every moment before a crash, and 43 px sideways. At the foot of the mast, the signal's hole would come within 18 px of the flour cart sideways.
@@ -325,12 +342,13 @@ Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. I
 
 ## Where the code goes
 
-| Folder       | What it holds                                                                              | It may import                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `src/rules/` | The town's rules, as they are                                                              | Nothing outside                                                                                    |
-| `src/play/`  | States, touches, picking, speed, endings, the two signs, words, names of sounds, `look.ts` | `src/rules/`, `town/`                                                                              |
-| `src/page/`  | Pointer, keys, buttons, the line of words, sound, saving, the frame loop                   | `src/play/`, `town/` and the look                                                                  |
-| `src/tin/`   | The tin toy, behind `openLook`                                                             | `src/play/look.ts`, the ids in `src/rules/town.ts`, `town/`, the light it was baked with, three.js |
+| Folder                                    | What it holds                                                                              | It may import                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `src/rules/`                              | The town's rules, as they are                                                              | Nothing outside                                                                                    |
+| `src/play/`                               | States, touches, picking, speed, endings, the two signs, words, names of sounds, `look.ts` | `src/rules/`, `town/`                                                                              |
+| `src/page/`                               | Pointer, keys, buttons, the line of words, sound, saving, the frame loop                   | `src/play/`, `town/` and the look                                                                  |
+| `src/tin/`                                | The tin toy, behind `openLook`                                                             | `src/play/look.ts`, the ids in `src/rules/town.ts`, `town/`, the light it was baked with, three.js |
+| `src/white-paper/`, `src/night-lanterns/` | The other two looks, behind `openLook`                                                     | `src/play/look.ts`, the ids in `src/rules/town.ts`, `town/`, three.js                              |
 
 `src/play/` has one state and one function that takes the state and an event and returns the next state. Time comes in as an event, "so many real seconds have passed". It never asks for the time, for chance or for the screen, so Node can play a whole game.
 
@@ -352,7 +370,7 @@ Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. I
 
 ### In a hidden browser, with `npm run play`
 
-It builds the page, plays it and saves pictures into `pictures/`. `node tools/play.ts <folder> --only dial,words --quick` runs a part of it on the page as it was last built. `npm run play look=<folder>` plays another look.
+It builds the page, plays it and saves pictures into `pictures/`. `node tools/play.ts <folder> --only dial,words --quick` runs a part of it on the page as it was last built. `npm run play look=<folder>` plays another look than the first one.
 
 The page writes its state on the root element as `data-state`, `data-accident`, `data-line` and `data-rests`, so a script waits for a fact and not for a time.
 
@@ -360,15 +378,16 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 13. **The same as Node.** Each ending in check 12 has the line and the last second that Node gives for the same screw.
 14. **The first minute.** With no touch at all, `turn` shows within 6 s real after the page is ready. The first touch on a part gives `late`.
 15. **The dial.** A straight drag through the middle never moves time by more than 0.5 s in one step. Tapping parts, screw and hub does what the table says.
-16. **The words fit.** Every line in both languages stays inside its place at all four sizes, on one line in a tall window. Buttons are 44 px or more, and none covers a hole, the dial or the town.
+16. **The words fit.** Every line in both languages stays inside its place at all four sizes, on one line in a tall window. Buttons are 44 px or more, and none covers a hole, the dial, a word or the town, also with the row of looks open.
 17. **Sound.** Nothing sounds before the first touch, and the loudspeaker is opened before it. Once that touch ends the dial ticks, and with the sound off nothing sounds.
 18. **Reduced motion.** Two pictures of the opened page, one second apart, are the same.
-19. **Reload.** Saved accidents, language and sound come back.
+19. **Reload.** Saved accidents, language and sound come back. The look is in check 25.
 20. **Weight and speed.** 3 MB or less in all, playable within 5 s at 10 Mbit/s. On the phone, sideways and on the desktop, no frame takes more than 50 ms while the dial turns, the first touch of the page included, or while a run plays. 95% of them take 25 ms or less on the dial and 17 ms or less in a run. Other work on the PC makes a page slower and never faster, so the best of three starts and of up to six runs counts. On a PC that is busy all the time this check can still fail, and an empty page fails there too. Then run `--only weight` again.
 21. **Quiet.** No error, no warning, no request to any other address, and no shader program that is built after the start.
 22. **First colours.** Before the first picture the page has the background and theme colour of its look, and fetches early only the files of that look. The look takes those files before it makes its renderer.
 23. **The bar.** It fills as the files arrive, never goes back, and is gone when the town is there.
 24. **Two fingers.** A pinch makes the page larger and smaller again, also one that starts on the buttons. While a finger turns the dial or carries the screw, a second finger does not zoom. The last step, a page with nothing but the dial in it, runs only with the tin toy, because it needs a round dial with free table under it.
+25. **Looks.** In the middle of a try the look changes by touch, and accident, second, screw and run stay the same. The try can then be saved in the new look. Nothing of another look is downloaded before it is chosen. The choice survives a reload, `?look=` goes before it, a finger on the dial holds the change back, the last wish counts, and a look that does not arrive leaves the old one.
 
 Every picture that a script saves gets looked at. A check cannot see that a thing is ugly.
 
@@ -391,7 +410,7 @@ Measured with the tin toy in a hidden browser on a busy PC: 2.28 MB in all, play
 | The signs are true in every accident | A sign that shows up only near the answer would play the game for the player                                                                                                                                                                                                                                                             |
 | Two pixels for each CSS pixel        | At three, a phone draws 2.25 times as many pixels, and side by side the pictures look the same. With the processor slowed four times the frames were the same at both, because the pixels are not its work. The graphics chip of this PC took 0 to 15% less time at two. A weak chip and its memory gain more, but no phone was measured |
 | Two fingers zoom the page            | Some people need the zoom to read the lines. So it works everywhere, and stops only while a finger turns the dial or carries the screw                                                                                                                                                                                                   |
-| Play and look share one interface    | Other looks are being drawn. One of them can replace the tin toy without a change in the play code                                                                                                                                                                                                                                       |
+| Play and look share one interface    | There are three looks, and a player can change them in the middle of a try without a word to the play code                                                                                                                                                                                                                               |
 
 Left out of the first version, on purpose:
 

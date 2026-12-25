@@ -3,6 +3,8 @@ import { defineConfig, type Plugin } from 'vite';
 
 /** src/<look>/first.json: the page until the first picture, before any code is there. */
 interface First {
+  /** Its place in the row of looks. 1 is for a new visitor. */
+  readonly place?: number;
   /** The page and the bars of the browser. */
   readonly colour?: string;
   readonly ink?: 'dark' | 'light';
@@ -38,10 +40,14 @@ const firstLooks: Plugin = {
         return address;
       };
       const table = Object.fromEntries(
-        Object.entries(firsts()).map(([name, { early = [], ...first }]) => [
-          name,
-          { ...first, early: early.map((file) => addressOf(`src/${name}/${file}`)) },
-        ]),
+        Object.entries(firsts())
+          .sort(
+            ([, a], [, b]) => (a.place ?? Number.POSITIVE_INFINITY) - (b.place ?? Number.POSITIVE_INFINITY),
+          )
+          .map(([name, { early = [], colour, ink }]) => [
+            name,
+            { colour, ink, early: early.map((file) => addressOf(`src/${name}/${file}`)) },
+          ]),
       );
       return html.replace("'%FIRST LOOKS%'", () => JSON.stringify(table));
     },

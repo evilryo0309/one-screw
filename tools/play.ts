@@ -1,5 +1,5 @@
 // Plays the built page in a hidden browser and says what does not hold. The numbers are the checks in docs/PLAY.md.
-// node tools/play.ts [folder for the pictures] [look=<name>] [--only loading,first,through,dial,words,sound,calm,pinch,fail,weight] [--quick]
+// node tools/play.ts [folder for the pictures] [look=<name>] [--only loading,first,through,dial,words,sound,calm,pinch,looks,fail,weight] [--quick]
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,6 +25,8 @@ assert.ok(
   `there is no look ${look}`,
 );
 const query = look ? `?look=${look}` : '';
+/** The look that a visitor sees first. */
+const FIRST_LOOK = 'white-paper';
 const out =
   positionals.find((word) => !word.startsWith(LOOK)) ??
   fileURLToPath(new URL('../pictures/', import.meta.url));
@@ -125,7 +127,7 @@ async function playThrough(name: WindowName, how: With): Promise<void> {
 
 /** 22: until the first picture the page has the colours of the look, and asks only for what that look needs. */
 async function firstColours(): Promise<void> {
-  const file = new URL(`../src/${look ?? 'tin'}/first.json`, import.meta.url);
+  const file = new URL(`../src/${look ?? FIRST_LOOK}/first.json`, import.meta.url);
   const wanted = JSON.parse(readFileSync(file, 'utf8'));
   const context = await browser.newContext(WINDOWS.phone);
   const page = await context.newPage();
@@ -312,18 +314,33 @@ async function words(name: WindowName): Promise<void> {
     await player.until('resting');
     await player.takeOut();
   }
+  await buttonsFit(player, name);
+  await player.press('#look');
+  await picture(page, `${name}-looks`);
+  await buttonsFit(player, name);
+}
+
+/** The buttons on the page are large enough, on the page, and lie on no hole, on no dial and on no word. */
+async function buttonsFit(player: BrowserPlayer, name: WindowName): Promise<void> {
+  const { page } = player;
   const { wrong, near } = await page.evaluate(() => {
     const next = document.getElementById('next') as HTMLElement;
     next.hidden = false;
     const boxOf = (node: Element) => node.getBoundingClientRect();
     const holes = [...document.querySelectorAll('#parts button')].map(boxOf);
-    const buttons = [...document.querySelectorAll<HTMLElement>('header button, #next')];
+    const buttons = [...document.querySelectorAll<HTMLElement>('header button, #next')].filter((button) =>
+      button.checkVisibility(),
+    );
+    const words = boxOf(document.getElementById('line') as HTMLElement);
     const wrong = buttons.flatMap((button) => {
       const { left, right, top, bottom, width, height } = boxOf(button);
       const inside = (x: number, y: number) => x > left && x < right && y > top && y < bottom;
       const covers = holes.some((hole) => inside(hole.x + hole.width / 2, hole.y + hole.height / 2));
       const off = left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
-      return width < 44 || height < 44 || covers || off ? [`${button.id || button.textContent}`] : [];
+      const onWords = right > words.left && left < words.right && bottom > words.top && top < words.bottom;
+      return width < 44 || height < 44 || covers || off || onWords || button.scrollWidth > width
+        ? [`${button.id || button.textContent}`]
+        : [];
     });
     const dial = boxOf(document.getElementById('dial') as HTMLElement);
     const [middleX, middleY] = [dial.x + dial.width / 2, dial.y + dial.height / 2];
@@ -352,6 +369,164 @@ async function words(name: WindowName): Promise<void> {
     await player.frames();
     assert.notEqual(state, 'turning', `${name}: ${button} lies on the dial`);
   }
+  await page.evaluate(() => {
+    for (const button of document.querySelectorAll<HTMLElement>('header button, #next'))
+      button.style.visibility = '';
+    (document.getElementById('next') as HTMLElement).hidden = true;
+  });
+}
+
+/** 25: a player changes the look in the middle of a try, and the try, the choice and the line stay as they are. */
+async function looks(): Promise<void> {
+  const asked: string[] = [];
+  const chinese = { ...WINDOWS.phone, locale: 'zh-TW' };
+  const visit = await openPage(browser, site.address, chinese, async (page) => {
+    page.on('request', (request) => asked.push(request.url()));
+  });
+  opened.push({ what: 'looks', page: visit });
+  const { page } = visit;
+  const player = new BrowserPlayer(page, 'touch');
+  const openAt = async (address: string): Promise<void> => {
+    await page.goto(address);
+    await page.waitForSelector(':root[data-state]', { state: 'attached' });
+  };
+  const shown = () => page.evaluate(() => document.documentElement.dataset.look);
+  const chip = (id: string) => `#looks [value="${id}"]`;
+  const choose = async (id: string): Promise<void> => {
+    await player.press('#look');
+    await player.press(chip(id));
+  };
+  const arrives = (id: string) =>
+    page.waitForFunction(
+      (id) =>
+        document.documentElement.dataset.look === id && document.querySelectorAll('canvas').length === 1,
+      id,
+      { timeout: 60_000 },
+    );
+  const tryOf = async () => {
+    const { accident, seconds, last, state } = await player.seen();
+    return { accident, seconds, last, state };
+  };
+
+  assert.equal(await shown(), FIRST_LOOK, 'what a visitor sees first');
+  await player.untilLine('turn');
+  await player.until('resting');
+  await player.turnTo(4);
+  await player.place('mill');
+  await player.until('resting');
+  await player.turnTo(8);
+  const before = await tryOf();
+  assert.ok(Math.abs(before.seconds - 8) < 0.03);
+  assert.ok(before.last > 12.72, 'the screw is in the mill');
+
+  const first = asked.length;
+  await player.press('#look');
+  await page.waitForTimeout(500);
+  assert.equal(asked.length, first, 'to see the names of the looks downloads nothing');
+  assert.equal(asked.filter((url) => url.endsWith('.glb')).length, 1, 'a visit brings one town');
+  assert.deepEqual(await page.locator('#looks button').allTextContents(), ['白紙', '夜燈', '鐵皮玩具']);
+  assert.deepEqual(
+    await page.locator('#looks button').evaluateAll((all) => all.map((one) => one.ariaPressed)),
+    ['true', 'false', 'false'],
+  );
+  await player.press(chip('night-lanterns'));
+  await arrives('night-lanterns');
+  assert.deepEqual(await tryOf(), before, 'the try goes on in the new look');
+  const { ink, theme } = await page.evaluate(() => ({
+    ink: document.documentElement.dataset.ink,
+    theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content,
+  }));
+  assert.deepEqual([ink, theme], ['light', '#0b1836']);
+  await player.sharp();
+  await picture(page, 'looks-1-night');
+  await player.takeOut();
+  assert.ok(Math.abs((await player.seen()).seconds - 4) < 0.03, 'a tap on the new town takes the screw back');
+  await player.turnTo(6.5);
+  await player.place('bridge');
+  await player.until('resting');
+  assert.equal((await player.seen()).line, 'saved.bridge');
+
+  await page.reload();
+  await page.waitForSelector(':root[data-state]', { state: 'attached' });
+  assert.equal(await shown(), 'night-lanterns', 'the choice is kept');
+  await openAt(`${site.address}?look=tin`);
+  assert.equal(await shown(), 'tin', 'the address goes before the choice');
+  await player.until('resting');
+
+  // A finger that holds the dial keeps it until it lifts.
+  const { x, y, r } = await player.middleOf('#dial');
+  const down = Promise.withResolvers<void>();
+  await page.route('**/*.glb', async (route) => {
+    await down.promise;
+    await route.continue();
+  });
+  await choose('white-paper');
+  await player.finger('down', x + r * 0.7, y);
+  down.resolve();
+  await page.waitForFunction(() => document.documentElement.dataset.coming === 'ready', null, {
+    timeout: 60_000,
+  });
+  await player.finger('move', x, y + r * 0.7);
+  await player.frames();
+  const { state, seconds } = await player.seen();
+  assert.deepEqual([state, await shown()], ['turning', 'tin'], 'the look does not change under a finger');
+  await player.finger('up', x, y + r * 0.7);
+  await arrives('white-paper');
+  assert.equal((await player.seen()).seconds, seconds);
+  await page.unroute('**/*.glb');
+  await page.reload();
+  await page.waitForSelector(':root[data-state]', { state: 'attached' });
+  assert.equal(await shown(), 'white-paper', 'the choice goes before the old address');
+
+  // The last wish counts, and what is no longer wanted leaves nothing behind.
+  await player.until('resting');
+  await choose('night-lanterns');
+  await choose('white-paper');
+  await page.waitForTimeout(4000);
+  await arrives('white-paper');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.coming), '');
+
+  // By keys: Escape closes the row and leaves the screw where it is.
+  await player.place('mill');
+  await player.until('resting');
+  const { last } = await player.seen();
+  await page.locator('#look').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await player.frames();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'look');
+  assert.deepEqual([(await player.seen()).last, await page.locator('#looks').isVisible()], [last, false]);
+  await player.press('#language');
+  await player.press('#look');
+  assert.deepEqual(await page.locator('#looks button').allTextContents(), [
+    'White paper',
+    'Night lanterns',
+    'Tin toy',
+  ]);
+  await page.context().close();
+}
+
+/** 25 too: a look that does not arrive leaves the player with the one on the page, and with the names to choose again. */
+async function lostLook(): Promise<void> {
+  // This page has a failed file, so the check for errors does not count it.
+  const { page } = await openPage(browser, site.address, WINDOWS.phone);
+  const player = new BrowserPlayer(page, 'touch');
+  await player.untilLine('turn');
+  await player.until('resting');
+  await page.route('**/*.glb', (route) => route.abort());
+  await player.press('#look');
+  await player.press('#looks [value="tin"]');
+  await page.waitForSelector('#looks:not([hidden])');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.look), FIRST_LOOK);
+  await player.turnTo(3);
+  assert.ok(Math.abs((await player.seen()).seconds - 3) < 0.03, 'the town still follows the finger');
+  assert.equal(
+    await page.locator('#looks').isVisible(),
+    false,
+    'a touch on the town closes the row of names',
+  );
+  assert.equal(await page.locator('canvas').count(), 1);
+  await page.context().close();
 }
 
 /**
@@ -473,8 +648,8 @@ async function pinch(): Promise<void> {
   assert.deepEqual([carried, await scale()], ['aiming', 1], 'a second finger leaves the screw alone');
 
   // This last step tests the page and not the look. It needs a whole round dial with free table under it.
-  if (look && look !== 'tin')
-    return console.log(`  pinch: ${look} skips the page with nothing but the dial in it`);
+  if (look !== 'tin')
+    return console.log(`  pinch: ${look ?? FIRST_LOOK} skips the page with nothing but the dial in it`);
   await twoFingers([x, y + r * 1.34], [x + 20, y + r * 1.34], [x + 20, y - r * 1.4]);
   const seen = await page.evaluate(() => {
     const { offsetLeft: left = 0, offsetTop: top = 0, width = 0, height = 0 } = visualViewport ?? {};
@@ -603,6 +778,10 @@ const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
   sound,
   calm,
   pinch,
+  looks: async () => {
+    await looks();
+    await lostLook();
+  },
   fail,
   through: async () => {
     await Promise.all([playThrough('phone', 'touch'), playThrough('desktop', 'keys')]);

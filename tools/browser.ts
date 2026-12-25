@@ -65,12 +65,17 @@ export interface Opened {
   readonly ready: number;
 }
 
-/** To build a shader program takes up to a second and stops the page, so all of them have to be there at the start. */
+/**
+ * To build a shader program takes up to a second and stops the page, so all of them have to be there before a look
+ * shows its first picture.
+ */
 function warnOfLatePrograms(): void {
   const { linkProgram } = WebGL2RenderingContext.prototype;
   WebGL2RenderingContext.prototype.linkProgram = function (program) {
     const { state, accident, line } = document.documentElement.dataset;
-    if (state) console.warn(`a shader program too late: accident ${accident}, ${state}, line ${line}`);
+    const coming = this.canvas instanceof HTMLCanvasElement && this.canvas.classList.contains('coming');
+    if (state && !coming)
+      console.warn(`a shader program too late: accident ${accident}, ${state}, line ${line}`);
     linkProgram.call(this, program);
   };
 }

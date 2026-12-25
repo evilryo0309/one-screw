@@ -1,1 +1,7 @@
-{ "colour": "#f6eee0", "ink": "dark", "early": ["assets/town.glb"] }
+{
+  "place": 1,
+  "name": { "zh": "白紙", "en": "White paper" },
+  "colour": "#f6eee0",
+  "ink": "dark",
+  "early": ["assets/town.glb"]
+}

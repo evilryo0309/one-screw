@@ -14,6 +14,20 @@ for (const name of looks)
     for (const file of early) assert.ok(existsSync(`src/${name}/${file}`), `${file} is not there`);
   });
 
+test('the player can tell the looks apart in both languages, and white paper is the one a visitor sees first', () => {
+  const shown = looks
+    .map((name) => ({ id: name, ...JSON.parse(readFileSync(`src/${name}/first.json`, 'utf8')) }))
+    .sort((a, b) => a.place - b.place);
+  assert.deepEqual(
+    shown.map(({ id, place, name }) => [place, id, name?.zh, name?.en]),
+    [
+      [1, 'white-paper', '白紙', 'White paper'],
+      [2, 'night-lanterns', '夜燈', 'Night lanterns'],
+      [3, 'tin', '鐵皮玩具', 'Tin toy'],
+    ],
+  );
+});
+
 test('the tin toy asks for its town at once, because that file is most of what it waits for', () => {
   const { early } = JSON.parse(readFileSync('src/tin/first.json', 'utf8'));
   assert.deepEqual(early, ['assets/town.glb']);

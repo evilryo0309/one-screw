@@ -1,1 +1,7 @@
-{ "colour": "#0b1836", "ink": "light", "early": ["assets/town.glb"] }
+{
+  "place": 2,
+  "name": { "zh": "夜燈", "en": "Night lanterns" },
+  "colour": "#0b1836",
+  "ink": "light",
+  "early": ["assets/town.glb"]
+}

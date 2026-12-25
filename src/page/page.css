@@ -26,7 +26,9 @@ body {
 }
 
 canvas {
-  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 100vw;
   height: 100dvh;
   touch-action: pinch-zoom;
@@ -35,6 +37,11 @@ canvas {
 }
 :root[data-state] canvas {
   opacity: 1;
+}
+/* A look that is still being built lies over the old one, and nobody sees or touches it. */
+:root[data-state] canvas.coming {
+  opacity: 0;
+  pointer-events: none;
 }
 :root:not([data-state]) :is(#dial, #parts, #next, header) {
   visibility: hidden;
@@ -96,6 +103,41 @@ header svg {
 #sound[aria-pressed="true"] .mute,
 #sound[aria-pressed="false"] .waves {
   display: none;
+}
+
+header [hidden] {
+  display: none;
+}
+
+:root[data-coming]:not([data-coming=""]) #look {
+  animation: breathe 0.8s ease-in-out infinite alternate;
+}
+#looks {
+  width: 100%;
+}
+#looks button {
+  position: relative;
+  flex: 1;
+  padding: 0 4px;
+  color: #1f2743;
+  font-size: 14px;
+  line-height: 1.1;
+}
+#looks button[data-ink="light"] {
+  color: #fffaf0;
+}
+/* Each name stands on a card in the colour of its look. The one on the page has a frame. */
+#looks button::before {
+  content: "";
+  position: absolute;
+  inset: 4px 3px;
+  z-index: -1;
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+#looks button[aria-pressed="true"]::before {
+  box-shadow: 0 0 0 2.5px var(--ink);
 }
 
 #accidents button {
@@ -223,7 +265,7 @@ header svg {
 @media (orientation: landscape) {
   header {
     left: auto;
-    width: 234px;
+    width: 264px;
   }
   #line {
     top: 46px;
@@ -250,6 +292,7 @@ header svg {
 @media (prefers-reduced-motion: reduce) {
   canvas,
   #loading,
+  :root[data-coming]:not([data-coming=""]) #look,
   :root[data-state] #loading {
     animation: none;
     transition: none;

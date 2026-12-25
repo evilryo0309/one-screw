@@ -1,20 +1,24 @@
 import { layout } from '../../town/layout.ts';
 import { type Event as GameEvent, next, start } from '../play/game.ts';
+import type { Look } from '../play/look.ts';
 import { restless, shownOf } from '../play/shown.ts';
 import { type Language, languageFor } from '../play/words.ts';
-import { watchFingers } from './fingers.ts';
+import { openChooser } from './chooser.ts';
+import { guardZoom, watchFingers } from './fingers.ts';
 import { eventOf } from './keys.ts';
 import { openPanel } from './panel.ts';
-import { openLook } from './pick-look.ts';
+import { CHOICES, openLook } from './pick-look.ts';
 import { keep, kept, type Store } from './saving.ts';
 import { Speaker } from './sound.ts';
 import { fillWhile } from './waiting.ts';
 
 /** A clock that starts again after a rest has no last picture to count from. */
 const FIRST_FRAME = 1 / 60;
+/** The old look is gone from the page after so many milliseconds. page.css fades the new one in. */
+const FADES = 450;
 
 const root = document.documentElement;
-const canvas = document.querySelector('canvas') as HTMLCanvasElement;
+let canvas = document.querySelector('canvas') as HTMLCanvasElement;
 const store = ((): Store | undefined => {
   try {
     return localStorage;
@@ -30,13 +34,17 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let game = start({ saved: last.saved, calm: calm.matches });
 
 const panel = openPanel((event) => send(event));
+const chooser = openChooser(CHOICES, (id) => void fetchLook(id));
+chooser.mark(root.dataset.look ?? '');
 panel.speak(language);
+chooser.speak(language);
 panel.hear(speaker.on);
 panel.write({ key: 'name' });
 const bar = document.querySelector('progress') as HTMLProgressElement;
 // The files of the look are asked for first, so that they arrive meanwhile.
 setTimeout(() => speaker.open());
-const look = await fillWhile(bar, () => openLook(canvas, layout)).catch((error: unknown) => {
+let onPage = root.dataset.look ?? '';
+let look = await fillWhile(bar, () => openLook(onPage, canvas, layout)).catch((error: unknown) => {
   panel.write({ key: 'fail' });
   throw error;
 });
@@ -46,7 +54,9 @@ let asked = false;
 let before: number | undefined;
 let drawn = '';
 
-const save = (): void => keep(store, { saved: game.saved, language, sound: speaker.on });
+let { look: chosen } = last;
+const save = (): void =>
+  keep(store, { saved: game.saved, language, sound: speaker.on, ...(chosen && { look: chosen }) });
 const send = (event: GameEvent): void => {
   const { saved } = game;
   game = next(game, event);
@@ -65,6 +75,7 @@ function frame(now: number): void {
     send({ is: 'pass', seconds: before === undefined ? FIRST_FRAME : (now - before) / 1000 });
     before = now;
   } else before = undefined;
+  if (coming?.look && !game.finger) changeLook(coming.id, coming.canvas, coming.look);
   const { doing } = game;
   speaker.purr(doing.is === 'running' || doing.is === 'opening' ? doing.speed : 0);
 
@@ -80,7 +91,65 @@ function frame(now: number): void {
   if (!rests) ask();
 }
 
-const pointer = watchFingers(canvas, look, () => game, send);
+/** The look that the player has chosen, until it is on the page. It has its own canvas, over the one in use. */
+let coming: { readonly id: string; readonly canvas: HTMLCanvasElement; look?: Look } | undefined;
+
+/** Phones allow only a few canvases that draw, so one that is done gives its memory back at once. */
+const discard = (done: HTMLCanvasElement): void => {
+  done.remove();
+  done.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+};
+/** A look that is still being built needs its canvas until it is done. fetchLook takes that one away. */
+const forget = (): void => {
+  if (coming?.look) discard(coming.canvas);
+  coming = undefined;
+  root.dataset.coming = '';
+};
+
+/** Gets another look ready while the game goes on in the one on the page. */
+async function fetchLook(id: string): Promise<void> {
+  forget();
+  if (id === onPage) return;
+  const over = canvas.cloneNode() as HTMLCanvasElement;
+  over.className = 'coming';
+  canvas.after(over);
+  const wish: typeof coming = { id, canvas: over };
+  coming = wish;
+  root.dataset.coming = 'loading';
+  try {
+    const ready = await openLook(id, over, layout);
+    if (coming !== wish) return discard(over);
+    wish.look = ready;
+    root.dataset.coming = 'ready';
+    ask();
+  } catch (error) {
+    console.info(`the look ${id} did not open`, error);
+    discard(over);
+    if (coming !== wish) return;
+    forget();
+    chooser.open();
+  }
+}
+
+/** The new look draws the very moment that the old one shows, so a try goes on as if nothing had happened. */
+function changeLook(id: string, to: HTMLCanvasElement, ready: Look): void {
+  const old = canvas;
+  setTimeout(() => discard(old), FADES);
+  [canvas, look, onPage, chosen, drawn, coming] = [to, ready, id, id, '', undefined];
+  canvas.className = '';
+  watchCanvas();
+  const colour = CHOICES.find((choice) => choice.id === id)?.colour ?? '';
+  Object.assign(root.dataset, { look: id, ink: look.ink, coming: '' });
+  root.style.background = colour;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour);
+  chooser.mark(id);
+  const address = new URL(location.href);
+  if (address.searchParams.has('look')) {
+    address.searchParams.set('look', id);
+    history.replaceState(history.state, '', address);
+  }
+  save();
+}
 
 addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -92,6 +161,7 @@ addEventListener('keydown', (event) => {
 document.getElementById('language')?.addEventListener('click', () => {
   language = language === 'zh' ? 'en' : 'zh';
   panel.speak(language);
+  chooser.speak(language);
   save();
   ask();
 });
@@ -103,10 +173,18 @@ document.getElementById('sound')?.addEventListener('click', () => {
 for (const type of ['pointerup', 'click', 'keydown']) addEventListener(type, () => speaker.wake(), true);
 document.addEventListener('visibilitychange', () => speaker.hush(document.hidden));
 calm.addEventListener('change', () => send({ is: 'calm', calm: calm.matches }));
-canvas.addEventListener('webglcontextrestored', () => location.reload());
+guardZoom(() => game);
 
-new ResizeObserver(() => {
+const resized = new ResizeObserver(() => {
   look.fit(canvas.clientWidth, canvas.clientHeight);
   drawn = '';
   ask();
-}).observe(canvas);
+});
+let pointer: ReturnType<typeof watchFingers>;
+function watchCanvas(): void {
+  pointer = watchFingers(canvas, look, send);
+  canvas.addEventListener('webglcontextrestored', () => location.reload());
+  resized.disconnect();
+  resized.observe(canvas);
+}
+watchCanvas();

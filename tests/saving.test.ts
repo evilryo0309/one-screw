@@ -36,6 +36,14 @@ test('what was kept comes back, under one key', () => {
   assert.deepEqual(kept(store), entry);
 });
 
+test('the look that the player chose comes back, and nothing stands there until one is chosen', () => {
+  const store = storeOf(null);
+  keep(store, { ...EMPTY, look: 'night-lanterns' });
+  assert.equal(store.text, '{"saved":[],"sound":true,"look":"night-lanterns"}');
+  assert.deepEqual(kept(store), { ...EMPTY, look: 'night-lanterns' });
+  assert.deepEqual(kept(storeOf('{"look":7}')), EMPTY);
+});
+
 test('a missing or a broken entry counts as empty', () => {
   for (const text of [null, '', '{', 'null', '7', '"zh"', '[]', '{"saved":7,"language":"fr","sound":"yes"}'])
     assert.deepEqual(kept(storeOf(text)), EMPTY, `${text}`);

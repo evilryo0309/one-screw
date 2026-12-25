@@ -13,11 +13,22 @@ const zooms = ({ doing }: Game): boolean =>
   (visualViewport?.scale ?? 1) > 1 ||
   !(doing.is === 'turning' || (doing.is === 'aiming' && doing.tip !== undefined));
 
+/** Keeps the page from zooming at the wrong moment. */
+export function guardZoom(now: () => Game): void {
+  for (const type of ['touchstart', 'touchmove'] as const)
+    addEventListener(
+      type,
+      (event) => {
+        if (event.touches.length > 1 && event.cancelable && !zooms(now())) event.preventDefault();
+      },
+      { capture: true, passive: false },
+    );
+}
+
 /** Turns fingers and the mouse on the canvas into events of the game. Returns where the last one was. */
 export function watchFingers(
   canvas: HTMLCanvasElement,
   look: Look,
-  now: () => Game,
   send: (event: GameEvent) => void,
 ): () => Pointer {
   let last: Pointer = { x: 0, y: 0, mouse: true };
@@ -46,14 +57,6 @@ export function watchFingers(
   };
   canvas.addEventListener('pointerup', over('up'));
   canvas.addEventListener('pointercancel', over('broken'));
-  for (const type of ['touchstart', 'touchmove'] as const)
-    addEventListener(
-      type,
-      (event) => {
-        if (event.touches.length > 1 && event.cancelable && !zooms(now())) event.preventDefault();
-      },
-      { capture: true, passive: false },
-    );
   canvas.addEventListener('pointerleave', () => send({ is: 'away' }));
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   return () => last;

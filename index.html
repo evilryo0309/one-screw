@@ -12,10 +12,19 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/page/page.css" />
     <script>
-      // vite.config.ts puts src/<look>/first.json of every look here.
+      // vite.config.ts puts src/<look>/first.json of every look here, the one for a new visitor first.
       const looks = '%FIRST LOOKS%';
-      const { colour = '', ink = 'dark', early } =
-        looks[new URLSearchParams(location.search).get('look')] ?? looks.tin;
+      const chosen = () => {
+        try {
+          return JSON.parse(localStorage.getItem('one-screw')).look;
+        } catch {}
+      };
+      const look =
+        [new URLSearchParams(location.search).get('look'), chosen()].find((name) =>
+          Object.hasOwn(looks, name),
+        ) ?? Object.keys(looks)[0];
+      const { colour = '', ink = 'dark', early } = looks[look];
+      document.documentElement.dataset.look = look;
       document.documentElement.style.background = colour;
       document.documentElement.dataset.ink = ink;
       document.querySelector('meta[name="theme-color"]').content = colour;
@@ -38,6 +47,14 @@
     <header>
       <div id="accidents"></div>
       <div>
+        <button id="look" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M12 3a9 9 0 0 0 0 18c1.4 0 2.2-1 2.2-2.1 0-1.4-1-1.6-1-2.7 0-.9.7-1.5 1.7-1.5h2A4.2 4.2 0 0 0 21 10.5C21 6.3 17 3 12 3ZM7.2 13.6a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm2.4-4.6a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm5 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"
+            />
+          </svg>
+        </button>
         <button id="language" type="button"></button>
         <button id="sound" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -47,6 +64,7 @@
           </svg>
         </button>
       </div>
+      <div id="looks" hidden></div>
     </header>
     <p id="line" role="status"></p>
     <progress id="loading" value="0"></progress>
