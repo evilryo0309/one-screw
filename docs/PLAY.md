@@ -312,7 +312,7 @@ A look draws and measures. It decides nothing, writes no words, makes no sound a
 Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded and everything has been drawn once. A thing that is first drawn in the middle of a game stops it for up to a second, because its shader programs are built then. `npm run play` names each program that comes late. A look is a folder beside `src/play/`, and `?look=<folder>` in the address opens it. Without a name, or with a wrong one, the tin toy opens. Only `src/page/pick-look.ts` and the first colours in `index.html` know which look it is.
 
 - **`first.json` beside `look.ts`** says what the page needs before the look itself has arrived. `colour` is the page's background and theme colour. `ink` is `dark` or `light`, for the letters on it. `early` names the files to fetch at once, and may be empty.
-- **The loading bar counts only files that come through `fetch`,** as models do. A picture that comes as an `<img>` is not in it. When the last byte is there the bar is full and breathes until the town is built.
+- **The loading bar counts only files that come through `fetch`,** as models do. A picture that comes as an `<img>` is not in it. When the last byte is there the bar stands at four fifths. It breathes all the time, and it goes when the town is built.
 - **Two pixels for each CSS pixel are enough.** [What was decided](#what-was-decided-and-why) says why.
 - **Only the change of `second` counts.** So a look may turn the hand, or turn the face under a still hand.
 - **`turned`** goes from 0, where the screw touches the part, to 1, where it is home.
