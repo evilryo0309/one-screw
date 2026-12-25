@@ -25,7 +25,7 @@ export type Colour = readonly [r: number, g: number, b: number];
 /** How much light each paper throws back, not how it looks on a screen. */
 export const COLOURS: Readonly<Record<Paper, Colour>> = {
   white: [0.87, 0.86, 0.84],
-  cream: [0.9, 0.765, 0.54],
+  cream: [0.875, 0.64, 0.33],
   red: [0.82, 0.045, 0.008],
   amber: [0.98, 0.33, 0.008],
   dark: [0.012, 0.012, 0.014],
