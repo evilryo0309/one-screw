@@ -1,6 +1,6 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Layout } from '../../town/layout.ts';
-import type { Standing } from '../../town/moment.ts';
+import type { Moment, Standing } from '../../town/moment.ts';
 import { type Place, placesOf } from '../../town/placing.ts';
 import type { Shown } from '../play/look.ts';
 import type { PartId } from '../rules/town.ts';
@@ -14,7 +14,7 @@ const PARTS = {
   flour: ['flour'],
   boat: ['boat'],
   bridge: ['bridge', 'leaf'],
-  crane: ['crane', 'jib', 'crate'],
+  crane: ['crane', 'jib'],
   mill: ['mill', 'sails'],
   signal: ['signal', 'arm'],
 } as const satisfies Record<PartId, readonly string[]>;
@@ -27,6 +27,7 @@ export const PIECES = [
   'bakery',
   'light',
   'sack',
+  'crate',
   ...Object.values(PARTS).flat(),
 ] as const;
 export type PieceName = (typeof PIECES)[number];
@@ -76,6 +77,13 @@ export function knocksOf({ end, moment, calm }: Shown): Partial<Record<PartId, M
   );
 }
 
+/** The pieces of one moving part now. A sack on the cart is the cart's, and a crate on the boat the boat's. */
+function piecesOf({ mill, crane }: Moment, part: PartId): readonly PieceName[] {
+  if (part === 'flour' && mill.sack === 1) return ['flour', 'sack'];
+  const landed = crane.crate[2] <= 0;
+  return part === (landed ? 'boat' : 'crane') ? [...PARTS[part], 'crate'] : PARTS[part];
+}
+
 /** Where every piece stands in one picture, in the layout's axes. */
 export function placedPieces(layout: Layout, shown: Shown): Record<PieceName, Matrix4> {
   const { moment } = shown;
@@ -105,22 +113,19 @@ export function placedPieces(layout: Layout, shown: Shown): Record<PieceName, Ma
     for (const part of shown.strains) {
       const phase = 2 * Math.PI * SHAKES.perSecond * shown.seconds;
       const shaken = stands(SHAKES.wide * Math.sin(phase), SHAKES.wide * Math.cos(phase * 1.31), 0);
-      for (const piece of PARTS[part]) all[piece].premultiply(shaken);
+      for (const piece of piecesOf(moment, part)) all[piece].premultiply(shaken);
     }
-  for (const [part, push] of Object.entries(knocksOf(shown)) as [PartId, Matrix4][]) {
-    for (const piece of PARTS[part]) all[piece].premultiply(push);
-    if (part === 'flour' && moment.mill.sack === 1) all.sack.premultiply(push);
-  }
+  for (const [part, push] of Object.entries(knocksOf(shown)) as [PartId, Matrix4][])
+    for (const piece of piecesOf(moment, part)) all[piece].premultiply(push);
   return all;
 }
 
 /** The card each piece is cut from now. The town is white, what moves is cream, and a colour always means something. */
 export function papersOf({ end, lit, moment }: Shown): Record<PieceName, Paper> {
   const papers = Object.fromEntries(PIECES.map((piece) => [piece, 'cream'])) as Record<PieceName, Paper>;
-  if (lit) for (const piece of PARTS[lit]) papers[piece] = 'amber';
+  if (lit) for (const piece of piecesOf(moment, lit)) papers[piece] = 'amber';
   for (const [i, part] of end?.crash?.parts.entries() ?? [])
-    for (const piece of part === 'crane' ? (['crate'] as const) : PARTS[part])
+    for (const piece of part === 'crane' ? (['crate'] as const) : piecesOf(moment, part))
       papers[piece] = i ? 'red' : 'amber';
-  if (moment.mill.sack === 1) papers.sack = papers.flour;
   return papers;
 }

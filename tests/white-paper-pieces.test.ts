@@ -146,6 +146,31 @@ test('the part under the finger is amber', () => {
   assert.deepEqual([papers.signal, papers.arm, papers.mill], ['amber', 'amber', 'cream']);
 });
 
+test("a crate that lies on the boat is the boat's: it lights up with the boat, not with the crane", () => {
+  const hanging = papersOf({ ...shownAt(0, 0), lit: 'crane' });
+  assert.deepEqual([hanging.crane, hanging.jib, hanging.crate], ['amber', 'amber', 'amber']);
+  const landed = shownAt(0, 12);
+  const crane = papersOf({ ...landed, lit: 'crane' });
+  assert.deepEqual([crane.crane, crane.jib, crane.crate], ['amber', 'amber', 'cream']);
+  const boat = papersOf({ ...landed, lit: 'boat' });
+  assert.deepEqual([boat.boat, boat.crate, boat.jib], ['amber', 'amber', 'cream']);
+});
+
+test('what rides on a part is knocked and shaken with it', () => {
+  const landed = shownAt(0, 12);
+  const moves = (piece: PieceName, shown: Shown) =>
+    placedPieces(layout, shown)[piece].multiply(placedPieces(layout, landed)[piece].invert());
+  const same = (a: Matrix4, b: Matrix4) =>
+    a.elements.every((value, i) => Math.abs(value - (b.elements[i] ?? 0)) < 1e-9);
+  const knocked: Shown = { ...landed, end: { age: 1.5, crash: { parts: ['boat', 'bridge'], at: [0, 0] } } };
+  assert.ok(!same(moves('boat', knocked), new Matrix4()), 'the boat was not knocked');
+  assert.ok(same(moves('crate', knocked), moves('boat', knocked)), 'the crate stayed behind');
+  const shaken: Shown = { ...landed, strains: ['boat', 'flour'], calm: false };
+  assert.ok(!same(moves('boat', shaken), new Matrix4()), 'the boat did not shake');
+  assert.ok(same(moves('crate', shaken), moves('boat', shaken)), 'the crate did not shake');
+  assert.ok(same(moves('sack', shaken), moves('flour', shaken)), 'the sack did not shake');
+});
+
 test('a held part shakes, but not with reduced motion', () => {
   const still = placedPieces(layout, { ...shownAt(0, 9.53), strains: ['tram'] });
   const shaken = placedPieces(layout, { ...shownAt(0, 9.53), strains: ['tram'], calm: false });
