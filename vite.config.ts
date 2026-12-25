@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { LINES } from './src/play/words.ts';
+import { noticesPage } from './tools/notices-page.ts';
 
 /** src/<look>/first.json: the page until the first picture, before any code is there. */
 interface First {
@@ -58,35 +59,11 @@ const firstLooks: Plugin = {
   },
 };
 
-const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-
-/** The notices as a page, because a phone may offer NOTICES.md as a download. Tables lose what only lines them up. */
 const notices: Plugin = {
   name: 'notices',
   generateBundle() {
-    const text = readFileSync('public/NOTICES.md', 'utf8')
-      .replace(/^\| -.*\n/gm, '')
-      .replace(/^\|.*$/gm, (row) => row.replace(/ {2,}/g, ' '));
-    this.emitFile({
-      type: 'asset',
-      fileName: 'notices.html',
-      source: `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Notices | One Screw</title>
-    <link rel="icon" href="data:," />
-    <style>
-      pre { max-width: 80ch; margin: 24px auto; padding: 0 16px; font: 14px/1.5 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
-    </style>
-  </head>
-  <body>
-    <pre>${escaped(text)}</pre>
-  </body>
-</html>
-`,
-    });
+    const source = noticesPage(readFileSync('public/NOTICES.md', 'utf8'));
+    this.emitFile({ type: 'asset', fileName: 'notices.html', source });
   },
 };
 
