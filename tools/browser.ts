@@ -28,7 +28,7 @@ export async function serve(): Promise<{ readonly address: string; close(): void
     const text = ['.html', '.js', '.css'].includes(kind);
     response.writeHead(200, {
       'content-type': TYPES[kind] ?? 'application/octet-stream',
-      ...(text && { 'content-encoding': 'gzip' }),
+      ...(text ? { 'content-encoding': 'gzip' } : { 'content-length': statSync(path).size }),
     });
     const file = createReadStream(path);
     if (text) file.pipe(createGzip()).pipe(response);
@@ -80,6 +80,7 @@ export async function openPage(
   address: string,
   options: BrowserContextOptions,
   before: (page: Page) => Promise<unknown> = async () => {},
+  query = '',
 ): Promise<Opened> {
   const context = await browser.newContext(options);
   const page = await context.newPage();
@@ -105,7 +106,7 @@ export async function openPage(
   });
   await before(page);
   const began = performance.now();
-  await page.goto(address);
+  await page.goto(address + query);
   await page.waitForSelector(':root[data-state]', { state: 'attached', timeout: 60_000 });
   return { page, problems, bytes: () => bytes, ready: performance.now() - began };
 }

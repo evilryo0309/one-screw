@@ -69,9 +69,10 @@ const LOUDNESS = 0.55;
 const TEETH = 11;
 const PURRS = 0.1;
 
-/** Makes every sound of the game by code. No browser lets it start before the first touch. */
+/** Makes every sound of the game by code. No browser lets it sound before the first touch. */
 export class Speaker {
   #on: boolean;
+  #woken = false;
   #context?: AudioContext;
   #out?: AudioNode;
   #hiss?: AudioBuffer;
@@ -81,15 +82,25 @@ export class Speaker {
     this.#on = on;
   }
 
+  /** Stops the page for up to 0.2 s. While the town loads nobody sees that. */
+  open(): void {
+    try {
+      this.#open();
+    } catch (error) {
+      console.info('this browser makes no sound', error);
+    }
+  }
+
   get on(): boolean {
     return this.#on;
   }
 
   /** Called inside a touch or a key press, where a browser allows sound. */
   wake(): void {
-    if (!this.#on) return;
-    if (!this.#context) this.#start();
-    if (this.#context?.state === 'suspended') void this.#context.resume();
+    if (!this.#on || !this.#context) return;
+    if (!this.#woken) this.#purr?.wheel.start();
+    this.#woken = true;
+    if (this.#context.state === 'suspended') void this.#context.resume();
   }
 
   turn(on: boolean): void {
@@ -101,7 +112,7 @@ export class Speaker {
   /** A page that nobody sees makes no sound. */
   hush(hidden: boolean): void {
     if (hidden) void this.#context?.suspend();
-    else if (this.#on) void this.#context?.resume();
+    else if (this.#on && this.#woken) void this.#context?.resume();
   }
 
   /** The clockwork, at a number of town seconds per second. */
@@ -118,7 +129,7 @@ export class Speaker {
     if (this.#on && this.#context?.state === 'running') SOUNDS[sound](this.#kit, missing);
   }
 
-  #start(): void {
+  #open(): void {
     const context = new AudioContext({ latencyHint: 'interactive' });
     const loud = new GainNode(context, { gain: LOUDNESS });
     loud
@@ -127,11 +138,11 @@ export class Speaker {
     this.#context = context;
     this.#out = loud;
     this.#hiss = this.#paint(1, () => Math.random() * 2 - 1);
-    this.#startPurr(context, loud);
+    this.#windPurr(context, loud);
   }
 
   get #ready(): AudioContext {
-    if (!this.#context) throw new Error('nobody has touched the page yet');
+    if (!this.#context) throw new Error('this browser makes no sound');
     return this.#context;
   }
 
@@ -143,7 +154,7 @@ export class Speaker {
     return buffer;
   }
 
-  #startPurr(context: AudioContext, out: AudioNode): void {
+  #windPurr(context: AudioContext, out: AudioNode): void {
     // Every second tooth is a little lower, as in a wind-up toy.
     const buffer = this.#paint(4 / TEETH, (second) => {
       const tooth = Math.floor(second * TEETH);
@@ -154,7 +165,6 @@ export class Speaker {
     const wheel = new AudioBufferSourceNode(context, { buffer, loop: true });
     const loud = new GainNode(context, { gain: 0 });
     wheel.connect(loud).connect(out);
-    wheel.start();
     this.#purr = { wheel, loud };
   }
 

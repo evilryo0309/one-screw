@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { nextOf } from '../src/play/game.ts';
 import { restless } from '../src/play/shown.ts';
-import { near, Player } from './player.ts';
+import { near, Player, SCREW } from './player.ts';
 
 const ready = (): Player => {
   const player = new Player();
@@ -70,6 +70,76 @@ test('a newcomer who fails is told once how to take the screw back', () => {
   player.press('tram').rest();
   player.wait(5);
   assert.equal(player.line, 'tram.tram');
+});
+
+/** Waits only while the page keeps its clock, as the page does. */
+const watch = (player: Player, seconds: number): Player => {
+  for (let i = 0; i < seconds * 10 && restless(player.game); i++) player.wait(0.1);
+  return player;
+};
+
+test('the dial turned back with the screw still in shows how to take it out', () => {
+  const player = ready().turnTo(5).press('tram');
+  player.rest();
+  player.turnTo(9);
+  assert.deepEqual([player.now.screw.on, player.line], ['part', undefined], 'not in the middle of a turn');
+  assert.equal(watch(player, 1.1).line, 'take');
+  player.turnTo(8);
+  assert.equal(player.line, undefined, 'the next turn takes the words away');
+});
+
+test('who has taken the screw out before is told only after standing still for long', () => {
+  const player = ready().turnTo(5).press('tram');
+  player.rest();
+  player.press('mill').rest();
+  player.press('tram').rest();
+  player.turnTo(9);
+  assert.equal(watch(player, 3.8).line, undefined);
+  assert.equal(watch(player, 0.4).line, 'take');
+});
+
+test('the way to take the screw back is shown in every accident, not only to a newcomer', () => {
+  const player = new Player({ saved: ['the second lift'] });
+  player.rest();
+  player.turnTo(5).press('boat').rest();
+  player.turnTo(9);
+  assert.equal(watch(player, 1.1).line, 'take');
+});
+
+test('a player who looks back into a saved run is left alone', () => {
+  const player = ready().turnTo(6.5).press('bridge');
+  player.rest();
+  assert.equal(player.turnTo(9).wait(6).line, undefined);
+});
+
+test('a page with nothing left to say stops its clock', () => {
+  const player = ready().turnTo(5).press('tram');
+  player.rest();
+  player.turnTo(9).wait(5);
+  assert.equal(restless(player.game), false);
+  assert.equal(restless(ready().turnTo(5).game), false, 'nor does it wait while the screw lies on the table');
+});
+
+test('a tap on the screw on its table says how to use it', () => {
+  const player = ready().turnTo(5);
+  player.tap(SCREW.x, SCREW.y);
+  assert.deepEqual([player.state, player.now.screw, player.line], ['resting', { on: 'table' }, 'use']);
+  assert.equal(player.turnTo(6).line, 'pick', 'the dial takes the words away');
+  player.tap(SCREW.x + 5, SCREW.y).press('bridge');
+  assert.equal(player.line, undefined);
+});
+
+test('a screw that is carried and put back needs no words', () => {
+  const player = ready().turnTo(5);
+  const id = player.down(SCREW.x, SCREW.y);
+  player.move(id, 200, 600).move(id, SCREW.x, SCREW.y).up(id);
+  assert.deepEqual([player.now.screw, player.line], [{ on: 'table' }, 'pick']);
+});
+
+test('a touch on the screw that the phone breaks off says nothing', () => {
+  const player = ready().turnTo(5);
+  player.do({ is: 'broken', id: player.down(SCREW.x, SCREW.y) });
+  assert.equal(player.line, 'pick');
 });
 
 test('a saved run is not told how to take the screw back', () => {

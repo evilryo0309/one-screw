@@ -4,7 +4,8 @@ import type { EndingLine } from './film.ts';
 export type Language = 'zh' | 'en';
 type Words = Readonly<Record<Language, string>>;
 
-export type LineKey = 'name' | 'turn' | 'pick' | 'late' | 'take' | 'all' | 'next' | 'fail' | EndingLine;
+export type LineKey =
+  'name' | 'turn' | 'pick' | 'use' | 'late' | 'take' | 'all' | 'next' | 'fail' | EndingLine;
 
 export interface Line {
   readonly key: LineKey;
@@ -26,6 +27,7 @@ export const LINES: Readonly<Record<LineKey, Words>> = {
   name: { zh: '一根螺絲', en: 'One Screw' },
   turn: { zh: '把時間轉回去', en: 'Turn time back' },
   pick: { zh: '只有一根螺絲，鎖住一個零件', en: 'One screw. Stop one part.' },
+  use: { zh: '拖到零件上，或直接點零件', en: 'Drag it onto a part, or tap the part.' },
   late: { zh: '太晚了，再往回轉', en: 'Too late. Turn back.' },
   take: { zh: '點一下小鎮，拿回螺絲', en: 'Tap the town to take the screw back' },
   all: { zh: '三場都救回來了', en: 'All three saved' },
