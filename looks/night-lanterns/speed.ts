@@ -77,28 +77,18 @@ const share = (values: readonly number[]): string => {
   return `half under ${at(0.5)}, 95% under ${at(0.95)}, slowest ${at(1)} ms (${sorted.length})`;
 };
 
-/** What the page weighs once index.html no longer fetches the tin toy's town for every look. See live/ASKS.md. */
-async function withoutTin(page: Page): Promise<void> {
-  await page.route(
-    (url) => url.pathname === '/',
-    async (route) => {
-      const answer = await route.fetch();
-      const body = (await answer.text()).replace(/<link rel="preload"[^>]*\.glb"[^>]*>/, '');
-      await route.fulfill({ response: answer, body });
-    },
-  );
-}
-
 const TRIES = 4;
 const site = await serve();
 const browser = await hidden();
 
 async function run(rate: number) {
-  const address = `${site.address}?look=night-lanterns`;
-  const { page, bytes, ready } = await openPage(browser, address, WINDOWS.phone, async (page) => {
-    await withoutTin(page);
-    await slowed(rate)(page);
-  });
+  const { page, bytes, ready } = await openPage(
+    browser,
+    site.address,
+    WINDOWS.phone,
+    slowed(rate),
+    '?look=night-lanterns',
+  );
   const player = new BrowserPlayer(page, 'touch');
   await player.untilLine('turn', 60);
   await player.until('resting', 60);

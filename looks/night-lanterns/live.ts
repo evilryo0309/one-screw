@@ -87,11 +87,10 @@ async function pictures(name: WindowName, page: Page): Promise<void> {
 try {
   for (const name of windows.split(',') as WindowName[]) {
     const options = { ...WINDOWS[name], deviceScaleFactor: 2 };
-    const address = `${site.address}?look=night-lanterns`;
-    const { page, problems, bytes } = await openPage(browser, address, options);
+    const query = '?look=night-lanterns';
+    const { page, problems, bytes } = await openPage(browser, site.address, options, undefined, query);
     await pictures(name, page);
-    const real = problems.filter((each) => !each.startsWith(`asked for ${site.address}`));
-    console.log(name, real.join('\n') || 'no problems', `${(bytes() / 1024).toFixed(0)} KB`);
+    console.log(name, problems.join('\n') || 'no problems', `${(bytes() / 1024).toFixed(0)} KB`);
     await page.context().close();
   }
 } finally {

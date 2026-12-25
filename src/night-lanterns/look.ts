@@ -16,12 +16,14 @@ const SCREW_REACH = 48;
 
 /** The town as a harbour at night after rain, lit by its own lamps. */
 export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promise<Look> {
+  const size = (): readonly [number, number] => [canvas.clientWidth, canvas.clientHeight];
+  let from: ViewName = viewFor(...size());
+  // the files are asked for first, because a slow phone needs long to make a renderer
+  const files = Promise.all([loadAssets(), loadSeen(from)]);
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const camera = new PerspectiveCamera(22, 1, 4, 300);
-  const size = (): readonly [number, number] => [canvas.clientWidth, canvas.clientHeight];
 
-  let from: ViewName = viewFor(...size());
-  const [assets, first] = await Promise.all([loadAssets(), loadSeen(from)]);
+  const [assets, first] = await files;
   const loaded: Partial<Record<ViewName, Seen>> = { [from]: first };
   const waiting = new Set<ViewName>();
   const town = new Town(layout, assets, renderer);
