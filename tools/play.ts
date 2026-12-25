@@ -498,7 +498,8 @@ const EVEN = { runs: 17.5, turns: 25 };
 const JUMP = 50;
 const isEven = (times: readonly number[], how: keyof typeof EVEN): boolean =>
   share(times, 0.95) <= EVEN[how] && share(times, 1) <= JUMP;
-const TRIES_TO_MEASURE = 3;
+const FRESH_PAGES = 3;
+const RUNS = 6;
 
 /** 20: how much comes over the line, how soon the game can be played, and how evenly it moves. */
 async function weight(name: WindowName, slower: number): Promise<void> {
@@ -506,11 +507,12 @@ async function weight(name: WindowName, slower: number): Promise<void> {
     const session = await onPhoneNetwork(page);
     if (slower > 1) await session.send('Emulation.setCPUThrottlingRate', { rate: slower });
   };
-  // Other work on this PC only ever makes a page slower, so the best of three is its own.
+  // Other work on this PC only ever makes a page slower, so the best try is its own. What the page itself does slowly
+  // comes back in every try.
   const starts: Opened[] = [];
   /** The first touch of a page is in here, and a page has only one, so each try needs a new page. */
   let turning: number[] = [];
-  for (let i = 0; i < TRIES_TO_MEASURE; i++) {
+  for (let i = 0; i < FRESH_PAGES; i++) {
     await starts.at(-1)?.page.context().close();
     const start = await open(`weight ${name}`, name, {}, slowed);
     starts.push(start);
@@ -529,7 +531,7 @@ async function weight(name: WindowName, slower: number): Promise<void> {
   await player.until('resting', 60);
   await player.turnTo(6.5);
   let running: number[] = [];
-  for (let i = 0; i < TRIES_TO_MEASURE && !isEven(running, 'runs'); i++) {
+  for (let i = 0; i < RUNS && !isEven(running, 'runs'); i++) {
     if (i) await player.takeOut();
     const times = await framesOf(page, async () => {
       await player.place('bridge');

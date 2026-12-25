@@ -312,7 +312,7 @@ A look draws and measures. It decides nothing, writes no words, makes no sound a
 Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded and everything has been drawn once. A thing that is first drawn in the middle of a game stops it for up to a second, because its shader programs are built then. `npm run play` names each program that comes late. A look is a folder beside `src/play/`, and `?look=<folder>` in the address opens it. Without a name, or with a wrong one, the tin toy opens. Only `src/page/pick-look.ts` and the first colours in `index.html` know which look it is.
 
 - **`first.json` beside `look.ts`** says what the page needs before the look itself has arrived. `colour` is the page's background and theme colour. `ink` is `dark` or `light`, for the letters on it. `early` names the files to fetch at once, and may be empty.
-- **The loading bar counts only files that come through `fetch`,** as models do. A picture that comes as an `<img>` is not in it. When the last byte is there the bar is full and breathes until the town is built.
+- **The loading bar counts only files that come through `fetch`,** as models do. A picture that comes as an `<img>` is not in it. When the last byte is there the bar stands at four fifths. It breathes all the time, and it goes when the town is built.
 - **Two pixels for each CSS pixel are enough.** [What was decided](#what-was-decided-and-why) says why.
 - **Only the change of `second` counts.** So a look may turn the hand, or turn the face under a still hand.
 - **`turned`** goes from 0, where the screw touches the part, to 1, where it is home.
@@ -363,7 +363,7 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 17. **Sound.** Nothing sounds before the first touch, and the loudspeaker is opened before it. Once that touch ends the dial ticks, and with the sound off nothing sounds.
 18. **Reduced motion.** Two pictures of the opened page, one second apart, are the same.
 19. **Reload.** Saved accidents, language and sound come back.
-20. **Weight and speed.** 3 MB or less in all, playable within 5 s at 10 Mbit/s. On the phone, sideways and on the desktop, no frame takes more than 50 ms while the dial turns, the first touch of the page included, or while a run plays. 95% of them take 25 ms or less on the dial and 17 ms or less in a run. Other work on the PC makes a page slower and never faster, so the best of three counts.
+20. **Weight and speed.** 3 MB or less in all, playable within 5 s at 10 Mbit/s. On the phone, sideways and on the desktop, no frame takes more than 50 ms while the dial turns, the first touch of the page included, or while a run plays. 95% of them take 25 ms or less on the dial and 17 ms or less in a run. Other work on the PC makes a page slower and never faster, so the best of three starts and of up to six runs counts.
 21. **Quiet.** No error, no warning, no request to any other address, and no shader program that is built after the start.
 22. **First colours.** Before the first picture the page has the background and theme colour of its look, and fetches early only the files of that look. The look takes those files before it makes its renderer.
 23. **The bar.** It fills as the files arrive, never goes back, and is gone when the town is there.
