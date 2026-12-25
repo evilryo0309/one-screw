@@ -523,7 +523,7 @@ async function weight(name: WindowName, slower: number): Promise<void> {
     const times = await framesOf(start.page, async () => {
       for (const seconds of [2, 11, 6.5, 12, 1, 9]) await player.turnTo(seconds);
     });
-    if (share(times, 1) < share(turning, 1)) turning = times;
+    if (isEven(times, 'turns') || share(times, 1) < share(turning, 1)) turning = times;
   }
   const ready = Math.min(...starts.map((start) => start.ready));
   const { page, bytes } = starts.at(-1) as Opened;
@@ -537,7 +537,7 @@ async function weight(name: WindowName, slower: number): Promise<void> {
       await player.place('bridge');
       await player.until('resting', 60);
     });
-    if (share(times, 1) < share(running, 1)) running = times;
+    if (isEven(times, 'runs') || share(times, 1) < share(running, 1)) running = times;
   }
   const megabytes = bytes() / 1024 / 1024;
   const say = (times: readonly number[]): string =>
