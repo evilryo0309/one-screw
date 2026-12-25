@@ -2,7 +2,8 @@
 
 blender --background --factory-startup --python town.py -- <out folder> <view>[@2x] ... [name=value] ...
 
-moment=<file> seconds=<where the dial stands> finger=<part> show another moment. bounces=0 leaves out all bounced light.
+moment=<file> seconds=<where the dial stands> crash=<name in CRASHES, or none> amber=<part> show another moment.
+bounces=0 leaves out all bounced light. measure=1 prints how large each part is on the screen, and renders nothing.
 """
 import json
 import math
@@ -11,13 +12,14 @@ import sys
 from pathlib import Path
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from paper import (  # noqa: E402
-    TAU, amber, arc, box, circle, dark, eye, finer, folded, group, lacquer, page, pleats, rect, ribbon, rings,
-    round_rect, shade, sheet, solid, touched, upright, white,
+    TAU, amber, arc, bare, box, circle, dark, eye, finer, folded, group, lacquer, page, painted, pleats, rect, red, ribbon,
+    rings, round_rect, shade, sheet, solid, upright, white,
 )
 
 args = sys.argv[sys.argv.index("--") + 1 :]
@@ -27,7 +29,13 @@ town = json.loads((HERE.parent.parent / "town" / "layout.json").read_text("utf8"
 moment = json.loads((HERE / options.get("moment", "moment.json")).read_text("utf8"))
 views = json.loads((HERE / "views.json").read_text("utf8"))
 SECONDS = float(options.get("seconds", 12.72))
-UNDER_FINGER = options.get("finger", "tram")
+# what drives (amber), what it hits (red), where they touch, and the cracks: way, length, width, bend
+CRASHES = {
+    "second-lift": ("tram", "flour", (-0.74, -0.52, 0), ((204, 2.3, 0.36, 0.07), (236, 1.75, 0.3, -0.06), (262, 2.0, 0.32, 0.06), (36, 2.1, 0.34, -0.07), (62, 1.6, 0.26, 0.05), (176, 2.0, 0.24, 0.06))),
+    "low-crate": ("flour", "crate", (-1.25, 0.6, 0), ((250, 1.9, 0.34, 0.06), (205, 1.8, 0.32, -0.06), (300, 1.7, 0.3, 0.06), (335, 1.6, 0.3, -0.05), (25, 1.5, 0.26, 0.05))),
+    "late-boat": ("boat", "bridge", (1.05, -0.75, town["canal"]["water"]), ((272, 2.3, 0.34, 0.06), (292, 1.7, 0.28, -0.05), (250, 1.2, 0.26, 0.05), (325, 0.95, 0.24, 0.03), (20, 0.9, 0.22, 0.03))),
+}
+AMBER, RED, HIT, CRACKS = CRASHES.get(options.get("crash", "second-lift"), (options.get("amber"), None, None, ()))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 random.seed(7)
@@ -46,9 +54,8 @@ def wavy(t, seed):
 
 
 def beach(y, i):
-    """The edge of one layer of the shore. It draws in towards the front, where the desktop dial lies."""
-    bay = 1 / (1 + math.exp((y + 1.15) * 4.5))
-    return 5.5 + i * 0.5 * (1 - 0.95 * bay) + wavy(y, 0.4 + i * 0.22) * (1 - 0.95 * bay) - 0.45 * bay + 0.01 * max(0, y) ** 2
+    """The edge of one layer of the shore."""
+    return 5.5 + i * 0.5 + wavy(y, 0.4 + i * 0.22) + 0.01 * max(0, y) ** 2
 
 
 LAYERS = 3
@@ -125,6 +132,8 @@ for x, y, faces in ((-4.4, 3.42, 90), (4.2, 3.22, 90), (-3.82, -0.8, 180)):
     with group("stop", (x, y, 0), faces):
         upright("buffer", rect(-0.42, 0.42, 0, 0.3), [rect(-0.3, 0.3, 0.12, 0.2)], 0.05, at=(0, 0, 0), faces=90)
 
+
+GROUND = [o for o in bpy.data.objects if o.type == "MESH"]
 
 # ---------------------------------------------------------------- houses
 
@@ -356,9 +365,9 @@ def bridge():
     opened = moment["bridge"]
     with group("bridge", (x, y, 0)):
         for side in (-0.65, 0.65):
-            upright("post", [(-0.46, 0), (0.1, 0), (0.1, 1.62), (-0.09, 1.62)], [[(-0.26, 0.13), (-0.03, 0.13), (-0.03, 1.02)]], 0.09, at=(0, side, 0))
-        box("beam", (-0.1, 0.1), (-0.74, 0.74), (1.56, 1.68))
-        eye((0, 0, 1.68), r=0.15)
+            upright("post", [(-0.5, 0), (0.12, 0), (0.12, 1.62), (-0.12, 1.62)], [[(-0.28, 0.13), (-0.03, 0.13), (-0.03, 1.02)]], 0.09, at=(0, side, 0))
+        # one screw, one hole
+        eye((0, 0.65, 1.62), r=0.17)
         with group("leaf", rot=(0, -math.radians(opened), 0)):
             long = x1 - x0
             slots = [rect(0.1 + i * 0.26, 0.1 + i * 0.26 + 0.13, -0.24, 0.24) for i in range(6)]
@@ -415,7 +424,7 @@ def flour():
                 a = TAU * i / sides
                 verts.append((-0.3 + r * gather * math.cos(a) * 1.08, r * gather * math.sin(a), z))
         faces = [(k * sides + i, k * sides + (i + 1) % sides, (k + 1) * sides + (i + 1) % sides, (k + 1) * sides + i) for k in range(len(profile) - 1) for i in range(sides)]
-        folded("sack", verts, faces, 0.02)
+        folded("sack", verts, faces, 0.02, bare())
         rings("string", [(0.135, 0.755), (0.135, 0.8)], 12, at=(-0.3, 0, 0))
         sheet("deck", rect(0.18, 0.74, -0.4, 0.4), thick=0.04, at=(0, 0, 0.42))
         eye((0.46, 0.0, 0.46), r=0.2)
@@ -445,10 +454,25 @@ def boat():
         eye((0.36, 0, 1.07), r=0.14)
 
 
-for part, builds in (("mill", [mill]), ("crane", [crane, crate]), ("signal", [signal]), ("bridge", [bridge]), ("tram", [tram]), ("flour", [flour]), ("boat", [boat])):
-    with touched(part == UNDER_FINGER):
+BUILDS = {"mill": [mill], "crane": [crane], "crate": [crate], "signal": [signal], "bridge": [bridge], "tram": [tram], "flour": [flour], "boat": [boat]}
+# how the two things stand once they have run into each other: about the point where they touch
+KNOCK = {"amber": (0, 4, 5), "red": (-9, 7, 13)}
+made = {}
+for part, builds in BUILDS.items():
+    colour = "amber" if part == AMBER else "red" if part == RED else "cream"
+    before = set(bpy.data.objects)
+    with painted(colour):
         for build in builds:
             build()
+    made[part] = set(bpy.data.objects) - before
+    if HIT and colour in KNOCK and part != "bridge":
+        with group(f"{part} knocked", (*HIT[:2], 0.1), rot=tuple(map(math.radians, KNOCK[colour]))) as push:
+            pass
+        bpy.context.view_layer.update()
+        for thing in made[part]:
+            if thing.parent is None:
+                thing.parent = push
+                thing.location = thing.location - push.location
 
 
 # ---------------------------------------------------------------- trees, people, sunshades
@@ -479,10 +503,75 @@ for x, y, r in ((-3.0, 0.35, 0.34), (3.0, 0.75, 0.34), (-6.1, -2.75, 0.34)):
     tree(x, y, r, turn=random.uniform(0, 80))
 for x, y, r, k in ((-4.1, 5.05, 0.5, 1), (-3.2, 5.2, 0.66, 1), (-7.75, 0.45, 0.46, 0), (-7.95, 1.35, 0.6, 1), (-7.7, -2.5, 0.4, 0)):
     tree(x, y, r, 0.085 * (k + 1), random.uniform(0, 80))
-for x, y, f in ((-3.6, -1.6, 40), (-3.38, -1.72, 60), (-0.45, -2.75, 45), (-4.98, -0.45, 50), (3.35, -1.95, 30), (5.05, 0.95, 50), (5.2, 1.15, 35)):
+for x, y, f in ((-3.6, -1.6, 40), (-3.38, -1.72, 60), (-0.45, -2.75, 45), (-4.98, -0.45, 50), (3.35, -1.95, 30), (5.1, 1.2, 50), (5.3, 1.35, 35)):
     person(x, y, f, 0.42 + random.uniform(-0.05, 0.03))
-for x, y, tilt in ((5.05, -0.95, (8, -10)), (5.35, 0.1, (-6, 9))):
+for x, y, tilt in ((5.2, 2.85, (8, -10)), (5.55, 1.95, (-6, 9))):
     shade_from_sun(x, y, tilt=tilt)
+
+
+# ---------------------------------------------------------------- the crash: the page tears, and it is red below
+
+
+def crack(way, long, wide, bend):
+    """One tear that runs out from the crash. Its two sides, from the wide end to the point."""
+    n = max(4, round(long / 0.13))
+    left, right = [], []
+    a = math.radians(way)
+    for i in range(n + 1):
+        t = i / n
+        r = 0.1 + t * long
+        off = bend * math.sin(math.pi * t) + (0.022 if i % 2 else -0.022) * (1 - t)
+        half = wide / 2 * (1 - t) ** 0.75 * random.uniform(0.8, 1.2)
+        c, q = math.cos(a), math.sin(a)
+        left.append((r * c - (off + half) * q, r * q + (off + half) * c))
+        right.append((r * c - (off - half) * q, r * q + (off - half) * c))
+    return left, right
+
+
+def lip(side, out, level):
+    """The torn edge stands up and curls back."""
+    n = len(side) - 1
+    verts, faces = [], []
+    for i, (x, y) in enumerate(side):
+        ox, oy = out[i][0] - x, out[i][1] - y
+        size = math.hypot(ox, oy)
+        d = min(0.085, 0.3 * size) * random.uniform(0.75, 1.15)
+        ox, oy = (-ox / size * d, -oy / size * d) if size > 1e-6 else (0, 0)
+        verts += [(x, y, level), (x + ox * 0.5, y + oy * 0.5, level + d * 0.75), (x + ox * 1.2, y + oy * 1.2, level + d * 0.95)]
+        if i:
+            j, k = 3 * (i - 1), 3 * i
+            faces += [(j, k, k + 1, j + 1), (j + 1, k + 1, k + 2, j + 2)]
+    folded("lip", verts, faces, 0.012, bare())
+
+
+def tear(x, y, level, ground):
+    """Slits, like the water and the sleepers, but these were not cut on purpose."""
+    prisms = []
+    for way, long, wide, bend in CRACKS:
+        left, right = crack(way, long, wide, bend)
+        outline = [(x + a, y + b) for a, b in [*left, *right[-2::-1]]]
+        sheet("red below", outline, thick=0.05, mat=red(), at=(0, 0, level - 0.062), edge=0.001)
+        prisms.append(sheet("cutter", outline, thick=0.6, mat=red(), at=(0, 0, level - 0.05), edge=0.001))
+        with group("lips", (x, y, 0)):
+            lip(left, right, level)
+            lip(right, left, level)
+    bpy.context.view_layer.update()
+    lo, hi = level - 0.02, level + 0.15
+    for thing in ground:
+        corners = [thing.matrix_world @ Vector(c) for c in thing.bound_box]
+        if max(c.z for c in corners) < lo or min(c.z for c in corners) > hi:
+            continue
+        for prism in prisms:
+            near = [prism.matrix_world @ Vector(c) for c in prism.bound_box]
+            if all(min(c[i] for c in corners) < max(c[i] for c in near) and max(c[i] for c in corners) > min(c[i] for c in near) for i in (0, 1)):
+                cut = thing.modifiers.new("torn", "BOOLEAN")
+                cut.operation, cut.object, cut.solver, cut.use_hole_tolerant = "DIFFERENCE", prism, "EXACT", True
+    for prism in prisms:
+        prism.hide_render = True
+
+
+if HIT:
+    tear(*HIT, GROUND)
 
 
 # ---------------------------------------------------------------- the dial, the screw and the sun
@@ -513,30 +602,58 @@ def screw():
         sheet("head", half, thick=0.09, mat=lacquer(), at=(0, 0, tall + 0.09), rot=(0, 0, math.radians(side + 25)), edge=0.02)
 
 
-def dial(at, up, scale):
-    """A pleated fan. It opens one pleat for each second of the run, and the screw's shadow lies on its last edge."""
-    now = SECONDS / town["clock"]["seconds"] * 360
+def band(r0, r1, a0, a1, jag=(0.0, 0.0), n=60):
+    """A strip of a ring between two angles. A torn end has teeth."""
+    teeth = [(r0 + (r1 - r0) * i / 6, (0.5 if i % 2 else -0.5) * 1.0) for i in range(7)]
+    out = [(r1, a0 + (a1 - a0) * i / n) for i in range(n + 1)]
+    end = [(r, a1 + k * jag[1]) for r, k in teeth[::-1]]
+    back = [(r0, a1 + (a0 - a1) * i / n) for i in range(n + 1)]
+    start = [(r, a0 + k * jag[0]) for r, k in teeth]
+    return [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for r, a in [*out, *end[1:-1], *back, *start[1:-1]]]
+
+
+def dial(at, up, scale, start, sweep):
+    """A folding fan on the screw. It opens one pleat for each second, and the screw's shadow lies on its last edge."""
+    total = town["clock"]["seconds"]
+    angle = lambda t: start - sweep * t / total  # noqa: E731
+    spot = lambda r, a: (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)))  # noqa: E731
+    now = angle(SECONDS)
     with group("dial", at, up, scale=scale):
-        slits = []
-        for i in range(20):
-            a = math.radians(90 - i * 18)
-            (r0, r1, w) = (1.05, 1.165, 0.026) if i % 5 == 0 else (1.08, 1.135, 0.013)
-            slits.append([(r * math.cos(a) - q * math.sin(a), r * math.sin(a) + q * math.cos(a)) for r, q in ((r0, -w), (r1, -w), (r1, w), (r0, w))])
-        sheet("ring", circle(0, 0, 1.2, 96), [circle(0, 0, 1.02, 96), *slits], 0.085)
-        lo, hi = 0.035, 0.17
-        count = max(2, 2 * round(now / 18))
-        verts = [(0, 0, 0.12)]
+        # the card it lies on
+        rim = [spot(1.16, start + 5 - (sweep + 10) * i / 70) for i in range(71)]
+        a0, a1 = start + 5 + 90, start - sweep - 5 - 90
+        knob = [spot(0.24, a1 - (a1 + 360 - a0) * i / 30) for i in range(31)]
+        sheet("card", [*rim, *knob], thick=0.022, mat=page())
+        ends = [(start + 3, now), (now - 5, start - sweep - 3)] if HIT else [(start + 3, start - sweep - 3)]
+        for i, (b0, b1) in enumerate(ends):
+            slits = []
+            for t in range(total + 1):
+                a = angle(t)
+                if not b1 + 3 < a < b0 - 1.5:
+                    continue
+                (r0, r1, w) = (1.03, 1.1, 0.011) if t % 5 == 0 else (1.05, 1.09, 0.006)
+                u, v = spot(1, a)
+                slits.append([(r * u - q * v, r * v + q * u) for r, q in ((r0, -w), (r1, -w), (r1, w), (r0, w))])
+            torn = (3.2 if i == 1 else 0, 3.2 if HIT and i == 0 else 0)
+            # the seconds that never came lie loose
+            loose = {"at": (*spot(0.045, now - 40), 0.03), "rot": (0, 0, math.radians(-2.5))} if i == 1 else {"at": (0, 0, 0.022)}
+            sheet("scale", band(1.015, 1.14, b0, b1, torn), slits, 0.03, edge=0.002, **loose)
+        if HIT:
+            sheet("red below", band(1.02, 1.135, now + 3, now - 13, (3, 3), 12), thick=0.012, mat=red(), at=(0, 0, 0.022), edge=0.001)
+        count = max(1, round(SECONDS)) * 2
+        inner, lo, hi = 0.13, 0.035, 0.105
+        verts = []
         for i in range(count + 1):
-            a = math.radians(90 - now * i / count)
+            a = start + (now - start) * i / count
             z = hi if i % 2 else lo
-            verts.append((0.98 * math.cos(a), 0.98 * math.sin(a), z))
-        folded("fan", verts, [(0, i, i + 1) for i in range(1, count + 1)], 0.014, amber())
-        rings("hub", [(0.2, 0.0), (0.2, 0.15), (0.16, 0.18)], 32, amber(), smooth=40)
-        with group("screw", (0, 0, 0.1), rot=(math.radians(-24), 0, 0)):
+            verts += [(*spot(inner, a), 0.05 + (z - 0.05) * 0.2), (*spot(0.985, a), z)]
+        folded("fan", verts, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(count)], 0.007, amber())
+        rings("hub", [(0.15, 0.022), (0.15, 0.1), (0.13, 0.12)], 40, amber(), smooth=40)
+        with group("screw", (0, 0, 0.08), rot=(math.radians(-SCREW_LEANS), 0, 0), scale=SCREW):
             screw()
 
 
-def look_from(view, px=None):
+def look_from(view):
     camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     scene.collection.objects.link(camera)
     camera.location = view["at"]
@@ -545,6 +662,19 @@ def look_from(view, px=None):
     camera.data.angle = math.radians(view["fov"])
     camera.data.clip_start, camera.data.clip_end = 10, 400
     return camera
+
+
+def box_of(part, things, camera):
+    """How large the part itself is on the screen, in CSS pixels. The camera check knows only plain boxes."""
+    bpy.context.view_layer.update()
+    seen = []
+    graph = bpy.context.evaluated_depsgraph_get()
+    for thing in things:
+        if thing.type == "MESH":
+            data = thing.evaluated_get(graph)
+            seen += [world_to_camera_view(scene, camera, data.matrix_world @ v.co) for v in data.data.vertices]
+    wide, tall = (max(c[i] for c in seen) - min(c[i] for c in seen) for i in (0, 1))
+    print(f"{part:7} {wide * scene.render.resolution_x:4.0f} x {tall * scene.render.resolution_y:4.0f} px")
 
 
 def on_page(view, x, y, z):
@@ -558,14 +688,24 @@ def on_page(view, x, y, z):
     return eye_at + ray * ((z - eye_at.z) / ray.z)
 
 
-# where the dial lies on each screen: its middle in pixels, and its size
-DIAL = {"phone": (195, 757, 1.55), "desktop": (1168, 668, 1.03)}
-SUN_HEIGHT = float(options.get("sun", 28))
+# where the dial lies on each screen: its pin in pixels, its size, the way of the shadow at 0 s, and how far it turns
+DIAL = {"phone": (195, 664, 2.87, -13, 154), "desktop": (1203, 486, 1.73, -73, 100)}
+SUN_HEIGHT = float(options.get("sun", 27))
+SCREW, SCREW_LEANS = 0.6, 14
 
 
-def light_up(up):
-    """One sun. It goes round with the dial, so all shadows of the town turn when time is turned."""
-    shadow = math.radians(up + 90 - SECONDS / town["clock"]["seconds"] * 360 + float(options.get("swing", 0)))
+def shadow_way(hand):
+    """The screw leans back a little, so its shadow is not quite where the sun points. This is where the sun must point."""
+    lean = math.radians(SCREW_LEANS)
+    long = math.cos(lean) / math.tan(math.radians(SUN_HEIGHT))
+    return hand - math.degrees(math.asin(math.sin(lean) * math.cos(math.radians(hand)) / long))
+
+
+def light_up(up, start, sweep):
+    """One sun. It goes round with the dial and never comes to the viewer's side, so each front stays in shade."""
+    hand = start - sweep * SECONDS / town["clock"]["seconds"]
+    assert -178 < hand < -2, "the sun is on the viewer's side"
+    shadow = math.radians(up + shadow_way(hand))
     high = math.radians(SUN_HEIGHT)
     to = Vector((math.cos(shadow) * math.cos(high), math.sin(shadow) * math.cos(high), -math.sin(high)))
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
@@ -604,13 +744,17 @@ for shot in shots:
     view = views[name]
     before = set(bpy.data.objects)
     up = 90 if name == "phone" else 0
-    x, y, size = DIAL[name]
-    dial(on_page(view, x, y, WATER), up, size)
-    light_up(up)
+    x, y, size, start, sweep = DIAL[name]
+    dial(on_page(view, x, y, 0.02), up, size, start, sweep)
+    light_up(up, start, sweep)
     scene.camera = look_from(view)
     scene.render.resolution_x, scene.render.resolution_y = view["screen"]
     scene.render.resolution_percentage = int(float(factor.rstrip("x") or 1) * 100)
     scene.render.filepath = str(Path(out).resolve() / f"{shot}.png")
+    if "measure" in options:
+        for part, things in made.items():
+            box_of(part, things, scene.camera)
+        continue
     bpy.ops.render.render(write_still=True)
     for thing in set(bpy.data.objects) - before:
         bpy.data.objects.remove(thing)

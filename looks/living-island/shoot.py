@@ -32,6 +32,7 @@ start = time.time()
 scene = bpy.context.scene
 
 view = {**land.TOWN["views"][view_name], **json.loads((HERE / "views.json").read_text("utf8"))[view_name]}
+land.place_dial(*view["dial"])
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
 scene.collection.objects.link(camera)
 camera.location = view["at"]
@@ -94,18 +95,21 @@ town.tram(p, moment["tram"]["at"], moment["tram"]["faces"])
 town.flour_cart(p, moment["flour"]["at"], moment["flour"]["faces"])
 town.boat(p, b["at"], b["faces"], None)
 hook = moment["crane"]["crate"]
-town.crate(p, hook)
-town.crane(p, moment["crane"]["faces"], hook, holding=abs(b["at"][1] - 2.1) < 0.01)
+held = abs(b["at"][1] - 2.1) < 0.01
+town.crate(p, hook, held)
+town.crane(p, moment["crane"]["faces"], hook, held)
 town.bridge(p, moment["bridge"])
 town.mill(p, moment["mill"]["turned"])
 town.signal(p, moment["signal"])
-town.dial(p, NOW, light.SUN)
+to = Vector(view["lookAt"]) - Vector(view["at"])
+town.dial(p, NOW, light.SUN, math.degrees(math.atan2(to.y, to.x)))
+town.yard(p)
 town.key(p)
 
 air.people([(-2.35, -1.22), (-3.35, -1.24), (-2.72, -1.2), (0.25, 1.35), (0.2, 0.3), (5.05, -1.25), (5.45, -1.62), (2.75, 0.55), (-5.0, -1.45), (4.95, 1.0), (5.15, 1.12), (3.05, -1.75)])
-air.sheep([(-7.55, -1.15), (-7.25, -0.7), (-7.65, -0.55), (-7.1, -1.35), (-7.9, -1.5), (-7.35, 1.55), (-7.0, 1.85), (3.15, 1.05), (3.0, 1.45), (-3.4, 3.3)])
+air.sheep([(3.15, 1.05), (3.0, 1.40)])
 air.gulls([
-    (0.9, -4.6, 1.6, 200, 18, 0.8), (-0.4, -4.4, 2.1, 170, -12, 1.0), (7.4, 1.9, 1.5, 215, 20, 0.9), (8.0, 2.5, 1.9, 190, 8, 0.5), (6.9, 0.9, 1.2, 235, 14, 1.0), (7.5, -2.7, 1.2, 150, -18, 1.0),
+    (7.4, 1.9, 1.5, 215, 20, 0.9), (8.0, 2.5, 1.9, 190, 8, 0.5), (6.9, 0.9, 1.2, 235, 14, 1.0),
     (-9.9, 2.0, 2.2, 240, 10, 0.8), (-10.6, 0.2, 2.6, 260, -8, 0.7), (-3.6, 4.6, 2.0, 100, 14, 1.0), (9.5, -3.3, 1.4, 120, 10, 0.9), (1.3, 4.9, 2.4, 80, -14, 0.8), (-9.0, -3.6, 1.8, 300, 14, 0.9),
 ])
 air.cloud_shadows(light.SUN, shades)

@@ -15,7 +15,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import roomUrl from './assets/room.webp?url';
 import tableLightUrl from './assets/table-light.webp?url';
 import townUrl from './assets/town.glb?url';
@@ -62,14 +62,19 @@ function roomLight(picture: Texture, renderer: WebGLRenderer): Texture {
   return texture;
 }
 
-export async function loadAssets(renderer: WebGLRenderer): Promise<Assets> {
+type Files = readonly [town: GLTF, tableLight: Texture, wood: Texture, room: Texture];
+
+export function fetchFiles(): Promise<Files> {
   const pictures = new TextureLoader();
-  const [town, tableLight, wood, room] = await Promise.all([
+  return Promise.all([
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(townUrl),
     pictures.loadAsync(tableLightUrl),
     pictures.loadAsync(woodUrl),
     pictures.loadAsync(roomUrl),
   ]);
+}
+
+export function assetsOf([town, tableLight, wood, room]: Files, renderer: WebGLRenderer): Assets {
   const models = new Map<string, BakedMesh>();
   town.scene.traverse((node) => {
     if ((node as Mesh).isMesh) models.set(node.name, node as BakedMesh);

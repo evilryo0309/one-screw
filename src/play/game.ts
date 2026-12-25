@@ -57,6 +57,9 @@ export type Doing =
       readonly takesOut: boolean;
     };
 
+/** What a finger came down on, as long as it has not slid away from there. */
+type Tap = 'hub' | 'town' | 'screw';
+
 /** What a player has been shown or has done, so that no hint comes twice. */
 interface Told {
   readonly name: boolean;
@@ -86,7 +89,7 @@ export interface Game extends Kept {
     readonly id: number;
     readonly x: number;
     readonly y: number;
-    readonly tap?: 'hub' | 'town';
+    readonly tap?: Tap;
   };
   readonly hover?: PartId;
   readonly focus?: PartId;
@@ -94,9 +97,10 @@ export interface Game extends Kept {
   readonly reached: number;
   /** Whether the player has seen the accident's own crash. */
   readonly seen: boolean;
-  /** Real seconds since the hand came to the last moment of the film. */
-  readonly ended: number;
-  readonly late: boolean;
+  /** Real seconds that the hand has stood where it is, at rest or at the last moment of the film. */
+  readonly stood: number;
+  /** What the last touch asks the words to say, until time moves or the screw goes in. */
+  readonly answer: 'late' | 'use' | undefined;
   /** Whether this ending is the one that saved the last accident. */
   readonly crowned: boolean;
   readonly told: Told;
@@ -168,8 +172,8 @@ function open({ saved, calm }: Kept, accident: number, told: Told): Game {
     doing: { is: 'opening', speed: 1 },
     reached: hand,
     seen: false,
-    ended: 0,
-    late: false,
+    stood: 0,
+    answer: undefined,
     crowned: false,
     told,
     sounds: [],
@@ -226,13 +230,13 @@ function moved(game: Game, wanted: number, how: How): Game {
   if (hand === game.hand) return game;
   let next = hear(game, ...heardBetween(game.film, game.hand, hand, how));
   if (how === 'turns') {
-    next = { ...next, late: false, told: { ...next.told, turned: true } };
+    next = { ...next, answer: undefined, told: { ...next.told, turned: true } };
     if (next.film.screw && hand < next.film.screw.tick)
       next = hear({ ...withoutScrew(next), told: { ...next.told, takenOut: true } }, 'out');
   }
   const old = next.alone.last;
   const passesOldCrash = how === 'runs' && next.film.screw && game.hand < old && hand >= old;
-  next = { ...next, hand, reached: Math.max(next.reached, hand), ended: 0, crowned: false };
+  next = { ...next, hand, reached: Math.max(next.reached, hand), stood: 0, crowned: false };
   if (atEnd(next)) return arrived(next, how);
   return passesOldCrash ? hear(next, 'past') : next;
 }
@@ -258,7 +262,7 @@ const showBack = (game: Game, age?: number): Game =>
   swing(game, [game.hand, game.hand - HINT, game.hand], age);
 
 function tooLate(game: Game): Game {
-  const late = hear({ ...rest(game), late: true }, 'tink');
+  const late = hear({ ...rest(game), answer: 'late' }, 'tink');
   return late.calm ? late : showBack(late);
 }
 
@@ -273,7 +277,8 @@ function drive(game: Game, part: PartId): Game {
       ...still,
       film: filmOf(alone.accident, screw, alone),
       reached: screw.tick,
-      late: false,
+      stood: 0,
+      answer: undefined,
       told: { ...still.told, placed: true },
       doing: { is: 'driving', from: still.hand, age: 0 },
     },
@@ -294,8 +299,8 @@ function run(game: Game): Game {
   const { is } = game.doing;
   if (is === 'running' || is === 'opening') return rest(game);
   if (is !== 'resting') return game;
-  const from = atEnd(game) ? { ...game, hand: 0, ended: 0, crowned: false } : game;
-  return { ...from, late: false, doing: { is: 'running', speed: 0 } };
+  const from = atEnd(game) ? { ...game, hand: 0, stood: 0, crowned: false } : game;
+  return { ...from, answer: undefined, doing: { is: 'running', speed: 0 } };
 }
 
 /** Nothing takes the hand away while the screw goes in or out. */
@@ -306,7 +311,7 @@ function down(game: Game, touch: Touch): Game {
   if (game.finger || busy(game)) return game;
   const { id, x, y, dial, places } = touch;
   const { hover: _, ...bare } = game;
-  const on = (tap?: 'hub' | 'town'): Game => ({ ...bare, finger: { id, x, y, ...(tap && { tap }) } });
+  const on = (tap?: Tap): Game => ({ ...bare, finger: { id, x, y, ...(tap && { tap }) } });
   if (dial.far < HUB) return on('hub');
   if (dial.far <= RIM) return { ...rest(on()), doing: { is: 'turning', at: dial } };
   if (game.doing.is === 'opening') return toCrash(bare);
@@ -321,7 +326,7 @@ function down(game: Game, touch: Touch): Game {
   const part = pick(places.parts, x, y);
   if (!carries && !part && game.doing.is === 'running') return game;
   if (atEnd(game)) return carries || part ? tooLate(bare) : game;
-  return aim(rest(on()), touch, carries);
+  return aim({ ...rest(on(carries ? 'screw' : undefined)), answer: undefined }, touch, carries);
 }
 
 function aim(game: Game, { x, y, mouse, places }: Touch, carries: boolean): Game {
@@ -339,10 +344,9 @@ function move(game: Game, touch: Touch): Game {
     const { tap: _, ...turning } = finger;
     return { ...rest({ ...game, finger: turning }), doing: { is: 'turning', at: touch.dial } };
   }
-  if (finger.tap === 'town') {
-    if (Math.hypot(touch.x - finger.x, touch.y - finger.y) <= SLIDES) return game;
-    const { tap: _, ...idle } = finger;
-    return { ...game, finger: idle };
+  if (finger.tap && Math.hypot(touch.x - finger.x, touch.y - finger.y) > SLIDES) {
+    const { tap: _, ...slid } = finger;
+    return move({ ...game, finger: slid }, touch);
   }
   if (doing.is === 'turning') {
     const by = turned(doing.at, touch.dial) * TICKS;
@@ -356,6 +360,7 @@ function lift(game: Game, id: number, broken: boolean): Game {
   if (finger?.id !== id) return game;
   const { doing } = game;
   if (doing.is === 'aiming' && doing.part && !broken) return drive(bare, doing.part);
+  if (doing.is === 'aiming' && finger.tap && !broken) return { ...rest(bare), answer: 'use' };
   if (doing.is === 'aiming' || doing.is === 'turning') return rest(bare);
   if (broken || !finger.tap) return bare;
   return finger.tap === 'hub' ? run(bare) : takeOut(bare);
@@ -365,7 +370,8 @@ const eased = (f: number): number => f * f * (3 - 2 * f);
 
 function pass(game: Game, real: number): Game {
   const { doing } = game;
-  const later = atEnd(game) ? { ...game, ended: game.ended + real } : game;
+  const stands = doing.is === 'resting' || atEnd(game);
+  const later = stands ? { ...game, stood: game.stood + real } : game;
   switch (doing.is) {
     case 'opening':
     case 'running': {

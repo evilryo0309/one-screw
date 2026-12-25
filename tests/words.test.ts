@@ -24,7 +24,7 @@ test('every line says what the page says, in both languages, and no line is left
     key,
     { zh: zh?.replace('{零件}', '{part}'), en },
   ]);
-  assert.equal(words.length, 8);
+  assert.equal(words.length, 9);
   assert.equal(endings.length, 17);
   assert.deepEqual({ ...LINES }, Object.fromEntries([...words, ...endings]));
 });

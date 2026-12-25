@@ -4,11 +4,10 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Vector
 
 import kit
 import land
-from kit import group, loft, mesh, paint, ring, tube
+from kit import group, loft, mesh, paint, ring
 
 HERE = Path(__file__).parent
 
@@ -38,7 +37,7 @@ def people(places):
 
 
 def sheep(places):
-    wool = paint("wool", (0.80, 0.74, 0.62), 0.95, bump=0.01)
+    wool = paint("wool", (0.60, 0.52, 0.40), 0.95, worn=(0.42, 0.34, 0.24), scale=14, bump=0.01, grime=0.5)
     dark = paint("sheep face", (0.05, 0.04, 0.035), 0.9)
     for i, (x, y) in enumerate(places):
         z = land.height_at([x], [y])[0][0]
