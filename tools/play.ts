@@ -1,5 +1,5 @@
 // Plays the built page in a hidden browser and says what does not hold. The numbers are the checks in docs/PLAY.md.
-// node tools/play.ts [folder for the pictures] [look=<name>] [--only loading,first,through,dial,words,sound,calm,pinch,looks,fail,weight] [--quick]
+// node tools/play.ts [folder for the pictures] [look=<name>] [--only loading,first,through,dial,words,sound,calm,pinch,looks,hosted,language,fail,weight] [--quick]
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,7 +31,6 @@ const FIRST_LOOK = 'white-paper';
 const LOOKS = [
   { zh: '白紙', en: 'White paper' },
   { zh: '夜燈', en: 'Night lanterns' },
-  { zh: '鐵皮玩具', en: 'Tin toy' },
 ] as const;
 const out =
   positionals.find((word) => !word.startsWith(LOOK)) ??
@@ -276,7 +275,48 @@ async function dial(name: WindowName): Promise<void> {
   await player.frames();
   await player.finger('up', screw.x, screw.y);
   await player.frames();
-  assert.equal((await player.seen()).state, 'resting', 'a screw that is put back changes nothing');
+  const { state, line } = await player.seen();
+  assert.deepEqual(
+    [state, line],
+    ['resting', ''],
+    'a screw that is put back changes nothing and says nothing',
+  );
+
+  await missedDrop(player, name);
+  await player.place('bridge');
+  assert.notEqual((await player.seen()).line, 'miss', 'a good drop says nothing of a miss');
+}
+
+/** 26: a screw that is dropped beside every hole goes back with a word. */
+async function missedDrop(player: BrowserPlayer, name: WindowName): Promise<void> {
+  const { page } = player;
+  const floats = player.with === 'mouse' ? 0 : 56;
+  const screw = await player.screw();
+  const { innerWidth, innerHeight, holes } = await page.evaluate(() => ({
+    innerWidth,
+    innerHeight,
+    holes: [...document.querySelectorAll('#parts button')].map((hole) => {
+      const { x, y, width, height } = hole.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    }),
+  }));
+  const free = [];
+  for (let x = 20; x < innerWidth; x += 20)
+    for (let y = 120; y < innerHeight - floats; y += 20) {
+      const near = [...holes, screw].map((at) => Math.hypot(at.x - x, at.y - y));
+      free.push({ x, y, far: Math.min(...near) });
+    }
+  const [spot] = free.sort((a, b) => b.far - a.far);
+  assert.ok(spot);
+  await player.finger('down', screw.x, screw.y);
+  await player.finger('move', spot.x, spot.y + floats);
+  await player.frames(4);
+  assert.equal(await page.locator('#name').textContent(), '', `${name}: no part is lit there`);
+  await player.finger('up', spot.x, spot.y + floats);
+  await player.frames();
+  const { state, line, words } = await player.seen();
+  assert.deepEqual([state, line, words], ['resting', 'miss', LINES.miss.en], name);
+  await picture(page, `${name}-missed`);
 }
 
 /** 16: every line and every name in both languages, and the size and the place of the buttons. */
@@ -290,7 +330,7 @@ async function words(name: WindowName): Promise<void> {
     if (language === 'zh') await player.press('#language');
     const all = [
       ...Object.keys(LINES)
-        .filter((key) => key !== 'next' && key !== 'same.never')
+        .filter((key) => !['next', 'again'].includes(key) && key !== 'same.never')
         .map((key) => say({ key: key as keyof typeof LINES }, language)),
       ...PARTS.map((part) => say({ key: 'same.never', part }, language)),
     ].map(phrases);
@@ -343,8 +383,8 @@ async function buttonsFit(player: BrowserPlayer, name: WindowName): Promise<void
     next.hidden = false;
     const boxOf = (node: Element) => node.getBoundingClientRect();
     const holes = [...document.querySelectorAll('#parts button')].map(boxOf);
-    const buttons = [...document.querySelectorAll<HTMLElement>('header button, #next')].filter((button) =>
-      button.checkVisibility(),
+    const buttons = [...document.querySelectorAll<HTMLElement>('header button, header a, #next')].filter(
+      (button) => button.checkVisibility(),
     );
     const words = boxOf(document.getElementById('line') as HTMLElement);
     const wrong = buttons.flatMap((button) => {
@@ -387,7 +427,7 @@ async function buttonsFit(player: BrowserPlayer, name: WindowName): Promise<void
     assert.notEqual(state, 'turning', `${name}: ${button} lies on the dial`);
   }
   await page.evaluate(() => {
-    for (const button of document.querySelectorAll<HTMLElement>('header button, #next'))
+    for (const button of document.querySelectorAll<HTMLElement>('header button, header a, #next'))
       button.style.visibility = '';
     (document.getElementById('next') as HTMLElement).hidden = true;
   });
@@ -447,7 +487,7 @@ async function looks(): Promise<void> {
   );
   assert.deepEqual(
     await page.locator('#looks button').evaluateAll((all) => all.map((one) => one.ariaPressed)),
-    ['true', 'false', 'false'],
+    ['true', 'false'],
   );
   await player.press(chip('night-lanterns'));
   await arrives('night-lanterns');
@@ -498,9 +538,18 @@ async function looks(): Promise<void> {
   await page.waitForSelector(':root[data-state]', { state: 'attached' });
   assert.equal(await shown(), 'white-paper', 'the choice goes before the old address');
 
+  // The tin toy opens only by its address. A visit that chose it once gets the first look.
+  await page.evaluate(() => {
+    const kept = JSON.parse(localStorage.getItem('one-screw') ?? '{}');
+    localStorage.setItem('one-screw', JSON.stringify({ ...kept, look: 'tin' }));
+  });
+  await openAt(site.address);
+  assert.equal(await shown(), FIRST_LOOK, 'a look that is not in the row is not kept');
+
   // The last wish counts, and what is no longer wanted leaves nothing behind.
-  await player.until('resting');
-  for (const last of ['white-paper', 'tin']) {
+  for (const from of ['white-paper', 'tin']) {
+    await openAt(`${site.address}?look=${from}`);
+    await player.until('resting');
     // The town of the first wish is kept back, so that it is still on its way when the second wish comes.
     const kept = Promise.withResolvers<void>();
     await page.route('**/*.glb', async (route) => {
@@ -508,9 +557,9 @@ async function looks(): Promise<void> {
       await route.continue();
     });
     await choose('night-lanterns');
-    await choose(last);
+    await choose('white-paper');
     kept.resolve();
-    await arrives(last);
+    await arrives('white-paper');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.coming), '');
     await page.unroute('**/*.glb');
   }
@@ -543,7 +592,7 @@ async function lostLook(): Promise<void> {
   await player.until('resting');
   await page.route('**/*.glb', (route) => route.abort());
   await player.press('#look');
-  await player.press('#looks [value="tin"]');
+  await player.press('#looks [value="night-lanterns"]');
   await page.waitForSelector('#looks:not([hidden])');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.look), FIRST_LOOK);
   await player.turnTo(3);
@@ -778,7 +827,103 @@ async function weight(name: WindowName, slower: number): Promise<void> {
   assert.ok(isEven(running, 'runs'), `${name}: frames are not even while the town runs`);
 }
 
-/** A browser that cannot draw says so in its own language. */
+/** What a site that hosts the game puts on the page: a bar of 44 px, and a canvas that is so much shorter. */
+const BAR = 44;
+const HOST = {
+  head: `<style>
+    :root { --bar: ${BAR}px; }
+    .bar { display: flex; height: var(--bar); background: #0f0915; }
+    .bar a { flex: 1; color: #fff; }
+    canvas { height: calc(100dvh - var(--bar)); }
+    #loading { top: var(--bar); }
+  </style>`,
+  bar: '<nav class="bar"><a href="../1">1</a><a href="../2">2</a><a href="../3">3</a><a href="../4">4</a></nav>',
+};
+async function onHost(page: Page): Promise<void> {
+  await page.route(
+    ({ pathname }) => pathname === '/',
+    async (route) => {
+      const built = await (await route.fetch()).text();
+      const body = built.replace('</head>', `${HOST.head}</head>`).replace('<body>', `<body>${HOST.bar}`);
+      await route.fulfill({ contentType: 'text/html', body });
+    },
+  );
+}
+
+/** 27: on a page with a bar above the game the bar stays free, and the game has the rest and is won there by touch. */
+async function hosted(name: WindowName): Promise<void> {
+  const { page } = await open(`hosted ${name}`, name, {}, onHost);
+  const player = new BrowserPlayer(page, handOf(name));
+  await player.untilLine('turn');
+  await player.until('resting');
+  const { covered, canvas, high } = await page.evaluate(() => {
+    const isHit = (node: Element) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    };
+    const { top, bottom } = (document.querySelector('canvas') as Element).getBoundingClientRect();
+    return {
+      covered: [...document.querySelectorAll('.bar a, header a, header button')]
+        .filter((node) => node.checkVisibility() && !isHit(node))
+        .map((node) => node.outerHTML.slice(0, 40)),
+      canvas: { top, bottom },
+      high: innerHeight,
+    };
+  });
+  assert.deepEqual(covered, [], `${name}: what a finger cannot reach`);
+  assert.deepEqual(canvas, { top: BAR, bottom: high }, `${name}: the canvas fills the rest of the window`);
+  await player.turnTo(6.5);
+  await buttonsFit(player, name);
+  await missedDrop(player, name);
+  const screw = await player.screw();
+  const bridge = await player.part('bridge');
+  await player.finger('down', screw.x, screw.y);
+  await player.finger('move', bridge.x, bridge.y + (handOf(name) === 'mouse' ? 0 : 56));
+  await player.frames(4);
+  assert.equal(await page.locator('#name').textContent(), 'bridge', name);
+  await picture(page, `hosted-${name}-carried`);
+  await player.finger('up', bridge.x, bridge.y);
+  await player.until('resting');
+  assert.equal((await player.seen()).line, 'saved.bridge');
+  await player.sharp();
+  await picture(page, `hosted-${name}-saved`);
+}
+
+/** 28: the address says the language, before the choice of an earlier visit, and that before the browser. */
+async function language(): Promise<void> {
+  const shown = (page: Page) => page.evaluate(() => document.documentElement.lang);
+  for (const [locale, asked, want] of [
+    ['zh-TW', 'en', 'en'],
+    ['en-US', 'zh', 'zh-Hant'],
+    ['en-US', 'zh-TW', 'zh-Hant'],
+  ] as const) {
+    const context = await browser.newContext({ ...WINDOWS.phone, locale });
+    const page = await context.newPage();
+    const player = new BrowserPlayer(page, 'touch');
+    const openAt = async (search: string): Promise<void> => {
+      await page.goto(site.address + search);
+      await page.waitForSelector(':root[data-state]', { state: 'attached' });
+    };
+    await openAt(`?lang=${asked}`);
+    assert.equal(await shown(page), want, `?lang=${asked} in a ${locale} browser`);
+    // The button changes the choice and the address, so a reload keeps it.
+    const other = want === 'en' ? 'zh-Hant' : 'en';
+    await player.press('#language');
+    assert.equal(await shown(page), other);
+    await page.reload();
+    await page.waitForSelector(':root[data-state]', { state: 'attached' });
+    assert.equal(await shown(page), other, 'a reload keeps the choice');
+    await openAt('');
+    assert.equal(await shown(page), other, 'without an address the choice counts');
+    await openAt(`?lang=${asked}`);
+    assert.equal(await shown(page), want, 'the address goes before the choice');
+    await openAt('?lang=xx');
+    assert.equal(await shown(page), other, 'a language that the game does not have is no wish');
+    await context.close();
+  }
+}
+
+/** 29: a town that does not arrive is told apart from a browser that cannot draw, and a button tries again. */
 async function fail(): Promise<void> {
   const context = await browser.newContext({ ...WINDOWS.phone, locale: 'zh-TW' });
   const page = await context.newPage();
@@ -788,7 +933,35 @@ async function fail(): Promise<void> {
   await page.goto(site.address + query);
   await new BrowserPlayer(page, 'touch').untilLine('fail');
   assert.equal(await page.locator('#line').textContent(), LINES.fail.zh);
+  assert.equal(await page.locator('#again').isVisible(), false, 'to try again would change nothing');
   await context.close();
+
+  for (const [files, locale, tongue] of [
+    ['**/*.glb', 'zh-TW', 'zh'],
+    ['**/*.glb', 'en-US', 'en'],
+    ['**/look-*.js', 'en-US', 'en'],
+    ['**/*.js', 'zh-TW', 'zh'],
+    ['**/*.js', 'en-US', 'en'],
+  ] as const) {
+    const visit = await browser.newContext({ ...WINDOWS.phone, locale });
+    const lost = await visit.newPage();
+    const player = new BrowserPlayer(lost, 'touch');
+    await lost.route(files, (route) => route.abort());
+    await lost.goto(site.address + query);
+    await player.untilLine('lost');
+    assert.equal(await lost.locator('#line').textContent(), LINES.lost[tongue], files);
+    assert.equal(await lost.locator('#again').textContent(), LINES.again[tongue], files);
+    assert.equal(await lost.locator('#loading').isVisible(), false);
+    const { width = 0, height = 0 } = (await lost.locator('#again').boundingBox()) ?? {};
+    assert.ok(width >= 44 && height >= 44, `the button is ${width} x ${height}`);
+    await picture(lost, `lost-${tongue}`);
+    await lost.unroute(files);
+    await player.press('#again');
+    await lost.waitForSelector(':root[data-state]', { state: 'attached', timeout: 60_000 });
+    await player.untilLine('turn');
+    assert.equal(await lost.locator('#again').isVisible(), false);
+    await visit.close();
+  }
 }
 
 const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
@@ -810,6 +983,8 @@ const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
     await looks();
     await lostLook();
   },
+  hosted: () => Promise.all(NAMES.map(hosted)),
+  language,
   fail,
   through: async () => {
     await Promise.all([playThrough('phone', 'touch'), playThrough('desktop', 'keys')]);
