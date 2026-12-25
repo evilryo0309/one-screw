@@ -2,12 +2,13 @@ import { layout } from '../../town/layout.ts';
 import { type Event as GameEvent, next, start } from '../play/game.ts';
 import { restless, shownOf } from '../play/shown.ts';
 import { type Language, languageFor } from '../play/words.ts';
-import { openLook } from '../tin/look.ts';
 import { watchFingers } from './fingers.ts';
 import { eventOf } from './keys.ts';
 import { openPanel } from './panel.ts';
+import { openLook } from './pick-look.ts';
 import { keep, kept, type Store } from './saving.ts';
 import { Speaker } from './sound.ts';
+import { fillWhile } from './waiting.ts';
 
 /** A clock that starts again after a rest has no last picture to count from. */
 const FIRST_FRAME = 1 / 60;
@@ -32,7 +33,10 @@ const panel = openPanel((event) => send(event));
 panel.speak(language);
 panel.hear(speaker.on);
 panel.write({ key: 'name' });
-const look = await openLook(canvas, layout).catch((error: unknown) => {
+const bar = document.querySelector('progress') as HTMLProgressElement;
+// The files of the look are asked for first, so that they arrive meanwhile.
+setTimeout(() => speaker.open());
+const look = await fillWhile(bar, () => openLook(canvas, layout)).catch((error: unknown) => {
   panel.write({ key: 'fail' });
   throw error;
 });
@@ -76,7 +80,7 @@ function frame(now: number): void {
   if (!rests) ask();
 }
 
-const pointer = watchFingers(canvas, look, send);
+const pointer = watchFingers(canvas, look, () => game, send);
 
 addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -96,7 +100,6 @@ document.getElementById('sound')?.addEventListener('click', () => {
   panel.hear(speaker.on);
   save();
 });
-// To start the sound stops the page for a moment. At the end of a touch nothing moves, so nobody sees it.
 for (const type of ['pointerup', 'click', 'keydown']) addEventListener(type, () => speaker.wake(), true);
 document.addEventListener('visibilitychange', () => speaker.hush(document.hidden));
 calm.addEventListener('change', () => send({ is: 'calm', calm: calm.matches }));

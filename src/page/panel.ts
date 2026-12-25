@@ -100,8 +100,8 @@ export function openPanel(send: (event: GameEvent) => void): Panel {
     const [wide, high] = [name.offsetWidth / 2 + EDGE, name.offsetHeight / 2 + EDGE];
     middle(
       name,
-      Math.min(Math.max(x, wide), innerWidth - wide),
-      Math.min(Math.max(y, high), innerHeight - high),
+      Math.min(Math.max(x, wide), root.clientWidth - wide),
+      Math.min(Math.max(y, high), root.clientHeight - high),
     );
   };
 
@@ -134,6 +134,7 @@ export function openPanel(send: (event: GameEvent) => void): Panel {
     speak(to) {
       language = to;
       root.lang = to === 'zh' ? 'zh-Hant' : 'en';
+      byId('loading').ariaLabel = label('loading', to);
       dial.ariaLabel = label('dial', to);
       next.textContent = LINES.next[to];
       byId('language').textContent = to === 'zh' ? 'EN' : '中';

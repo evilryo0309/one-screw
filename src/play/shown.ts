@@ -8,7 +8,8 @@ import type { Line } from './words.ts';
 const TICKS = layout.clock.ticksPerSecond;
 /** The ring and the jump of a crash are over after this many real seconds. */
 const SETTLES = 1.5;
-const TAKE_HINT = 4;
+/** Until the words say how to take the screw back. Who has done it before may only be looking. */
+const TAKE_HINT = { new: 1, known: 4, end: 4 };
 const ALL_SAVED = 3;
 
 function marksOf(game: Game): Shown['marks'] {
@@ -34,7 +35,7 @@ function endOf(game: Game): Shown['end'] {
   if (!atEnd(game)) return undefined;
   const { crash, missing } = game.film.ending;
   return {
-    age: game.calm ? SETTLES : Math.min(game.ended, SETTLES),
+    age: game.calm ? SETTLES : Math.min(game.stood, SETTLES),
     ...(crash && { crash }),
     ...(missing && { missing }),
   };
@@ -66,24 +67,33 @@ export function shownOf(game: Game): Shown {
   };
 }
 
+/** How long the hand has to stand here until the words say how to take the screw back, if they ever do. */
+function takeHintAfter(game: Game): number | undefined {
+  const { film, told, doing } = game;
+  if (!film.screw || film.ending.result === 'saved') return undefined;
+  if (atEnd(game)) return told.takenOut || game.saved.length ? undefined : TAKE_HINT.end;
+  if (doing.is !== 'resting') return undefined;
+  return told.takenOut ? TAKE_HINT.known : TAKE_HINT.new;
+}
+
 /** The one line of words that belongs to this moment. */
 export function lineOf(game: Game): Line | undefined {
-  const { film, told, ended } = game;
-  const { result, line } = film.ending;
-  const isNew = game.saved.length === 0;
-  if (game.late) return { key: 'late' };
+  const { film, told, stood, answer } = game;
+  if (answer) return { key: answer };
+  if (stood >= (takeHintAfter(game) ?? Number.POSITIVE_INFINITY)) return { key: 'take' };
   if (film.screw) {
     if (!atEnd(game)) return undefined;
-    if (game.crowned && ended >= ALL_SAVED) return { key: 'all' };
-    if (isNew && !told.takenOut && result !== 'saved' && ended >= TAKE_HINT) return { key: 'take' };
-    return { key: line, part: film.screw.part };
+    if (game.crowned && stood >= ALL_SAVED) return { key: 'all' };
+    return { key: film.ending.line, part: film.screw.part };
   }
-  if (!isNew) return undefined;
+  if (game.saved.length) return undefined;
   if (told.rested && !told.placed) return { key: 'pick' };
   if (game.seen && !told.turned) return { key: 'turn' };
   return game.doing.is === 'opening' && !told.name ? { key: 'name' } : undefined;
 }
 
 /** Whether anything still changes by itself. When not, the page may stop its clock. */
-export const restless = (game: Game): boolean =>
-  !['resting', 'aiming', 'turning'].includes(game.doing.is) || (atEnd(game) && game.ended < TAKE_HINT);
+export function restless(game: Game): boolean {
+  if (!['resting', 'aiming', 'turning'].includes(game.doing.is)) return true;
+  return game.stood < Math.max(takeHintAfter(game) ?? 0, atEnd(game) ? ALL_SAVED : 0);
+}

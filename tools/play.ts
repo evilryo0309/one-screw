@@ -1,11 +1,11 @@
 // Plays the built page in a hidden browser and says what does not hold. The numbers are the checks in docs/PLAY.md.
-// node tools/play.ts [folder for the pictures] [--only first,through,dial,words,sound,calm,fail,weight] [--quick]
+// node tools/play.ts [folder for the pictures] [look=<name>] [--only loading,first,through,dial,words,sound,calm,pinch,fail,weight] [--quick]
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import type { Browser, Page } from 'playwright-core';
+import type { Browser, CDPSession, Page } from 'playwright-core';
 import { filmOf } from '../src/play/film.ts';
 import { LINES, PART_NAMES, phrases, say } from '../src/play/words.ts';
 import { PARTS } from '../src/rules/answers.ts';
@@ -18,12 +18,35 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { only: { type: 'string' }, quick: { type: 'boolean' } },
 });
-const out = positionals[0] ?? fileURLToPath(new URL('../pictures/', import.meta.url));
+const LOOK = 'look=';
+const look = positionals.find((word) => word.startsWith(LOOK))?.slice(LOOK.length);
+assert.ok(
+  !look || existsSync(new URL(`../src/${look}/look.ts`, import.meta.url)),
+  `there is no look ${look}`,
+);
+const query = look ? `?look=${look}` : '';
+const out =
+  positionals.find((word) => !word.startsWith(LOOK)) ??
+  fileURLToPath(new URL('../pictures/', import.meta.url));
 mkdirSync(out, { recursive: true });
 
 const NAMES = Object.keys(WINDOWS) as WindowName[];
 const TICKS = 50;
 const handOf = (name: WindowName): With => (name === 'desktop' ? 'mouse' : 'touch');
+
+const PER_SECOND = (10 * 1000 * 1000) / 8;
+/** The phone network that docs/PLAY.md counts with. */
+async function onPhoneNetwork(page: Page): Promise<CDPSession> {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Network.enable');
+  await session.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 40,
+    downloadThroughput: PER_SECOND,
+    uploadThroughput: PER_SECOND,
+  });
+  return session;
+}
 
 const site = await serve();
 const browser: Browser = await hidden();
@@ -31,7 +54,7 @@ const opened: { readonly what: string; readonly page: Opened }[] = [];
 
 async function open(what: string, name: WindowName, ...more: unknown[]): Promise<Opened> {
   const [options, before] = more as [object?, ((page: Page) => Promise<unknown>)?];
-  const page = await openPage(browser, site.address, { ...WINDOWS[name], ...options }, before);
+  const page = await openPage(browser, site.address, { ...WINDOWS[name], ...options }, before, query);
   opened.push({ what, page });
   return page;
 }
@@ -98,6 +121,83 @@ async function playThrough(name: WindowName, how: With): Promise<void> {
     })),
     { saved: 3, language: 'zh-Hant', sound: 'false' },
   );
+}
+
+/** 22: until the first picture the page has the colours of the look, and asks only for what that look needs. */
+async function firstColours(): Promise<void> {
+  const file = new URL(`../src/${look ?? 'tin'}/first.json`, import.meta.url);
+  const wanted = JSON.parse(readFileSync(file, 'utf8'));
+  const context = await browser.newContext(WINDOWS.phone);
+  const page = await context.newPage();
+  const models: string[] = [];
+  await page.route('**/*.{glb,js}', (route) => {
+    if (route.request().url().endsWith('.glb')) models.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto(site.address + query);
+  const { colour, theme, ink } = await page.evaluate(() => ({
+    colour: getComputedStyle(document.documentElement).backgroundColor,
+    theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.content,
+    ink: document.documentElement.dataset.ink,
+  }));
+  const channels = [1, 3, 5].map((i) => Number.parseInt(wanted.colour.slice(i, i + 2), 16));
+  assert.deepEqual(
+    { colour, theme, ink },
+    { colour: `rgb(${channels.join(', ')})`, theme: wanted.colour, ink: wanted.ink },
+  );
+  const early: string[] = wanted.early ?? [];
+  assert.equal(models.length, early.length, 'files that are asked for before any code runs');
+  await context.close();
+  if (!early.length) return;
+
+  const { page: started } = await open('first', 'phone', {}, (page: Page) =>
+    page.addInitScript(() => {
+      const order: string[] = [];
+      Object.assign(window, { order });
+      const { fetch } = window;
+      window.fetch = (...what) => {
+        order.push('file');
+        return fetch(...what);
+      };
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...what: [string]) {
+        order.push('drawing');
+        return getContext.apply(this, what);
+      } as typeof getContext;
+    }),
+  );
+  const order = await started.evaluate(() => (window as unknown as { order: string[] }).order);
+  assert.equal(order[0], 'file', 'the look takes its early files before it does anything slow');
+}
+
+/** 23: the bar follows the files as they arrive, and goes when the town is there. */
+async function bar(): Promise<void> {
+  const filled: number[] = [];
+  const slow = await open('loading', 'phone', {}, async (page: Page) => {
+    await onPhoneNetwork(page);
+    await page.exposeFunction('filled', (value: number) => filled.push(value));
+    await page.addInitScript(() => {
+      addEventListener('DOMContentLoaded', () => {
+        const bar = document.querySelector('progress');
+        if (!bar) return;
+        const tell = (window as unknown as { filled(value: number): void }).filled;
+        tell(bar.value);
+        new MutationObserver(() => tell(bar.value)).observe(bar, { attributeFilter: ['value'] });
+      });
+    });
+  });
+  assert.equal(filled[0], 0, 'the bar starts empty');
+  assert.ok(filled.length >= 5, `the bar moved ${filled.length} times`);
+  assert.deepEqual(
+    filled,
+    filled.toSorted((a, b) => a - b),
+    'the bar never goes back',
+  );
+  assert.ok((filled.at(-1) ?? 0) > 0.75, `the bar stopped at ${filled.at(-1)}`);
+  await slow.page.waitForFunction(
+    () => getComputedStyle(document.querySelector('progress') as Element).opacity === '0',
+  );
+  await slow.page.context().close();
 }
 
 /** 14: what a newcomer meets who touches nothing, and then presses a part at once. */
@@ -212,34 +312,52 @@ async function words(name: WindowName): Promise<void> {
     await player.until('resting');
     await player.takeOut();
   }
-  const small = await page.evaluate(() => {
-    document.getElementById('next')?.removeAttribute('hidden');
+  const { wrong, near } = await page.evaluate(() => {
+    const next = document.getElementById('next') as HTMLElement;
+    next.hidden = false;
     const boxOf = (node: Element) => node.getBoundingClientRect();
-    const buttons = [...document.querySelectorAll('header button, #next')];
     const holes = [...document.querySelectorAll('#parts button')].map(boxOf);
-    const round = boxOf(document.getElementById('dial') as HTMLElement);
-    return buttons.flatMap((button) => {
+    const buttons = [...document.querySelectorAll<HTMLElement>('header button, #next')];
+    const wrong = buttons.flatMap((button) => {
       const { left, right, top, bottom, width, height } = boxOf(button);
       const inside = (x: number, y: number) => x > left && x < right && y > top && y < bottom;
-      const covers =
-        holes.some((hole) => inside(hole.x + hole.width / 2, hole.y + hole.height / 2)) ||
-        Math.hypot(
-          Math.max(left - (round.x + round.width / 2), 0, round.x + round.width / 2 - right),
-          Math.max(top - (round.y + round.height / 2), 0, round.y + round.height / 2 - bottom),
-        ) <
-          round.width / 2;
+      const covers = holes.some((hole) => inside(hole.x + hole.width / 2, hole.y + hole.height / 2));
       const off = left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
       return width < 44 || height < 44 || covers || off ? [`${button.id || button.textContent}`] : [];
     });
+    const dial = boxOf(document.getElementById('dial') as HTMLElement);
+    const [middleX, middleY] = [dial.x + dial.width / 2, dial.y + dial.height / 2];
+    const near = buttons.flatMap((button) => {
+      const { left, right, top, bottom } = boxOf(button);
+      const spots: [x: number, y: number][] = [
+        [Math.min(Math.max(middleX, left), right), Math.min(Math.max(middleY, top), bottom)],
+        ...[left, right].flatMap((x) => [top, bottom].map((y): [number, number] => [x, y])),
+      ];
+      return spots
+        .filter(([x, y]) => Math.hypot(x - middleX, y - middleY) < dial.width / 2)
+        .map(([x, y]) => ({ name: button.id || button.textContent, x, y }));
+    });
+    for (const button of buttons) button.style.visibility = 'hidden';
+    return { wrong, near };
   });
-  assert.deepEqual(
-    small,
-    [],
-    `${name}: buttons that are too small, off the page, or over a hole or the dial`,
-  );
+  assert.deepEqual(wrong, [], `${name}: buttons that are too small, off the page, or over a hole`);
+  // A look may draw only a part of the round, so inside it a finger has to say whether the dial is there.
+  for (const { name: button, x, y } of near) {
+    await player.finger('down', x, y);
+    await player.frames();
+    const { state } = await player.seen();
+    await player.finger('move', x, 4);
+    await player.frames();
+    await player.finger('up', x, 4);
+    await player.frames();
+    assert.notEqual(state, 'turning', `${name}: ${button} lies on the dial`);
+  }
 }
 
-/** 17: nothing that could make a sound exists before the first touch, and the button turns it off. */
+/**
+ * 17: nothing sounds before the first touch, and the button turns the sound off. What makes the sound is there before,
+ * because to open the loudspeaker stops the page for up to 0.2 s, and in the middle of a touch everybody sees that.
+ */
 async function sound(): Promise<void> {
   const { page } = await open('sound', 'phone', {}, (page: Page) =>
     page.addInitScript(() => {
@@ -269,12 +387,13 @@ async function sound(): Promise<void> {
   const player = new BrowserPlayer(page, 'touch');
   await player.untilLine('turn');
   await player.until('resting');
-  assert.deepEqual(await heard(), { contexts: [], started: 0 });
+  assert.deepEqual(await heard(), { contexts: ['suspended'], started: 0 });
   await player.turnTo(9);
   await page.waitForTimeout(200);
   const touched = await heard();
   assert.deepEqual(touched.contexts, ['running'], 'a browser allows sound at the end of the first touch');
-  await player.turnTo(5);
+  // One move ticks once at most, and on a short dial two moves go from 9 to 5.
+  for (const second of [5, 9, 5]) await player.turnTo(second);
   assert.ok((await heard()).started > touched.started + 2, 'the dial ticks');
   await player.press('#sound');
   await page.waitForTimeout(200);
@@ -300,72 +419,160 @@ async function calm(): Promise<void> {
   assert.equal((await player.seen()).line, 'saved.bridge');
 }
 
-/** The time between each two frames, in milliseconds, from the start of the next run to its end. */
-const framesOf = (page: Page): Promise<number[]> =>
-  page.evaluate(
-    () =>
-      new Promise<number[]>((done) => {
-        const seen: number[] = [];
-        let last = 0;
-        const step = (now: number) => {
-          const { state } = document.documentElement.dataset;
-          if (state === 'running') {
-            if (last) seen.push(now - last);
-            last = now;
-          } else if (seen.length) return done(seen);
-          requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-      }),
-  );
+/** 24: two fingers make the page larger and smaller again anywhere, but not while one of them holds the dial or the screw. */
+async function pinch(): Promise<void> {
+  const { page } = await open('pinch', 'phone');
+  const player = new BrowserPlayer(page, 'touch');
+  await player.untilLine('turn');
+  await player.until('resting');
+  const session = await page.context().newCDPSession(page);
+  type Spot = readonly [x: number, y: number];
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', spots: readonly Spot[]) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: spots.map(([x, y], id) => ({ x, y, id })),
+    });
+  /** The first finger stands still. The second one goes from one place to another. */
+  const twoFingers = async (still: Spot, from: Spot, to: Spot): Promise<string> => {
+    await touch('touchStart', [still]);
+    await player.frames(2);
+    await touch('touchStart', [still, from]);
+    for (let i = 1; i <= 12; i++) {
+      const at = (axis: 0 | 1): number => from[axis] + ((to[axis] - from[axis]) * i) / 12;
+      await touch('touchMove', [still, [at(0), at(1)]]);
+      await player.frames();
+    }
+    const { state } = await player.seen();
+    await touch('touchEnd', []);
+    await player.frames(4);
+    return state ?? '';
+  };
+  const scale = (): Promise<number> => page.evaluate(() => visualViewport?.scale ?? 1);
 
-/** 60 frames a second, and a little for the clock that measures them. */
-const EVEN = 17.5;
+  await player.turnTo(6);
+  const before = (await player.seen()).seconds;
+  await twoFingers([110, 22], [310, 22], [370, 22]);
+  assert.ok((await scale()) > 1.2, 'a pinch from the buttons makes the page larger');
+  await twoFingers([40, 200], [260, 420], [70, 230]);
+  assert.equal(await scale(), 1, 'a pinch on the town makes it as small as before');
+  await twoFingers([100, 300], [150, 350], [300, 600]);
+  assert.ok((await scale()) > 1.5, 'a pinch on the town makes the page larger');
+  await twoFingers([40, 200], [260, 420], [70, 230]);
+  const { state, seconds, line } = await player.seen();
+  assert.deepEqual([await scale(), state, seconds, line], [1, 'resting', before, 'pick'], 'no screw goes in');
+
+  const { x, y, r } = await player.middleOf('#dial');
+  const onDial: Spot = [x + r * 0.7, y];
+  const held = await twoFingers(onDial, [150, 500], [150, 200]);
+  assert.deepEqual([held, await scale()], ['turning', 1], 'a second finger leaves the dial alone');
+  const fromButton = await twoFingers([324, 22], onDial, [x, y + r * 0.7]);
+  assert.deepEqual([fromButton, await scale()], ['turning', 1], 'a thumb on a button leaves the dial alone');
+  await player.turnTo(6);
+  const screw = await player.screw();
+  const carried = await twoFingers([screw.x, screw.y], [150, 500], [150, 200]);
+  assert.deepEqual([carried, await scale()], ['aiming', 1], 'a second finger leaves the screw alone');
+
+  // This last step tests the page and not the look. It needs a whole round dial with free table under it.
+  if (look && look !== 'tin')
+    return console.log(`  pinch: ${look} skips the page with nothing but the dial in it`);
+  await twoFingers([x, y + r * 1.34], [x + 20, y + r * 1.34], [x + 20, y - r * 1.4]);
+  const seen = await page.evaluate(() => {
+    const { offsetLeft: left = 0, offsetTop: top = 0, width = 0, height = 0 } = visualViewport ?? {};
+    return { left, top, width, height };
+  });
+  // On a page that is zoomed the touches of this protocol count from the corner of the window, in pixels of the page.
+  const inWindow = (across: number, down: number): Spot => [seen.width * across, seen.height * down];
+  const still = inWindow(0.1, 0.55);
+  const far = Math.hypot(seen.left + still[0] - x, seen.top + still[1] - y);
+  assert.ok(far > r * 0.4 && far < r * 1.2, 'the first finger is on the dial');
+  await twoFingers(still, inWindow(0.9, 0.95), inWindow(0.12, 0.56));
+  assert.ok((await scale()) < 2, 'a page with nothing but the dial in it can still be made small');
+}
+
+/** The time between each two frames while something is played, in milliseconds, from the shortest to the longest. */
+async function framesOf(page: Page, play: () => Promise<unknown>): Promise<number[]> {
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    let last = 0;
+    const step = (now: number): void => {
+      if (last) seen.push(now - last);
+      last = now;
+      if (Object.hasOwn(window, 'seenFrames')) requestAnimationFrame(step);
+    };
+    Object.assign(window, { seenFrames: seen });
+    requestAnimationFrame(step);
+  });
+  await play();
+  const seen = await page.evaluate(() => {
+    const { seenFrames } = window as unknown as { seenFrames: number[] };
+    Reflect.deleteProperty(window, 'seenFrames');
+    return seenFrames;
+  });
+  return seen.sort((a, b) => a - b);
+}
+const share = (times: readonly number[], part: number): number =>
+  times[Math.floor((times.length - 1) * part)] ?? Number.POSITIVE_INFINITY;
+
+/** 60 frames a second, and a little for the clock that measures them. Every touch of the dial shakes that clock. */
+const EVEN = { runs: 17.5, turns: 25 };
+const JUMP = 50;
+const isEven = (times: readonly number[], how: keyof typeof EVEN): boolean =>
+  share(times, 0.95) <= EVEN[how] && share(times, 1) <= JUMP;
+const FRESH_PAGES = 3;
+const RUNS = 6;
 
 /** 20: how much comes over the line, how soon the game can be played, and how evenly it moves. */
 async function weight(name: WindowName, slower: number): Promise<void> {
   const slowed = async (page: Page): Promise<void> => {
-    const session = await page.context().newCDPSession(page);
-    const speed = (10 * 1000 * 1000) / 8;
-    await session.send('Network.enable');
-    await session.send('Network.emulateNetworkConditions', {
-      offline: false,
-      latency: 40,
-      downloadThroughput: speed,
-      uploadThroughput: speed,
-    });
+    const session = await onPhoneNetwork(page);
     if (slower > 1) await session.send('Emulation.setCPUThrottlingRate', { rate: slower });
   };
-  // Other work on this PC only ever makes a page slower, so the best of three is its own.
+  // Other work on this PC only ever makes a page slower, so the best try is its own. What the page itself does slowly
+  // comes back in every try.
   const starts: Opened[] = [];
-  for (let i = 0; i < 3; i++) {
+  /** The first touch of a page is in here, and a page has only one, so each try needs a new page. */
+  let turning: number[] = [];
+  for (let i = 0; i < FRESH_PAGES; i++) {
     await starts.at(-1)?.page.context().close();
-    starts.push(await open(`weight ${name}`, name, {}, slowed));
+    const start = await open(`weight ${name}`, name, {}, slowed);
+    starts.push(start);
+    if (isEven(turning, 'turns')) continue;
+    const player = new BrowserPlayer(start.page, handOf(name));
+    await player.untilLine('turn', 60);
+    await player.until('resting', 60);
+    const times = await framesOf(start.page, async () => {
+      for (const seconds of [2, 11, 6.5, 12, 1, 9]) await player.turnTo(seconds);
+    });
+    if (isEven(times, 'turns') || share(times, 1) < share(turning, 1)) turning = times;
   }
   const ready = Math.min(...starts.map((start) => start.ready));
   const { page, bytes } = starts.at(-1) as Opened;
   const player = new BrowserPlayer(page, handOf(name));
-  await player.untilLine('turn', 60);
   await player.until('resting', 60);
   await player.turnTo(6.5);
-  let times: number[] = [];
-  const at = (share: number): number => times[Math.floor((times.length - 1) * share)] ?? 0;
-  for (let i = 0; i < 3 && (!i || at(0.95) > EVEN); i++) {
+  let running: number[] = [];
+  for (let i = 0; i < RUNS && !isEven(running, 'runs'); i++) {
     if (i) await player.takeOut();
-    const frames = framesOf(page);
-    await player.place('bridge');
-    times = (await frames).sort((a, b) => a - b);
+    const times = await framesOf(page, async () => {
+      await player.place('bridge');
+      await player.until('resting', 60);
+    });
+    if (isEven(times, 'runs') || share(times, 1) < share(running, 1)) running = times;
   }
   const megabytes = bytes() / 1024 / 1024;
+  const say = (times: readonly number[]): string =>
+    `${times.length} frames, half under ${share(times, 0.5).toFixed(1)} ms, ` +
+    `95% under ${share(times, 0.95).toFixed(1)} ms, slowest ${share(times, 1).toFixed(1)} ms`;
   console.log(
     `  ${name}${slower > 1 ? `, processor ${slower} times slower` : ''}: ${megabytes.toFixed(2)} MB, ` +
-      `ready after ${(ready / 1000).toFixed(1)} s at 10 Mbit/s, ${times.length} frames, ` +
-      `half under ${at(0.5).toFixed(1)} ms, 95% under ${at(0.95).toFixed(1)} ms, slowest ${at(1).toFixed(1)} ms`,
+      `ready after ${(ready / 1000).toFixed(1)} s at 10 Mbit/s\n` +
+      `    the dial turns: ${say(turning)}\n    the town runs: ${say(running)}`,
   );
   assert.ok(megabytes <= 3);
   if (slower > 1) return;
   assert.ok(ready < 5000, `${name}: ready only after ${ready} ms`);
-  assert.ok(at(0.95) <= EVEN && at(1) <= 50, `${name}: frames are not even`);
+  assert.ok(isEven(turning, 'turns'), `${name}: frames are not even while the dial turns`);
+  assert.ok(isEven(running, 'runs'), `${name}: frames are not even while the town runs`);
 }
 
 /** A browser that cannot draw says so in its own language. */
@@ -375,7 +582,7 @@ async function fail(): Promise<void> {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.goto(site.address);
+  await page.goto(site.address + query);
   await new BrowserPlayer(page, 'touch').untilLine('fail');
   assert.equal(await page.locator('#line').textContent(), LINES.fail.zh);
   await context.close();
@@ -383,15 +590,19 @@ async function fail(): Promise<void> {
 
 const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
   weight: async () => {
-    await weight('phone', 1);
-    await weight('desktop', 1);
+    for (const name of ['phone', 'sideways', 'desktop'] as const) await weight(name, 1);
     await weight('phone', 4);
+  },
+  loading: async () => {
+    await firstColours();
+    await bar();
   },
   first: firstMinute,
   dial: () => Promise.all(NAMES.map(dial)),
   words: () => Promise.all(NAMES.map(words)),
   sound,
   calm,
+  pinch,
   fail,
   through: async () => {
     await Promise.all([playThrough('phone', 'touch'), playThrough('desktop', 'keys')]);
