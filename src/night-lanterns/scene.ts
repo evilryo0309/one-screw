@@ -224,12 +224,14 @@ export class Town {
         ),
       );
 
-    const over = { transparent: true, depthTest: false, depthWrite: false } as const;
     this.#edge = new Mesh(
       new PlaneGeometry(2, 2),
       made(shaders.FLAT_VERTEX, shaders.EDGE_FRAGMENT, { ...LIGHTENS, depthTest: false }),
     );
-    const signs = new Mesh(this.#signs, made(shaders.SIGN_VERTEX, shaders.SIGN_FRAGMENT, over));
+    const signs = new Mesh(
+      this.#signs,
+      made(shaders.SIGN_VERTEX, shaders.SIGN_FRAGMENT, { transparent: true, depthWrite: false }),
+    );
     const cones = beams(night.beams, indexOf);
 
     const inOrder: Object3D[] = [

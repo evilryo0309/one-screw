@@ -44,15 +44,26 @@ A trial with nine live lamps at every pixel is in commit c24119e. The pictures w
 
 ## Numbers
 
-`speed.ts`, on the built page at 390 x 844, headless Chrome on an RTX 4070 Laptop and a Core Ultra 9 185H, while other work held the processor at 100%. Best of four runs:
+Measured on the built page at 390 x 844, headless Chrome on an RTX 4070 Laptop and a Core Ultra 9 185H, while other work held the processor at 100%.
 
-|                                 | Processor as it is | 4 times slower |
-| ------------------------------- | ------------------ | -------------- |
-| To play at 10 Mbit/s            | 2.9 s              | 4.9 s          |
-| From frame to frame, 95% within | 18.0 ms            | 18.4 ms        |
-| Slowest frame                   | 20.9 ms            | 35.7 ms        |
-| Script in a frame, mean         | 1.0 ms             | 4.3 ms         |
-| Graphics card in a frame, mean  | 0.3 ms             | 1.1 ms         |
+`node tools/play.ts <folder> look=night-lanterns --only weight`, the game's own check:
+
+|                                      | Processor as it is | 4 times slower |
+| ------------------------------------ | ------------------ | -------------- |
+| To play at 10 Mbit/s                 | 3.1 s              | 4.5 s          |
+| The town runs, 95% of frames within  | 16.8 ms            | 16.9 ms        |
+| The town runs, slowest frame         | 17.4 ms            | 33.8 ms        |
+| The dial turns, 95% of frames within | 16.8 ms            | 16.9 ms        |
+
+Two earlier tries on the busy machine gave 18.8 and 19.5 ms for the running town and failed the limit of 17.5. The tin toy, measured in turn with it, passed once and failed once, with 168 ms.
+
+`speed.ts` looks into one frame. Best of four runs:
+
+|                     | Processor as it is | 4 times slower |
+| ------------------- | ------------------ | -------------- |
+| Script, mean        | 1.5 ms             | 7.9 ms         |
+| Script, 95% within  | 2.7 ms             | 20.1 ms        |
+| Graphics card, mean | 1.9 ms             | 2.3 ms         |
 
 The first visit is 2020 KB upright, 1995 KB sideways and 2235 KB on the desktop, with the page's own code in it. The limit is 3 MB. No phone's graphics card was measured.
 
@@ -87,5 +98,4 @@ The page's pictures: `npx vite build && node looks/night-lanterns/live.ts <folde
 - At arm's length on a phone in sunlight, a dark picture is hard to read. Every daytime look wins there.
 - In a short upright window, 390 x 664, the town is smaller and has empty water at both sides.
 - Beside the drawn picture: the flour cart's long pink smear on the wet stones is weaker, and the water in the two wide views is calmer.
-- While the screw is carried over a part, the mark of the hole lies on top of the screw.
 - On the desktop, a far window is cut by the right edge.

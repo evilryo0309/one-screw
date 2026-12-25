@@ -505,7 +505,9 @@ void main() {
   on = position.xy * 1.5;
   strain = kind.x;
   wide = kind.y;
-  gl_Position = projectionMatrix * viewMatrix * vec4(centre.xyz, 1.0);
+  // on the same pixels, but nearer than every roof and further off than the screw in the hand, see CLOSE in screw.ts
+  vec3 seen = (viewMatrix * vec4(centre.xyz, 1.0)).xyz;
+  gl_Position = projectionMatrix * vec4(seen * 0.65, 1.0);
   // the strokes stand over the hole and not on it
   vec2 off = on * wide * 0.5 + vec2(0.0, strain * wide * 0.62);
   gl_Position.xy += off * pixel * 2.0 / screen * gl_Position.w;

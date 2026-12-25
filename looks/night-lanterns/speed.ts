@@ -48,11 +48,14 @@ function watch(): void {
         const [first] = waiting;
         if (first && gl.getQueryParameter(first, gl.QUERY_RESULT_AVAILABLE)) {
           waiting.shift();
-          if (!gl.getParameter(timer.GPU_DISJOINT_EXT))
-            page.drawn.push(gl.getQueryParameter(first, gl.QUERY_RESULT) / 1e6);
+          const took = gl.getQueryParameter(first, gl.QUERY_RESULT) / 1e6;
+          if (took && !gl.getParameter(timer.GPU_DISJOINT_EXT)) page.drawn.push(took);
         }
       }
-      if (last) page.steps.push({ gap: now - last, work });
+      if (now !== last) page.steps.push({ gap: last ? now - last : 0, work: 0 });
+      // the browser player waits in the same frames, and that is not a frame of its own
+      const step = page.steps.at(-1);
+      if (step) step.work += work;
       last = now;
     });
 }
@@ -106,7 +109,7 @@ async function run(rate: number) {
   return {
     ready,
     bytes: bytes(),
-    gaps: steps.map(({ gap }) => gap),
+    gaps: steps.map(({ gap }) => gap).filter(Boolean),
     work: steps.map(({ work }) => work),
     drawn,
     gpu,
