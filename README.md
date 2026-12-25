@@ -2,11 +2,11 @@
 
 A wind-up town runs for up to 20 seconds and ends in an accident. Turn time back on the dial, put your one screw into one moving part at one moment, and that part stops for good. The town runs on, and it ends well or in another accident.
 
-A browser game in Chinese and English, for a finger, a mouse or the keys. It has three accidents and two looks: white paper and night lanterns. The palette button changes the look in the middle of a try. A third look, a tin toy, opens only by its address, `?look=tin`.
+A browser game in Chinese and English, for a finger, a mouse or the keys. It has three accidents and two looks: white paper and night lanterns. The palette button changes the look in the middle of a try. A third look, a tin toy, opens only by its address, `?look=tin` ([picture](docs/look/phone.jpg)).
 
-| White paper, the first crash                                               | Night lanterns, the first accident saved                                                        | Tin toy, the first accident saved                                            |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| ![The paper town at its first crash on a phone](docs/look/white-paper.jpg) | ![The harbour at night on a phone, with the first accident saved](docs/look/night-lanterns.jpg) | ![The tin town on a phone, with the first accident saved](docs/look/tin.jpg) |
+| White paper, the first crash                                               | Night lanterns, the first accident saved                                                        |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| ![The paper town at its first crash on a phone](docs/look/white-paper.jpg) | ![The harbour at night on a phone, with the first accident saved](docs/look/night-lanterns.jpg) |
 
 ![The paper town on a desktop, with the first accident saved](docs/look/desktop.jpg)
 
