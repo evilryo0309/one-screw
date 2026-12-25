@@ -126,7 +126,8 @@ export class BrowserPlayer {
     await this.finger('down', ...at());
     await this.frames();
     const { state } = await this.seen();
-    if (state !== 'turning') throw new Error(`the look has no dial at ${at().map(Math.round)}: the page is ${state}`);
+    if (state !== 'turning')
+      throw new Error(`the look has no dial at ${at().map(Math.round)}: the page is ${state}`);
     for (let i = 0; i < 200; i++) {
       const gap = seconds - (await this.seen()).seconds;
       if (Math.abs(gap) < THERE) break;
