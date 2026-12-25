@@ -70,13 +70,13 @@ The page draws every light itself, so two things are weaker than in the drawn pi
 
 `?look=white-paper` opens it. The code is in `src/white-paper`.
 
-| File                         | What it shows                                                                         |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `live-moments.jpg`           | Eight moments on the phone: two crashes, a new one, a screw carried, a saved run      |
-| `live-beside-drawn.jpg`      | The third crash, at 12.7 s on the phone, drawn on the left and live on the right      |
-| `live-desktop.jpg`           | The desktop: a strain, two crashes and a saved run                                    |
-| `live-desktop-late-boat.jpg` | The late boat on the desktop, with the camera made for it                             |
-| `live-sideways.jpg`          | The phone held sideways: a strain, two crashes and a saved run                        |
+| File                         | What it shows                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `live-moments.jpg`           | Eight moments on the phone: two crashes, a new one, a screw carried, a saved run |
+| `live-beside-drawn.jpg`      | The first crash, at 12.7 s on the phone, drawn on the left and live on the right |
+| `live-desktop.jpg`           | The desktop: a strain, two crashes and a saved run                               |
+| `live-desktop-late-boat.jpg` | The late boat on the desktop, with the camera made for it                        |
+| `live-sideways.jpg`          | The phone held sideways: a strain, two crashes and a saved run                   |
 
 ### Shadows that do not crawl
 
@@ -112,12 +112,12 @@ On a laptop with an RTX 4070 and a small Intel Arc chip, in headless Chrome. The
 
 | What                                              | Phone upright | Phone sideways | Desktop |
 | ------------------------------------------------- | ------------- | -------------- | ------- |
-| First visit                                       | 0.49 MB       | 0.49 MB        | 0.49 MB |
-| Ready at 10 Mbit/s                                | 1.5 s         | 1.5 s          | 1.4 s   |
-| Town running, 95% of the pictures come within     | 16.8 ms       | 16.8 ms        | 16.8 ms |
-| Ready, processor 4 times slower                   | 3.4 s         |                |         |
-| 4 times slower, dial turning, 95% within          | 17.5 ms       |                |         |
-| 4 times slower, town running, half and 95% within | 16.7, 33.4 ms |                |         |
+| First visit                                       | 0.50 MB       | 0.50 MB        | 0.50 MB |
+| Ready at 10 Mbit/s                                | 2.0 s         | 1.2 s          | 1.5 s   |
+| Town running, 95% of the pictures come within     | 17.1 ms       | 17.0 ms        | 17.1 ms |
+| Ready, processor 4 times slower                   | 3.1 s         |                |         |
+| 4 times slower, dial turning, half and 95% within | 16.7, 33.3 ms |                |         |
+| 4 times slower, town running, half and 95% within | 16.8, 33.8 ms |                |         |
 | RTX 4070, all passes of one picture               | 0.91 ms       |                | 0.97 ms |
 | Small Intel chip, all passes of one picture       | 11.6 ms       |                | 12.3 ms |
 
