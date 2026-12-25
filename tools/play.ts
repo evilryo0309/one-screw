@@ -292,17 +292,17 @@ async function missedDrop(player: BrowserPlayer, name: WindowName): Promise<void
   const { page } = player;
   const floats = player.with === 'mouse' ? 0 : 56;
   const screw = await player.screw();
-  const { innerWidth, innerHeight, holes } = await page.evaluate(() => ({
-    innerWidth,
-    innerHeight,
+  const { wide, high, holes } = await page.evaluate(() => ({
+    wide: innerWidth,
+    high: innerHeight,
     holes: [...document.querySelectorAll('#parts button')].map((hole) => {
       const { x, y, width, height } = hole.getBoundingClientRect();
       return { x: x + width / 2, y: y + height / 2 };
     }),
   }));
   const free = [];
-  for (let x = 20; x < innerWidth; x += 20)
-    for (let y = 120; y < innerHeight - floats; y += 20) {
+  for (let x = 20; x < wide; x += 20)
+    for (let y = 120; y < high - floats; y += 20) {
       const near = [...holes, screw].map((at) => Math.hypot(at.x - x, at.y - y));
       free.push({ x, y, far: Math.min(...near) });
     }
@@ -956,7 +956,8 @@ async function fail(): Promise<void> {
     assert.ok(width >= 44 && height >= 44, `the button is ${width} x ${height}`);
     await picture(lost, `lost-${tongue}`);
     await lost.unroute(files);
-    await player.press('#again');
+    // The page goes away under the finger, so nothing may ask it anything after the tap.
+    await lost.locator('#again').tap({ noWaitAfter: true });
     await lost.waitForSelector(':root[data-state]', { state: 'attached', timeout: 60_000 });
     await player.untilLine('turn');
     assert.equal(await lost.locator('#again').isVisible(), false);
