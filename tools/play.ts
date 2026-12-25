@@ -933,6 +933,33 @@ async function language(): Promise<void> {
   }
 }
 
+/** The words and the button are in the window, one below the other, and nothing covers them. */
+async function wordsStand(page: Page, why: string): Promise<void> {
+  const { spots, wide, high, canvas } = await page.evaluate(() => ({
+    spots: ['line', 'again'].map((id) => {
+      const node = document.getElementById(id) as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const { left, right, top, bottom } = range.getBoundingClientRect();
+      const hit = document.elementsFromPoint((left + right) / 2, (top + bottom) / 2);
+      // The line lets a touch through, so it is not among what is hit.
+      return { id, left, right, top, bottom, over: id === 'again' && hit[0] !== node };
+    }),
+    wide: innerWidth,
+    high: innerHeight,
+    canvas: [...document.querySelectorAll('canvas')].some((node) =>
+      node.checkVisibility({ opacityProperty: true }),
+    ),
+  }));
+  for (const { id, left, right, top, bottom, over } of spots)
+    assert.ok(
+      left >= 0 && right <= wide && top >= 0 && bottom <= high && right > left && !over,
+      `${why}: #${id} from ${left}, ${top} to ${right}, ${bottom}`,
+    );
+  assert.ok((spots[0]?.bottom ?? 0) <= (spots[1]?.top ?? 0), `${why}: the button is not below the words`);
+  assert.equal(canvas, false, `${why}: an empty canvas shows`);
+}
+
 /** 29: a town that does not arrive is told apart from a browser that cannot draw, and a button tries again. */
 async function fail(): Promise<void> {
   const context = await browser.newContext({ ...WINDOWS.phone, locale: 'zh-TW' });
@@ -952,6 +979,8 @@ async function fail(): Promise<void> {
     ['**/look-*.js', 'en-US', 'en'],
     ['**/*.js', 'zh-TW', 'zh'],
     ['**/*.js', 'en-US', 'en'],
+    ['**/*.css', 'zh-TW', 'zh'],
+    ['**/*.css', 'en-US', 'en'],
   ] as const) {
     const visit = await browser.newContext({ ...WINDOWS.phone, locale });
     const lost = await visit.newPage();
@@ -962,6 +991,7 @@ async function fail(): Promise<void> {
     assert.equal(await lost.locator('#line').textContent(), LINES.lost[tongue], files);
     assert.equal(await lost.locator('#again').textContent(), LINES.again[tongue], files);
     assert.equal(await lost.locator('#loading').isVisible(), false);
+    await wordsStand(lost, files);
     const { width = 0, height = 0 } = (await lost.locator('#again').boundingBox()) ?? {};
     assert.ok(width >= 44 && height >= 44, `the button is ${width} x ${height}`);
     await picture(lost, `lost-${tongue}`);

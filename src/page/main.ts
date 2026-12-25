@@ -18,6 +18,8 @@ const FIRST_FRAME = 1 / 60;
 const FADES = 450;
 
 const root = document.documentElement;
+// index.html has said so already, and a game without its stylesheet would write over those words.
+if (root.dataset.line === 'lost') throw new Error('the page did not arrive whole');
 let canvas = document.querySelector('canvas') as HTMLCanvasElement;
 const store = ((): Store | undefined => {
   try {

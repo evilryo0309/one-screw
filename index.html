@@ -8,7 +8,6 @@
     <meta name="description" content="Turn time back and stop one part. Everyone must arrive." />
     <title>One Screw 一根螺絲</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="/src/page/page.css" />
     <script>
       // vite.config.ts puts src/<look>/first.json of every look here, the one for a new visitor first.
       const looks = '%FIRST LOOKS%';
@@ -38,24 +37,41 @@
             href,
           }),
         );
-      // When the game's own code does not arrive, nothing else is there to say so. The words are those of words.ts.
+      // When the page's own code or its stylesheet does not arrive, nothing else is there to say so. The words are those
+      // of words.ts, and the few rules below stand in for page.css.
       const words = '%LOST WORDS%';
+      const bare = `
+        body { margin: 0; color: ${ink === 'light' ? '#fffaf0' : '#1f2743'}; font: 700 18px/1.5 system-ui, sans-serif; text-align: center; }
+        canvas, #dial, #parts, #accidents, #notices ~ *, #loading { display: none; }
+        header { padding: 12px; font-size: 12px; text-align: left; }
+        header a { color: inherit; }
+        #line { margin: 30vh 16px 16px; }
+        #again { min-height: 44px; padding: 0 20px; border: 0; border-radius: 99px; background: #1d4fd0; color: #fffaf0; font: inherit; }`;
+      const sayLost = () => {
+        const asked = [address.get('lang'), kept.language, navigator.language].find((tag) =>
+          /^(zh|en)\b/i.test(tag),
+        );
+        const language = /^zh/i.test(asked) ? 'zh' : 'en';
+        document.documentElement.lang = language === 'zh' ? 'zh-Hant' : 'en';
+        document.getElementById('line').textContent = words.lost[language];
+        document.getElementById('again').textContent = words.again[language];
+      };
       addEventListener(
         'error',
         ({ target }) => {
-          if (target.tagName !== 'SCRIPT' || target.type !== 'module') return;
-          const asked = [address.get('lang'), kept.language, navigator.language].find((tag) =>
-            /^(zh|en)\b/i.test(tag),
-          );
-          const language = /^zh/i.test(asked) ? 'zh' : 'en';
-          document.documentElement.lang = language === 'zh' ? 'zh-Hant' : 'en';
+          const noStyle = target.tagName === 'LINK' && target.rel === 'stylesheet';
+          if (!noStyle && (target.tagName !== 'SCRIPT' || target.type !== 'module')) return;
+          // main.ts does not start on a page that says this.
           document.documentElement.dataset.line = 'lost';
-          document.getElementById('line').textContent = words.lost[language];
-          document.getElementById('again').textContent = words.again[language];
+          if (noStyle)
+            document.head.append(Object.assign(document.createElement('style'), { textContent: bare }));
+          if (document.readyState === 'loading') addEventListener('DOMContentLoaded', sayLost);
+          else sayLost();
         },
         true,
       );
     </script>
+    <link rel="stylesheet" href="/src/page/page.css" />
   </head>
   <body>
     <canvas aria-hidden="true"></canvas>

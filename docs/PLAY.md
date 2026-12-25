@@ -272,7 +272,7 @@ The language follows the browser: Chinese for any `zh`, English for the rest. A 
 - The buttons are `1` `2` `3`, the looks, `中/EN` and sound, each 44 px or more. All three accidents are open from the start. The one on screen is marked, and a saved one shows a screw head.
 - **Notices**, 授權 in Chinese, is a link to the licences of the code by others. It opens in a new tab, so the try stays.
 - **A site that hosts the game may lay a bar over the top of the page.** It gives the bar's height in the CSS value `--bar`, and the canvas, the buttons and the words all begin below it. A look counts from the corner of its canvas and knows nothing of the bar.
-- **When the town does not arrive** the page says so and offers a button that loads it again. That holds for the models, for the look's code and for the page's own code. A browser that cannot draw gets `fail` and no button, because a second try would change nothing.
+- **When the town does not arrive** the page says so and offers a button that loads it again. That holds for the models, for the look's code, and for the page's own code and stylesheet. A browser that cannot draw gets `fail` and no button, because a second try would change nothing.
 - **Next** takes the empty place of the screw on the table, because the screw is in the town at that moment.
 - The name of a lit part sits above the finger and never leaves the screen.
 
@@ -396,7 +396,7 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 26. **A screw that misses.** Carried and let go beside every hole it goes back with `miss`. A good drop and a screw that is put back do not show it.
 27. **Under a host's bar.** With a bar of 44 px above the game every link in the bar can be hit, the canvas fills the rest of the window, and the first accident is saved by touch at all four sizes.
 28. **The language in the address.** `?lang=` goes before the choice of an earlier visit, and that before the browser. The button changes both.
-29. **A town that does not arrive.** With the models, the look's code or all code cut off, the page says so in both languages, and its button loads the game. A browser without WebGL gets `fail` and no button.
+29. **A town that does not arrive.** With the models, the look's code, all code or the stylesheet cut off, the page says so in both languages, and its button loads the game. A browser without WebGL gets `fail` and no button.
 
 Every picture that a script saves gets looked at. A check cannot see that a thing is ugly.
 
