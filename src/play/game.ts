@@ -332,7 +332,10 @@ function down(game: Game, touch: Touch): Game {
 function aim(game: Game, { x, y, mouse, places }: Touch, carries: boolean): Game {
   const tip = { x, y: y - (carries && !mouse ? FLOATS : 0) };
   const lit = game.doing.is === 'aiming' ? game.doing.part : undefined;
-  const part = pick(places.parts, tip.x, tip.y, lit);
+  // A look may have a part right above the place of the screw. A tap there must not put the screw in.
+  const { screw } = places;
+  const home = game.finger?.tap === 'screw' || (carries && Math.hypot(screw.x - x, screw.y - y) <= SLIDES);
+  const part = home ? undefined : pick(places.parts, tip.x, tip.y, lit);
   return { ...game, doing: { is: 'aiming', ...(part && { part }), ...(carries && { tip }) } };
 }
 

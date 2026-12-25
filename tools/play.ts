@@ -312,31 +312,46 @@ async function words(name: WindowName): Promise<void> {
     await player.until('resting');
     await player.takeOut();
   }
-  const small = await page.evaluate(() => {
-    document.getElementById('next')?.removeAttribute('hidden');
+  const { wrong, near } = await page.evaluate(() => {
+    const next = document.getElementById('next') as HTMLElement;
+    next.hidden = false;
     const boxOf = (node: Element) => node.getBoundingClientRect();
-    const buttons = [...document.querySelectorAll('header button, #next')];
     const holes = [...document.querySelectorAll('#parts button')].map(boxOf);
-    const round = boxOf(document.getElementById('dial') as HTMLElement);
-    return buttons.flatMap((button) => {
+    const buttons = [...document.querySelectorAll<HTMLElement>('header button, #next')];
+    const wrong = buttons.flatMap((button) => {
       const { left, right, top, bottom, width, height } = boxOf(button);
       const inside = (x: number, y: number) => x > left && x < right && y > top && y < bottom;
-      const covers =
-        holes.some((hole) => inside(hole.x + hole.width / 2, hole.y + hole.height / 2)) ||
-        Math.hypot(
-          Math.max(left - (round.x + round.width / 2), 0, round.x + round.width / 2 - right),
-          Math.max(top - (round.y + round.height / 2), 0, round.y + round.height / 2 - bottom),
-        ) <
-          round.width / 2;
+      const covers = holes.some((hole) => inside(hole.x + hole.width / 2, hole.y + hole.height / 2));
       const off = left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
       return width < 44 || height < 44 || covers || off ? [`${button.id || button.textContent}`] : [];
     });
+    const dial = boxOf(document.getElementById('dial') as HTMLElement);
+    const [middleX, middleY] = [dial.x + dial.width / 2, dial.y + dial.height / 2];
+    const near = buttons.flatMap((button) => {
+      const { left, right, top, bottom } = boxOf(button);
+      const spots: [x: number, y: number][] = [
+        [Math.min(Math.max(middleX, left), right), Math.min(Math.max(middleY, top), bottom)],
+        ...[left, right].flatMap((x) => [top, bottom].map((y): [number, number] => [x, y])),
+      ];
+      return spots
+        .filter(([x, y]) => Math.hypot(x - middleX, y - middleY) < dial.width / 2)
+        .map(([x, y]) => ({ name: button.id || button.textContent, x, y }));
+    });
+    for (const button of buttons) button.style.visibility = 'hidden';
+    return { wrong, near };
   });
-  assert.deepEqual(
-    small,
-    [],
-    `${name}: buttons that are too small, off the page, or over a hole or the dial`,
-  );
+  assert.deepEqual(wrong, [], `${name}: buttons that are too small, off the page, or over a hole`);
+  // A look may draw only a part of the round, so inside it a finger has to say whether the dial is there.
+  for (const { name: button, x, y } of near) {
+    await player.finger('down', x, y);
+    await player.frames();
+    const { state } = await player.seen();
+    await player.finger('move', x, 4);
+    await player.frames();
+    await player.finger('up', x, 4);
+    await player.frames();
+    assert.notEqual(state, 'turning', `${name}: ${button} lies on the dial`);
+  }
 }
 
 /**
@@ -377,7 +392,8 @@ async function sound(): Promise<void> {
   await page.waitForTimeout(200);
   const touched = await heard();
   assert.deepEqual(touched.contexts, ['running'], 'a browser allows sound at the end of the first touch');
-  await player.turnTo(5);
+  // One move ticks once at most, and on a short dial two moves go from 9 to 5.
+  for (const second of [5, 9, 5]) await player.turnTo(second);
   assert.ok((await heard()).started > touched.started + 2, 'the dial ticks');
   await player.press('#sound');
   await page.waitForTimeout(200);
@@ -451,10 +467,14 @@ async function pinch(): Promise<void> {
   assert.deepEqual([held, await scale()], ['turning', 1], 'a second finger leaves the dial alone');
   const fromButton = await twoFingers([324, 22], onDial, [x, y + r * 0.7]);
   assert.deepEqual([fromButton, await scale()], ['turning', 1], 'a thumb on a button leaves the dial alone');
+  await player.turnTo(6);
   const screw = await player.screw();
   const carried = await twoFingers([screw.x, screw.y], [150, 500], [150, 200]);
   assert.deepEqual([carried, await scale()], ['aiming', 1], 'a second finger leaves the screw alone');
 
+  // This last step tests the page and not the look. It needs a whole round dial with free table under it.
+  if (look && look !== 'tin')
+    return console.log(`  pinch: ${look} skips the page with nothing but the dial in it`);
   await twoFingers([x, y + r * 1.34], [x + 20, y + r * 1.34], [x + 20, y - r * 1.4]);
   const seen = await page.evaluate(() => {
     const { offsetLeft: left = 0, offsetTop: top = 0, width = 0, height = 0 } = visualViewport ?? {};

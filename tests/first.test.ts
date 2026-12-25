@@ -13,3 +13,8 @@ for (const name of looks)
     assert.ok(ink === 'dark' || ink === 'light');
     for (const file of early) assert.ok(existsSync(`src/${name}/${file}`), `${file} is not there`);
   });
+
+test('the tin toy asks for its town at once, because that file is most of what it waits for', () => {
+  const { early } = JSON.parse(readFileSync('src/tin/first.json', 'utf8'));
+  assert.deepEqual(early, ['assets/town.glb']);
+});
