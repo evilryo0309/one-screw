@@ -635,6 +635,12 @@ def bridge():
                 bead((0.09 + i * 0.165, side * 0.606, 0.0), 0.022, TEAL, 13)
             light((span / 2, side * 0.68, 0.02), TEAL, 2.2, kind="AREA", to=(0, side, -0.8), size=(1.4, 0.05))
         halo((span / 2, -0.62, 0.0), 0.95, TEAL, 0.16)
+        # a frame of light under the leaf: a flat bridge hides it, and one that is up shows it to every camera
+        under, tube = (-0.105, -0.07), bulb_paint(TEAL, 12)
+        for side in (-1, 1):
+            box("tube", (0.12, span - 0.02), mid(0.055, side * 0.55), under, tube, 0)
+        box("tube", (span - 0.075, span - 0.02), mid(1.045), under, tube, 0)
+        light((span * 0.6, 0, -0.55), TEAL, 9, kind="AREA", to=(0, 0, 1), size=(1.2, 1.0))
     for name in ("chain left", "chain right"):
         with piece(name):
             wire("chain", [(0, 0, 0), (1, 0, 0)], 0.011, STEEL)
