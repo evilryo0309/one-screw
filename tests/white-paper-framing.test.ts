@@ -23,6 +23,8 @@ const WINDOWS = [
 const DIAL_ENDS = 1.3;
 /** Half the width of the smallest place that a finger can hit. */
 const FINGER = 22;
+/** docs/PLAY.md, check 11: a finger may miss a hole by this much. */
+const MISSES = 16;
 const PARTS: readonly PartId[] = ['tram', 'flour', 'boat', 'bridge', 'crane', 'mill', 'signal'];
 const moments = accidents.map((accident) =>
   play(layout, accident).states.map((s) => momentOf(layout, accident, s)),
@@ -88,6 +90,21 @@ for (const [width, height] of WINDOWS) {
         const { screw, parts } = spotsIn(layout, frame, moment);
         isOff('the screw', screw);
         for (const part of PARTS) isOff(part, parts[part]);
+      }
+  });
+
+  test(`${name}: a finger that misses a hole by a little means that part and not the screw beside it`, () => {
+    for (const [i, run] of moments.entries())
+      for (const [tick, moment] of run.entries()) {
+        if (tick % 5) continue;
+        const { screw, parts } = spotsIn(layout, frame, moment);
+        for (const part of PARTS) {
+          const away = Math.hypot(parts[part].x - screw.x, parts[part].y - screw.y);
+          assert.ok(
+            away >= screw.reach + MISSES,
+            `accident ${i + 1}, ${tick / 50} s: ${part} is ${away.toFixed()} px from the screw`,
+          );
+        }
       }
   });
 

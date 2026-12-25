@@ -1,6 +1,6 @@
 import { spotsOf } from '../../town/holes.ts';
 import type { Layout, View } from '../../town/layout.ts';
-import type { Moment, Standing } from '../../town/moment.ts';
+import { type Moment, type Standing, standingAt } from '../../town/moment.ts';
 import { LEAST_TAP, project, rayAt } from '../../town/tap.ts';
 import type { Look, Spot } from '../play/look.ts';
 import type { PartId, Point } from '../rules/town.ts';
@@ -26,6 +26,10 @@ const MILL_HOLE = 2.94;
 const HEAD_ROOM = 26;
 /** The page writes its words in the top of a tall window. In a wide one they are beside the town. */
 const WORDS = 64;
+/** The tram drives past above the screw. A finger that misses its hole by 16 px must not take the screw. */
+const AWAY = LEAST_TAP + 16;
+/** Between the card below the fan and the end of a tall window. */
+const EDGE = 8;
 /** Carts stand on the rails. */
 export const RAIL = 0.07;
 
@@ -78,31 +82,85 @@ function withRoom(view: View, [x, y]: Point, words: number): { view: View; moved
   return { view: { ...view, at: moved(view.at), lookAt: moved(view.lookAt) }, moved };
 }
 
+interface Laid {
+  readonly at: Point;
+  readonly size: number;
+  /** Which way right on the screen is in the layout, in degrees. */
+  readonly right: number;
+}
+
+/** The place that is so many fan radii from the pin, up the page and up in the air. */
+const fromPin = ({ at: [x, y, z], size, right }: Laid, back: number, up: number): Point => [
+  x + Math.cos((right + 90) * DEGREE) * back * size,
+  y + Math.sin((right + 90) * DEGREE) * back * size,
+  z + up * size,
+];
+const screwHead = (fan: Laid): Point => fromPin(fan, Math.sin(LEANS) * SCREW, Math.cos(LEANS) * SCREW);
+
+const tramHole = (tram: Standing): Point => on(tram, 0, RAIL + 0.91);
+
+/** Where the four things stand that share the height of a tall window. */
+function heightsIn(view: View, { mill, movers }: Layout, fan: Laid) {
+  const y = (at: Point): number => project(view, at)[1];
+  const [route] = movers.tram.routes;
+  if (!route) throw new Error('the tram has no way');
+  return {
+    mill: y([mill.at[0], mill.at[1], MILL_HOLE]),
+    tram: y(tramHole(standingAt(route.path, 0))),
+    head: y(screwHead(fan)),
+    front: y(fromPin(fan, -RIM, 0)),
+  };
+}
+
+/** The same view from as far away as it takes: in a tall window all things stand below each other. */
+function farther(view: View, layout: Layout, fan: Laid): View {
+  const { mill, tram, head, front } = heightsIn(view, layout, fan);
+  const room = view.screen[1] - WORDS - HEAD_ROOM - AWAY - EDGE;
+  const by = Math.max((tram - mill + front - head) / room, 1);
+  return { ...view, fov: widened(view.fov, by) };
+}
+
+const widened = (fov: number, by: number): number =>
+  (Math.atan(Math.tan((fov / 2) * DEGREE) * by) / DEGREE) * 2;
+
+/** The fan so far down the page that the screw's head keeps away from the tram. */
+function lowered(view: View, layout: Layout, fan: Laid): Laid {
+  const { tram, head } = heightsIn(view, layout, fan);
+  const [x, y] = project(view, fan.at);
+  return { ...fan, at: onPage(view, x, y + Math.max(tram + AWAY - head, 0), LIES) };
+}
+
 /** The camera for a window: all that a view was drawn to show stays in sight, whatever the window's shape. */
 export function frameFor(layout: Layout, width: number, height: number): Frame {
-  const low = height < LOW && width >= height;
-  const plan = (width < height ? own.phone : low ? layout.views.sideways : own.desktop) as unknown as View;
-  const pinned = width < height ? PHONE : low ? SIDEWAYS : DESKTOP;
+  const tall = width < height;
+  const low = height < LOW && !tall;
+  const plan = (tall ? own.phone : low ? layout.views.sideways : own.desktop) as unknown as View;
+  const pinned = tall ? PHONE : low ? SIDEWAYS : DESKTOP;
   const narrower = Math.max(plan.screen[0] / plan.screen[1] / (width / height), 1);
-  const fov = (Math.atan(Math.tan((plan.fov / 2) * DEGREE) * narrower) / DEGREE) * 2;
-  const drawn: View = { ...plan, screen: [width, height], fov };
-  const { view, moved } = withRoom(drawn, layout.mill.at, width < height ? WORDS : 0);
+  const drawn: View = { ...plan, screen: [width, height], fov: widened(plan.fov, narrower) };
 
   const [x, y] = low ? [width + pinned.at[0], height + pinned.at[1]] : pinned.at;
   const laid = low ? drawn : plan;
   const pin = onPage(laid, x, y, LIES);
   const edge = onPage(laid, x + pinned.rim, y, LIES);
   const [dx, dy] = [edge[0] - pin[0], edge[1] - pin[1]];
-  const fan: FanPlan = { right: Math.atan2(dy, dx) / DEGREE, start: pinned.start, sweep: pinned.sweep };
-  const size = Math.hypot(dx, dy) / RIM;
-  const at = moved(pin);
+  const fan: Laid = { at: pin, size: Math.hypot(dx, dy) / RIM, right: Math.atan2(dy, dx) / DEGREE };
+
+  const { view, moved } = withRoom(
+    tall ? farther(drawn, layout, fan) : drawn,
+    layout.mill.at,
+    tall ? WORDS : 0,
+  );
+  const follows = { ...fan, at: moved(pin) };
+  const { at, size, right } = tall ? lowered(view, layout, follows) : follows;
+  const sheet: FanPlan = { right, start: pinned.start, sweep: pinned.sweep };
   const [left] = project(view, at);
-  const [right] = project(view, moved(edge));
+  const [end] = project(view, [at[0] + dx, at[1] + dy, at[2]]);
   return {
     view,
-    fan: { at, plan: fan, size, pixels: (right - left) / RIM },
+    fan: { at, plan: sheet, size, pixels: (end - left) / RIM },
     onFan(second, far) {
-      const angle = (handAt(fan, second) + fan.right) * DEGREE;
+      const angle = (handAt(sheet, second) + right) * DEGREE;
       const reach = far * size;
       return project(view, [
         at[0] + Math.cos(angle) * reach,
@@ -136,7 +194,7 @@ export function holesOn(layout: Layout, moment: Moment): Record<PartId, Point> {
   const { bridge, crane, mill, signal } = layout;
   const [hx, hy] = bridge.hinge;
   return {
-    tram: on(moment.tram, 0, RAIL + 0.91),
+    tram: tramHole(moment.tram),
     flour: on(moment.flour, 0.46, RAIL + 0.47),
     boat: on(moment.boat, 0.36, 1.08),
     bridge: [hx, hy + 0.65, 1.63],
@@ -154,18 +212,11 @@ export function spotsIn(layout: Layout, { view, fan }: Frame, moment: Moment): R
   };
   const reaches = spotsOf(layout, view, moment);
   const holes = holesOn(layout, moment);
-  const back = (fan.plan.right + 90) * DEGREE;
-  const long = SCREW * fan.size;
   const [x, y, z] = fan.at;
-  const head: Point = [
-    x + Math.cos(back) * Math.sin(LEANS) * long,
-    y + Math.sin(back) * Math.sin(LEANS) * long,
-    z + Math.cos(LEANS) * long,
-  ];
   const part = (id: PartId): Spot => spot(holes[id], reaches[id].reach);
   return {
     dial: spot([x, y, z + FACE * fan.size], fan.pixels),
-    screw: spot(head, LEAST_TAP),
+    screw: spot(screwHead({ ...fan, right: fan.plan.right }), LEAST_TAP),
     parts: {
       tram: part('tram'),
       flour: part('flour'),
