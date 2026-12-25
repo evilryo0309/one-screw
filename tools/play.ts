@@ -27,6 +27,12 @@ assert.ok(
 const query = look ? `?look=${look}` : '';
 /** The look that a visitor sees first. */
 const FIRST_LOOK = 'white-paper';
+/** docs/PLAY.md, "Looks": the names that a player reads, in the order of the page. */
+const LOOKS = [
+  { zh: '白紙', en: 'White paper' },
+  { zh: '夜燈', en: 'Night lanterns' },
+  { zh: '鐵皮玩具', en: 'Tin toy' },
+] as const;
 const out =
   positionals.find((word) => !word.startsWith(LOOK)) ??
   fileURLToPath(new URL('../pictures/', import.meta.url));
@@ -315,9 +321,18 @@ async function words(name: WindowName): Promise<void> {
     await player.takeOut();
   }
   await buttonsFit(player, name);
-  await player.press('#look');
-  await picture(page, `${name}-looks`);
-  await buttonsFit(player, name);
+  for (const language of ['zh', 'en'] as const) {
+    if (language === 'en') await player.press('#language');
+    await player.press('#look');
+    assert.deepEqual(
+      await page.locator('#looks button').allTextContents(),
+      LOOKS.map((names) => names[language]),
+    );
+    await picture(page, `${name}-looks-${language}`);
+    await buttonsFit(player, name);
+    // A finger of that check may have closed the row already. The name of the look on the page closes it too.
+    if (await page.locator('#looks').isVisible()) await player.press('#looks [aria-pressed="true"]');
+  }
 }
 
 /** The buttons on the page are large enough, on the page, and lie on no hole, on no dial and on no word. */
@@ -338,7 +353,9 @@ async function buttonsFit(player: BrowserPlayer, name: WindowName): Promise<void
       const covers = holes.some((hole) => inside(hole.x + hole.width / 2, hole.y + hole.height / 2));
       const off = left < 0 || top < 0 || right > innerWidth || bottom > innerHeight;
       const onWords = right > words.left && left < words.right && bottom > words.top && top < words.bottom;
-      return width < 44 || height < 44 || covers || off || onWords || button.scrollWidth > width
+      // scrollWidth is a whole number, and the width of English letters is not.
+      const spills = button.scrollWidth > Math.ceil(width);
+      return width < 44 || height < 44 || covers || off || onWords || spills
         ? [`${button.id || button.textContent}`]
         : [];
     });
@@ -424,7 +441,10 @@ async function looks(): Promise<void> {
   await page.waitForTimeout(500);
   assert.equal(asked.length, first, 'to see the names of the looks downloads nothing');
   assert.equal(asked.filter((url) => url.endsWith('.glb')).length, 1, 'a visit brings one town');
-  assert.deepEqual(await page.locator('#looks button').allTextContents(), ['白紙', '夜燈', '鐵皮玩具']);
+  assert.deepEqual(
+    await page.locator('#looks button').allTextContents(),
+    LOOKS.map(({ zh }) => zh),
+  );
   assert.deepEqual(
     await page.locator('#looks button').evaluateAll((all) => all.map((one) => one.ariaPressed)),
     ['true', 'false', 'false'],
@@ -480,11 +500,20 @@ async function looks(): Promise<void> {
 
   // The last wish counts, and what is no longer wanted leaves nothing behind.
   await player.until('resting');
-  await choose('night-lanterns');
-  await choose('white-paper');
-  await page.waitForTimeout(4000);
-  await arrives('white-paper');
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.coming), '');
+  for (const last of ['white-paper', 'tin']) {
+    // The town of the first wish is kept back, so that it is still on its way when the second wish comes.
+    const kept = Promise.withResolvers<void>();
+    await page.route('**/*.glb', async (route) => {
+      await kept.promise;
+      await route.continue();
+    });
+    await choose('night-lanterns');
+    await choose(last);
+    kept.resolve();
+    await arrives(last);
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.coming), '');
+    await page.unroute('**/*.glb');
+  }
 
   // By keys: Escape closes the row and leaves the screw where it is.
   await player.place('mill');
@@ -498,11 +527,10 @@ async function looks(): Promise<void> {
   assert.deepEqual([(await player.seen()).last, await page.locator('#looks').isVisible()], [last, false]);
   await player.press('#language');
   await player.press('#look');
-  assert.deepEqual(await page.locator('#looks button').allTextContents(), [
-    'White paper',
-    'Night lanterns',
-    'Tin toy',
-  ]);
+  assert.deepEqual(
+    await page.locator('#looks button').allTextContents(),
+    LOOKS.map(({ en }) => en),
+  );
   await page.context().close();
 }
 

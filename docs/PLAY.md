@@ -378,7 +378,7 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 13. **The same as Node.** Each ending in check 12 has the line and the last second that Node gives for the same screw.
 14. **The first minute.** With no touch at all, `turn` shows within 6 s real after the page is ready. The first touch on a part gives `late`.
 15. **The dial.** A straight drag through the middle never moves time by more than 0.5 s in one step. Tapping parts, screw and hub does what the table says.
-16. **The words fit.** Every line in both languages stays inside its place at all four sizes, on one line in a tall window. Buttons are 44 px or more, and none covers a hole, the dial, a word or the town, also with the row of looks open.
+16. **The words fit.** Every line in both languages stays inside its place at all four sizes, on one line in a tall window. Buttons are 44 px or more, and none covers a hole, the dial, a word or the town, also with the row of looks open, in both languages.
 17. **Sound.** Nothing sounds before the first touch, and the loudspeaker is opened before it. Once that touch ends the dial ticks, and with the sound off nothing sounds.
 18. **Reduced motion.** Two pictures of the opened page, one second apart, are the same.
 19. **Reload.** Saved accidents, language and sound come back. The look is in check 25.
