@@ -1,7 +1,7 @@
 // Prints every litho sheet to out/sheets/*.png. node art/draw.mjs [name ...]
 import { mkdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
 import { bricks, C, dice, door, head, pane, Sheet, sun, tiles, wheat } from './press.mjs';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -903,10 +903,8 @@ const hazard = (s, x, y, w, h, step = 0.1) => {
 }
 
 const wanted = process.argv.slice(2);
-const require = createRequire('a-path-that-stood-here/package.json');
-const { chromium } = require('playwright');
 mkdirSync(here('../out/sheets'), { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ channel: 'chromium', headless: true });
 const page = await browser.newPage();
 for (const s of sheets) {
   if (wanted.length && !wanted.includes(s.name)) continue;

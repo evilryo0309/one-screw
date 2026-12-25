@@ -1,15 +1,12 @@
 // One picture of every printed sheet, to check the print. node art/contact.mjs
 import { readdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const { chromium } = createRequire('a-path-that-stood-here/package.json')(
-  'playwright',
-);
 const names = readdirSync(here('../out/sheets')).filter((f) => !f.includes('relief') && f !== 'tray.png');
 const src = (f) => `data:image/png;base64,${readFileSync(here(`../out/sheets/${f}`)).toString('base64')}`;
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ channel: 'chromium', headless: true });
 const page = await browser.newPage({ viewport: { width: 1800, height: 1000 } });
 await page.setContent(
   `<body style="margin:8px;background:#888">${names.map((f) => `<img src="${src(f)}" style="max-height:200px;max-width:880px;margin:3px">`).join('')}`,

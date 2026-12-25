@@ -1,12 +1,9 @@
 // Cuts a piece out of a picture and enlarges it. node art/crop.mjs <in> <out> <x> <y> <w> <h> [zoom] (pixels of the picture)
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { chromium } from 'playwright-core';
 
-const { chromium } = createRequire('a-path-that-stood-here/package.json')(
-  'playwright',
-);
 const [from, to, x, y, w, h, zoom = 1] = process.argv.slice(2).map((v, i) => (i < 2 ? v : Number(v)));
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ channel: 'chromium', headless: true });
 const page = await browser.newPage({
   viewport: { width: Math.round(w * zoom), height: Math.round(h * zoom) },
 });
