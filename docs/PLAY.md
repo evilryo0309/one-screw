@@ -278,13 +278,12 @@ The language follows the browser: Chinese for any `zh`, English for the rest. A 
 
 ## Looks
 
-| Place | Folder           | 中文     | English        |
-| ----- | ---------------- | -------- | -------------- |
-| 1     | `white-paper`    | 白紙     | White paper    |
-| 2     | `night-lanterns` | 夜燈     | Night lanterns |
-|       | `tin`            | 鐵皮玩具 | Tin toy        |
+| Place | Folder           | 中文 | English        |
+| ----- | ---------------- | ---- | -------------- |
+| 1     | `white-paper`    | 白紙 | White paper    |
+| 2     | `night-lanterns` | 夜燈 | Night lanterns |
 
-A new visitor sees the first one. `?look=<folder>` in the address goes before the player's own choice, and the choice goes before the first look. The tin toy has no place in the row and opens only by its address, because on a slowed phone it is ready after 6.4 s and the limit is 5 s. A visit that chose it earlier gets the first look.
+A new visitor sees the first one. `?look=<folder>` in the address goes before the player's own choice, and the choice goes before the first look. An address or an earlier choice with a look that the game does not have counts as none.
 
 - **The palette button turns the row of buttons into two names.** Each stands on a card in the colour of its look, and the one on the page has a frame. So the names cover nothing that the buttons do not cover already. A tap on a name, a touch anywhere else, or Escape brings the buttons back.
 - **The try goes on.** The other look gets ready on a canvas of its own while the town still plays in the old one. Then it fades in at the same moment of the same run, with the same screw. The palette breathes until then. While the files are turned into a town, the page can stop for a moment.
@@ -349,13 +348,12 @@ Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. I
 
 ## Where the code goes
 
-| Folder                                    | What it holds                                                                              | It may import                                                                                      |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `src/rules/`                              | The town's rules, as they are                                                              | Nothing outside                                                                                    |
-| `src/play/`                               | States, touches, picking, speed, endings, the two signs, words, names of sounds, `look.ts` | `src/rules/`, `town/`                                                                              |
-| `src/page/`                               | Pointer, keys, buttons, the line of words, sound, saving, the frame loop                   | `src/play/`, `town/` and the look                                                                  |
-| `src/tin/`                                | The tin toy, behind `openLook`                                                             | `src/play/look.ts`, the ids in `src/rules/town.ts`, `town/`, the light it was baked with, three.js |
-| `src/white-paper/`, `src/night-lanterns/` | The other two looks, behind `openLook`                                                     | `src/play/look.ts`, the ids in `src/rules/town.ts`, `town/`, three.js                              |
+| Folder                                    | What it holds                                                                              | It may import                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `src/rules/`                              | The town's rules, as they are                                                              | Nothing outside                                                       |
+| `src/play/`                               | States, touches, picking, speed, endings, the two signs, words, names of sounds, `look.ts` | `src/rules/`, `town/`                                                 |
+| `src/page/`                               | Pointer, keys, buttons, the line of words, sound, saving, the frame loop                   | `src/play/`, `town/` and the look                                     |
+| `src/white-paper/`, `src/night-lanterns/` | The two looks, behind `openLook`                                                           | `src/play/look.ts`, the ids in `src/rules/town.ts`, `town/`, three.js |
 
 `src/play/` has one state and one function that takes the state and an event and returns the next state. Time comes in as an event, "so many real seconds have passed". It never asks for the time, for chance or for the screen, so Node can play a whole game.
 
@@ -393,8 +391,8 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 21. **Quiet.** No error, no warning, no request to any other address, and no shader program that is built after the start.
 22. **First colours.** Before the first picture the page has the background and theme colour of its look, and fetches early only the files of that look. The look takes those files before it makes its renderer.
 23. **The bar.** It fills as the files arrive, never goes back, and is gone when the town is there.
-24. **Two fingers.** A pinch makes the page larger and smaller again, also one that starts on the buttons. While a finger turns the dial or carries the screw, a second finger does not zoom. The last step, a page with nothing but the dial in it, runs only with the tin toy, because it needs a round dial with free table under it.
-25. **Looks.** In the middle of a try the look changes by touch, and accident, second, screw and run stay the same. The try can then be saved in the new look. Nothing of another look is downloaded before it is chosen. The choice survives a reload, `?look=` goes before it, the tin toy opens only that way, a finger on the dial holds the change back, the last wish counts, and a look that does not arrive leaves the old one.
+24. **Two fingers.** A pinch makes the page larger and smaller again, also one that starts on the buttons. While a finger turns the dial or carries the screw, a second finger does not zoom.
+25. **Looks.** In the middle of a try the look changes by touch, and accident, second, screw and run stay the same. The try can then be saved in the new look. Nothing of another look is downloaded before it is chosen. The choice survives a reload, `?look=` goes before it, an address with an unknown look opens the first one, a finger on the dial holds the change back, the last wish counts, and a look that does not arrive leaves the old one.
 26. **A screw that misses.** Carried and let go beside every hole it goes back with `miss`. A good drop and a screw that is put back do not show it.
 27. **Under a host's bar.** With a bar of 44 px above the game every link in the bar can be hit, the canvas fills the rest of the window, and the first accident is saved by touch at all four sizes.
 28. **The language in the address.** `?lang=` goes before the choice of an earlier visit, and that before the browser. The button changes both.
@@ -421,7 +419,7 @@ Measured with the tin toy in a hidden browser on a busy PC: 2.28 MB in all, play
 | The signs are true in every accident | A sign that shows up only near the answer would play the game for the player                                                                                                                                                                                                                                                             |
 | Two pixels for each CSS pixel        | At three, a phone draws 2.25 times as many pixels, and side by side the pictures look the same. With the processor slowed four times the frames were the same at both, because the pixels are not its work. The graphics chip of this PC took 0 to 15% less time at two. A weak chip and its memory gain more, but no phone was measured |
 | Two fingers zoom the page            | Some people need the zoom to read the lines. So it works everywhere, and stops only while a finger turns the dial or carries the screw                                                                                                                                                                                                   |
-| Play and look share one interface    | There are three looks, and a player can change them in the middle of a try without a word to the play code                                                                                                                                                                                                                               |
+| Play and look share one interface    | There are two looks, and a player can change them in the middle of a try without a word to the play code                                                                                                                                                                                                                                 |
 
 Left out of the first version, on purpose:
 

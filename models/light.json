@@ -1,5 +1,0 @@
-{
-  "sun": { "azimuth": -52, "elevation": 46, "strength": 13, "colour": [1.0, 0.955, 0.89] },
-  "brightest": 4,
-  "table": { "from": [-15, -15], "size": 30 }
-}

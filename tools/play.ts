@@ -511,8 +511,8 @@ async function looks(): Promise<void> {
   await page.reload();
   await page.waitForSelector(':root[data-state]', { state: 'attached' });
   assert.equal(await shown(), 'night-lanterns', 'the choice is kept');
-  await openAt(`${site.address}?look=tin`);
-  assert.equal(await shown(), 'tin', 'the address goes before the choice');
+  await openAt(`${site.address}?look=white-paper`);
+  assert.equal(await shown(), 'white-paper', 'the address goes before the choice');
   await player.until('resting');
 
   // A finger that holds the dial keeps it until it lifts.
@@ -522,7 +522,7 @@ async function looks(): Promise<void> {
     await down.promise;
     await route.continue();
   });
-  await choose('white-paper');
+  await choose('night-lanterns');
   await player.finger('down', x + r * 0.7, y);
   down.resolve();
   await page.waitForFunction(() => document.documentElement.dataset.coming === 'ready', null, {
@@ -531,25 +531,32 @@ async function looks(): Promise<void> {
   await player.finger('move', x, y + r * 0.7);
   await player.frames();
   const { state, seconds } = await player.seen();
-  assert.deepEqual([state, await shown()], ['turning', 'tin'], 'the look does not change under a finger');
+  assert.deepEqual(
+    [state, await shown()],
+    ['turning', 'white-paper'],
+    'the look does not change under a finger',
+  );
   await player.finger('up', x, y + r * 0.7);
-  await arrives('white-paper');
+  await arrives('night-lanterns');
   assert.equal((await player.seen()).seconds, seconds);
   await page.unroute('**/*.glb');
   await page.reload();
   await page.waitForSelector(':root[data-state]', { state: 'attached' });
-  assert.equal(await shown(), 'white-paper', 'the choice goes before the old address');
+  assert.equal(await shown(), 'night-lanterns', 'the choice goes before the old address');
 
-  // The tin toy opens only by its address. A visit that chose it once gets the first look.
+  // The game had a tin toy once. A visit that kept it gets the first look.
   await page.evaluate(() => {
     const kept = JSON.parse(localStorage.getItem('one-screw') ?? '{}');
     localStorage.setItem('one-screw', JSON.stringify({ ...kept, look: 'tin' }));
   });
   await openAt(site.address);
-  assert.equal(await shown(), FIRST_LOOK, 'a look that is not in the row is not kept');
+  assert.equal(await shown(), FIRST_LOOK, 'a look that is gone is not kept');
 
   // The last wish counts, and what is no longer wanted leaves nothing behind.
-  for (const from of ['white-paper', 'tin']) {
+  for (const [from, to] of [
+    ['night-lanterns', 'white-paper'],
+    ['white-paper', 'night-lanterns'],
+  ] as const) {
     await openAt(`${site.address}?look=${from}`);
     await player.until('resting');
     // The town of the first wish is kept back, so that it is still on its way when the second wish comes.
@@ -558,10 +565,10 @@ async function looks(): Promise<void> {
       await kept.promise;
       await route.continue();
     });
-    await choose('night-lanterns');
-    await choose('white-paper');
+    await choose(to);
+    await choose(from);
     kept.resolve();
-    await arrives('white-paper');
+    await arrives(from);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.coming), '');
     await page.unroute('**/*.glb');
   }
@@ -583,6 +590,18 @@ async function looks(): Promise<void> {
     LOOKS.map(({ en }) => en),
   );
   await page.context().close();
+}
+
+/** 25 too: an address with a look that the game does not have, or no longer has, opens the first one. */
+async function goneLook(): Promise<void> {
+  for (const name of ['tin', 'nowhere', '']) {
+    const visit = await openPage(browser, site.address, WINDOWS.phone, undefined, `?look=${name}`);
+    opened.push({ what: `?look=${name}`, page: visit });
+    const player = new BrowserPlayer(visit.page, 'touch');
+    await player.untilLine('turn');
+    const shown = await visit.page.evaluate(() => document.documentElement.dataset.look);
+    assert.equal(shown, FIRST_LOOK, `?look=${name}`);
+  }
 }
 
 /** 25 too: a look that does not arrive leaves the player with the one on the page, and with the names to choose again. */
@@ -730,22 +749,6 @@ async function pinch(): Promise<void> {
   const screw = await player.screw();
   const carried = await twoFingers([screw.x, screw.y], [150, 500], [150, 200]);
   assert.deepEqual([carried, await scale()], ['aiming', 1], 'a second finger leaves the screw alone');
-
-  // This last step tests the page and not the look. It needs a whole round dial with free table under it.
-  if (look !== 'tin')
-    return console.log(`  pinch: ${look ?? FIRST_LOOK} skips the page with nothing but the dial in it`);
-  await twoFingers([x, y + r * 1.34], [x + 20, y + r * 1.34], [x + 20, y - r * 1.4]);
-  const seen = await page.evaluate(() => {
-    const { offsetLeft: left = 0, offsetTop: top = 0, width = 0, height = 0 } = visualViewport ?? {};
-    return { left, top, width, height };
-  });
-  // On a page that is zoomed the touches of this protocol count from the corner of the window, in pixels of the page.
-  const inWindow = (across: number, down: number): Spot => [seen.width * across, seen.height * down];
-  const still = inWindow(0.1, 0.55);
-  const far = Math.hypot(seen.left + still[0] - x, seen.top + still[1] - y);
-  assert.ok(far > r * 0.4 && far < r * 1.2, 'the first finger is on the dial');
-  await twoFingers(still, inWindow(0.9, 0.95), inWindow(0.12, 0.56));
-  assert.ok((await scale()) < 2, 'a page with nothing but the dial in it can still be made small');
 }
 
 /** The time between each two frames while something is played, in milliseconds, from the shortest to the longest. */
@@ -988,6 +991,7 @@ const CHECKS: Readonly<Record<string, () => Promise<unknown>>> = {
   calm,
   pinch,
   looks: async () => {
+    await goneLook();
     await looks();
     await lostLook();
   },

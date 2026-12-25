@@ -1,6 +1,6 @@
 # The town
 
-One tin town on one tray. A key winds it up, it runs for 20 seconds, and the run ends in an accident. The player turns time back and puts one screw into one moving part at one moment. That part stops for good. The town is saved when nothing crashes and every cart still finishes its job.
+One wind-up town on one tray. A key winds it up, it runs for 20 seconds, and the run ends in an accident. The player turns time back and puts one screw into one moving part at one moment. That part stops for good. The town is saved when nothing crashes and every cart still finishes its job.
 
 This page settles the town before any model is made. The numbers live in `town/layout.json`. The proof is a small simulation in `src/rules`, which knows nothing about drawing or the clock on the wall.
 
@@ -83,7 +83,7 @@ The signal shows the west way from 1.6, but turns back to the quay way at 3.6. T
 
 `town/layout.json` is written by `npm run layout` from `town/plan.ts`. Change the plan, never the JSON. A test fails when the two differ.
 
-- Lengths are metres, and z is up. Zero is the top of the tray. One metre stands for 5 cm of tin.
+- Lengths are metres, and z is up. Zero is the top of the tray. One metre stands for 5 cm of the toy.
 - x runs from the mill to the sea side. y runs from the front rail to the back.
 - three.js has y up, so `[x, y, z]` here is `[x, z, -y]` there. Blender uses the numbers as they are.
 - Angles are degrees, counter-clockwise from +x seen from above.
@@ -193,7 +193,7 @@ The signal on the upright phone is the tight one: its neighbour is the flour car
 ## For the models
 
 - Keep each cart and the boat inside the length and width of its `size`. The rules test only those two, so a longer or wider flour cart touches things the rules say it misses.
-- The height in `size` is that of the plain box, without a key or a funnel. The tin models stand higher: the tram 1.40 against 1.15, the boat 1.22 against 1.10, the flour cart 1.06 against 1.00. That is fine for the rules, but whatever stands above the box can hide a cart, and `npm run camera` does not see it.
+- The height in `size` is that of the plain box, without a key or a funnel. A model may stand higher. That is fine for the rules, but whatever stands above the box can hide a cart, and `npm run camera` does not see it.
 - Keep the buildings at their height. A taller station or light hides a cart.
 - Give the bridge its own colour. In red it reads as part of the tram. Its leaf is thin from the side, above all on the sideways phone, so give its edge or its underside a colour that stands out from the water.
 - Keep trees and other extras low between the cameras and the rails, above all in front of the diamond, the plate and the bridge.
@@ -201,18 +201,17 @@ The signal on the upright phone is the tight one: its neighbour is the flour car
 
 ## Run it again
 
-| Command                                                                                                                   | What it does                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `npm test`                                                                                                                | Rules, three accidents, clearances, tap targets, views, crashes in plain sight                         |
-| `npm run types`, `npm run lint`                                                                                           | Type check, formatter and linter                                                                       |
-| `npm run prove`                                                                                                           | Prints each accident and its answers, and fails if one is not fair                                     |
-| `npm run tap`                                                                                                             | Prints the tap targets                                                                                 |
-| `npm run camera`                                                                                                          | Says whether a camera shows the crashes and keeps the parts large enough                               |
-| `npm run layout`                                                                                                          | Writes `town/layout.json`                                                                              |
-| `npm run models`                                                                                                          | Prints the sheets, bakes every model in Blender, packs them for the page (`BLENDER` names the program) |
-| `npm run build`                                                                                                           | Builds the page into `dist/`                                                                           |
-| `npm run play`                                                                                                            | Plays the built page in a hidden browser, as [How it plays](PLAY.md#checks) tells                      |
-| `blender --background --factory-startup --python tools/blockout.py -- <moment.json> <phone\|sideways\|desktop> <out.jpg>` | Renders the plain boxes of one `print-moment` file                                                     |
+| Command                                                                                                                   | What it does                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `npm test`                                                                                                                | Rules, three accidents, clearances, tap targets, views, crashes in plain sight    |
+| `npm run types`, `npm run lint`                                                                                           | Type check, formatter and linter                                                  |
+| `npm run prove`                                                                                                           | Prints each accident and its answers, and fails if one is not fair                |
+| `npm run tap`                                                                                                             | Prints the tap targets                                                            |
+| `npm run camera`                                                                                                          | Says whether a camera shows the crashes and keeps the parts large enough          |
+| `npm run layout`                                                                                                          | Writes `town/layout.json`                                                         |
+| `npm run build`                                                                                                           | Builds the page into `dist/`                                                      |
+| `npm run play`                                                                                                            | Plays the built page in a hidden browser, as [How it plays](PLAY.md#checks) tells |
+| `blender --background --factory-startup --python tools/blockout.py -- <moment.json> <phone\|sideways\|desktop> <out.jpg>` | Renders the plain boxes of one `print-moment` file                                |
 
 ## Not known yet
 

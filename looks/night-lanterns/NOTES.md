@@ -55,7 +55,7 @@ Measured on the built page at 390 x 844, headless Chrome on an RTX 4070 Laptop a
 | The town runs, slowest frame         | 17.4 ms            | 33.8 ms        |
 | The dial turns, 95% of frames within | 16.8 ms            | 16.9 ms        |
 
-Two earlier tries on the busy machine gave 18.8 and 19.5 ms for the running town and failed the limit of 17.5. The tin toy, measured in turn with it, passed once and failed once, with 168 ms.
+Two earlier tries on the busy machine gave 18.8 and 19.5 ms for the running town and failed the limit of 17.5.
 
 `speed.ts` looks into one frame. Best of four runs:
 

@@ -1,6 +1,0 @@
-{
-  "name": { "zh": "鐵皮玩具", "en": "Tin toy" },
-  "colour": "#cfc4b2",
-  "ink": "dark",
-  "early": ["assets/town.glb"]
-}

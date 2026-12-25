@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { frame as nightFrame, viewFor } from '../src/night-lanterns/framing.ts';
 import { planOf } from '../src/night-lanterns/plans.ts';
 import { filmOf } from '../src/play/film.ts';
-import { frame as tinFrame } from '../src/tin/framing.ts';
 import { frameFor } from '../src/white-paper/framing.ts';
 import { accidents } from '../town/accidents.ts';
 import { boxesOf } from '../town/boxes.ts';
@@ -18,7 +17,6 @@ const VIEWS: Readonly<Record<string, (width: number, height: number) => View>> =
     const { view, plate } = planOf(layout, viewFor(width, height));
     return nightFrame(view, plate, width, height).view;
   },
-  tin: (width, height) => tinFrame(layout.views, width, height).view,
 };
 /** Phones on their side, then tablets and desktops. */
 const WIDE = [

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 const looks = readdirSync('src').filter((name) => name !== 'play' && existsSync(`src/${name}/look.ts`));
 
-test('there is a look to test', () => assert.ok(looks.includes('tin')));
+test('there is a look to test', () => assert.ok(looks.includes('white-paper')));
 
 for (const name of looks)
   test(`${name} says in first.json how the page looks until its first picture`, () => {
@@ -26,9 +26,4 @@ test('the player can tell the looks apart in both languages, and white paper is 
       [2, 'night-lanterns', '夜燈', 'Night lanterns'],
     ],
   );
-});
-
-test('the tin toy asks for its town at once, because that file is most of what it waits for', () => {
-  const { early } = JSON.parse(readFileSync('src/tin/first.json', 'utf8'));
-  assert.deepEqual(early, ['assets/town.glb']);
 });

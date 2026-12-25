@@ -2,7 +2,7 @@
   "name": "one-screw",
   "version": "0.0.0",
   "private": true,
-  "description": "A wind-up tin town runs for 20 seconds and ends in an accident. Turn time back, and put one screw into one moving part.",
+  "description": "A wind-up town runs for 20 seconds and ends in an accident. Turn time back, and put one screw into one moving part.",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -15,7 +15,6 @@
     "prove": "node tools/prove.ts",
     "tap": "node tools/measure-tap.ts",
     "camera": "node tools/check-camera.ts",
-    "models": "node models/build.mjs",
     "build": "vite build",
     "play": "vite build && node tools/play.ts"
   },

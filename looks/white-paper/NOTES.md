@@ -126,7 +126,7 @@ On a laptop with an RTX 4070 and a small Intel Arc chip, in headless Chrome. The
 | RTX 4070, all passes of one picture               | 0.91 ms       |                | 0.97 ms |
 | Small Intel chip, all passes of one picture       | 11.6 ms       |                | 12.3 ms |
 
-`npm run play` measures the first six rows and `speed.ts` the last two. The first six rows are the worse of two runs. In the better one the slowed phone was ready in 2.6 s, and 95% of its pictures came within 17.0 ms on the dial and 16.8 ms in a run. Its check of an even pace fails in some runs on a full machine, where 95% of the pictures come within 19.5 ms. An empty page and the tin toy do the same in the same minutes. Shadows that turn with the sun are not what costs the most. On the small chip the new shadow map for each picture takes 1.7 ms, the bounced light 0.9 and the page itself 5.6.
+`npm run play` measures the first six rows and `speed.ts` the last two. The first six rows are the worse of two runs. In the better one the slowed phone was ready in 2.6 s, and 95% of its pictures came within 17.0 ms on the dial and 16.8 ms in a run. Its check of an even pace fails in some runs on a full machine, where 95% of the pictures come within 19.5 ms. An empty page does the same in the same minutes. Shadows that turn with the sun are not what costs the most. On the small chip the new shadow map for each picture takes 1.7 ms, the bounced light 0.9 and the page itself 5.6.
 
 ### Make it again
 
