@@ -16,6 +16,12 @@ const LIES = 0.02;
 const FACE = 0.05;
 /** The screw's length in fan radii. */
 export const SCREW = 0.6;
+/** The hole in the cap of the mill is higher on the screen than anything else that takes the screw. */
+const MILL_HOLE = 2.94;
+/** How far a screw that is home stands out above its hole, in pixels, with a little air. */
+const HEAD_ROOM = 26;
+/** The page writes its words in the top of a tall window. In a wide one they are beside the town. */
+const WORDS = 64;
 /** Carts stand on the rails. */
 export const RAIL = 0.07;
 
@@ -60,6 +66,14 @@ export function metresPerPixel({ at, lookAt, fov, screen }: View, [x, y, z]: Poi
   return (2 * (away / Math.hypot(...ahead)) * Math.tan((fov / 2) * DEGREE)) / screen[1];
 }
 
+/** The same view from a little farther up the page, so that the screw in the mill has room above it. */
+function withRoom(view: View, [x, y]: Point, words: number): { view: View; moved: (place: Point) => Point } {
+  const [px, py] = project(view, [x, y, MILL_HOLE]);
+  const [toX, toY] = onPage(view, px, Math.max(py, words + HEAD_ROOM), MILL_HOLE);
+  const moved = (place: Point): Point => [place[0] + x - toX, place[1] + y - toY, place[2]];
+  return { view: { ...view, at: moved(view.at), lookAt: moved(view.lookAt) }, moved };
+}
+
 /** The camera for a window: all that a view was drawn to show stays in sight, whatever the window's shape. */
 export function frameFor(layout: Layout, width: number, height: number): Frame {
   const low = height < LOW && width >= height;
@@ -67,17 +81,19 @@ export function frameFor(layout: Layout, width: number, height: number): Frame {
   const pinned = width < height ? PHONE : low ? SIDEWAYS : DESKTOP;
   const narrower = Math.max(plan.screen[0] / plan.screen[1] / (width / height), 1);
   const fov = (Math.atan(Math.tan((plan.fov / 2) * DEGREE) * narrower) / DEGREE) * 2;
-  const view: View = { ...plan, screen: [width, height], fov };
+  const drawn: View = { ...plan, screen: [width, height], fov };
+  const { view, moved } = withRoom(drawn, layout.mill.at, width < height ? WORDS : 0);
 
   const [x, y] = low ? [width + pinned.at[0], height + pinned.at[1]] : pinned.at;
-  const laid = low ? view : plan;
-  const at = onPage(laid, x, y, LIES);
+  const laid = low ? drawn : plan;
+  const pin = onPage(laid, x, y, LIES);
   const edge = onPage(laid, x + pinned.rim, y, LIES);
-  const [dx, dy] = [edge[0] - at[0], edge[1] - at[1]];
+  const [dx, dy] = [edge[0] - pin[0], edge[1] - pin[1]];
   const fan: FanPlan = { right: Math.atan2(dy, dx) / DEGREE, start: pinned.start, sweep: pinned.sweep };
   const size = Math.hypot(dx, dy) / RIM;
+  const at = moved(pin);
   const [left] = project(view, at);
-  const [right] = project(view, edge);
+  const [right] = project(view, moved(edge));
   return {
     view,
     fan: { at, plan: fan, size, pixels: (right - left) / RIM },
@@ -119,7 +135,7 @@ export function holesOn(layout: Layout, moment: Moment): Record<PartId, Point> {
     boat: on(moment.boat, 0.36, 1.08),
     bridge: [hx, hy + 0.65, 1.63],
     crane: [crane.at[0], crane.at[1], 2.6],
-    mill: [mill.at[0], mill.at[1], 2.94],
+    mill: [mill.at[0], mill.at[1], MILL_HOLE],
     signal: [signal.at[0], signal.at[1], 2.21],
   };
 }

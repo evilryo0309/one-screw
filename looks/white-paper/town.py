@@ -119,10 +119,12 @@ def hill(k):
     """The country behind the town, one contour higher at each step."""
     d = 0.72 * k
     # on the phone the game's buttons and its line stand on the wide step
-    west = (0, 0.72, 1.85, 3.35, 4.0)[k]
+    west = (0, 0.55, 1.1, 3.8, 4.6)[k]
     left = [(-7.15 - west + wavy(y, 1 + k * 0.3), y) for y in [-14 + 0.4 * i for i in range(43)]]
-    corner = arc(-6.3 - d * 0.35, 3.3 + d * 0.35, 0.85 + d * 0.65, 180, 90, 14)
-    back = [(x, 4.15 + d + wavy(x, 2.2 + k * 0.35) * 0.9) for x in [-6.1 - d * 0.35 + 0.35 * i for i in range(1, 17)]]
+    bend = 0.85 + d * 0.65
+    middle = -7.15 - west + bend
+    corner = arc(middle, 3.3 + d * 0.35, bend, 180, 90, 14)
+    back = [(x, 4.15 + d + wavy(x, 2.2 + k * 0.35) * 0.9) for x in [middle + 0.2 + 0.35 * i for i in range(1, 30)]]
     end = -0.75 - k * 0.42
     back = [p for p in back if p[0] < end - 0.9]
     turn = arc(end - 0.8, back[-1][1] + 0.8, 0.8, -90, 0, 10)

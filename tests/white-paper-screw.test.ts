@@ -14,6 +14,8 @@ import { project } from '../town/tap.ts';
 const WINDOWS = [
   [390, 844],
   [390, 664],
+  [360, 640],
+  [820, 1180],
   [844, 390],
   [1280, 800],
 ] as const;
@@ -31,6 +33,18 @@ const shown = (screw: Shown['screw']): Shown => ({
   strains: [],
   served: { tram: false, flour: false, boat: false },
   calm: false,
+});
+/** Every second of every accident. */
+const films = accidents.flatMap((accident) => {
+  const { states } = filmOf(accident);
+  const { ticksPerSecond } = layout.clock;
+  return states
+    .filter((_, tick) => tick % ticksPerSecond === 0)
+    .map((state, seconds) => ({
+      ...shown({ on: 'table' }),
+      moment: momentOf(layout, accident, state),
+      seconds,
+    }));
 });
 const TIP = new Vector3(0, 0, 0);
 const TOP = new Vector3(0, 0, HEAD.top);
@@ -85,5 +99,19 @@ for (const [width, height] of WINDOWS) {
       assert.equal(at(1).sunk, z, `${part}: what is below the hole cannot be seen`);
       assert.ok(wide(at(1).place) >= 24, `${part}: the head is ${wide(at(1).place)} px wide`);
     }
+  });
+
+  test(`${name}: a screw that is home is whole on the screen, and clear of the page's words`, () => {
+    for (const run of films)
+      for (const part of PARTS) {
+        const { place } = screwPlace(layout, frame, { ...run, screw: { on: 'part', part, turned: 1 } });
+        for (let i = 0; i < 12; i++) {
+          const [cos, sin] = [Math.cos((i * Math.PI) / 6), Math.sin((i * Math.PI) / 6)];
+          const [x, y] = seen(place, new Vector3(HEAD.radius * cos, HEAD.radius * sin, HEAD.top));
+          const words = width < height ? y < 64 : x > width - 234 && y < 100;
+          const where = `${part} at ${run.seconds} s: ${x.toFixed()}, ${y.toFixed()}`;
+          assert.ok(!words && x >= 2 && x <= width - 2 && y >= 2 && y <= height - 2, where);
+        }
+      }
   });
 }
