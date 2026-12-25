@@ -103,6 +103,7 @@ The usual shadow map looks from the sun. Its texels turn with the sun, so every 
 
 ### Rules that are easy to break
 
+- **The holes stand where a finger can tell them apart.** The signal's is on a bracket half way up its mast and the crane's on a tongue beside its cab. On top of the mast and of the arm, signal and flour cart came within 19 px of each other on a phone. The bridge has a lower post and the flour cart a higher deck for the same reason. `tests/white-paper-holes.test.ts` measures it. The pictures in this folder that Blender drew are older and show the first places.
 - **The screw stays 60 px or more from every hole.** The play code gives a finger within 44 px of the screw to the screw. With less room a tap on the tram takes hold of the screw instead. In a short window, such as a phone that shows the bars of its browser, the camera steps back until the words, the town, that gap, the screw and the fan fit below each other.
 - **The movers' card is far from white and from amber.** `white-paper-papers.test.ts` measures both. A deeper card is easier to find and harder to tell from a lit part.
 - **The dial ends where the fan ends.** Beside it the page is no dial, because the screw and the tram at its station lie closer to the pin than the rim of the fan does. `framing.ts` says so to the play code.

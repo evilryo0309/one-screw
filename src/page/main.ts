@@ -2,7 +2,7 @@ import { layout } from '../../town/layout.ts';
 import { type Event as GameEvent, next, start } from '../play/game.ts';
 import type { Look } from '../play/look.ts';
 import { restless, shownOf } from '../play/shown.ts';
-import { type Language, languageFor } from '../play/words.ts';
+import { type Language, languageFor, languageIn } from '../play/words.ts';
 import { openChooser } from './chooser.ts';
 import { guardZoom, watchFingers } from './fingers.ts';
 import { eventOf } from './keys.ts';
@@ -28,10 +28,22 @@ const store = ((): Store | undefined => {
 })();
 
 const last = kept(store);
-let language: Language = last.language ?? languageFor(navigator.language);
+let language: Language =
+  languageIn(new URLSearchParams(location.search).get('lang')) ??
+  last.language ??
+  languageFor(navigator.language);
 const speaker = new Speaker(last.sound);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let game = start({ saved: last.saved, calm: calm.matches });
+
+/** Whether this browser draws at all. The canvas of a look that failed may be used up, so this asks a new one. */
+const canDraw = (): boolean => document.createElement('canvas').getContext('webgl2') !== null;
+/** Writes a choice into the address, so that a reload, or a copy of the address, opens what is on the page. */
+const writeAddress = (name: string, value: string): void => {
+  const address = new URL(location.href);
+  address.searchParams.set(name, value);
+  history.replaceState(history.state, '', address);
+};
 
 const panel = openPanel((event) => send(event));
 const chooser = openChooser(CHOICES, (id) => void fetchLook(id));
@@ -45,7 +57,7 @@ const bar = document.querySelector('progress') as HTMLProgressElement;
 setTimeout(() => speaker.open());
 let onPage = root.dataset.look ?? '';
 let look = await fillWhile(bar, () => openLook(onPage, canvas, layout)).catch((error: unknown) => {
-  panel.write({ key: 'fail' });
+  panel.write({ key: canDraw() ? 'lost' : 'fail' });
   throw error;
 });
 root.dataset.ink = look.ink;
@@ -143,11 +155,7 @@ function changeLook(id: string, to: HTMLCanvasElement, ready: Look): void {
   root.style.background = colour;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour);
   chooser.mark(id);
-  const address = new URL(location.href);
-  if (address.searchParams.has('look')) {
-    address.searchParams.set('look', id);
-    history.replaceState(history.state, '', address);
-  }
+  if (new URLSearchParams(location.search).has('look')) writeAddress('look', id);
   save();
 }
 
@@ -162,6 +170,7 @@ document.getElementById('language')?.addEventListener('click', () => {
   language = language === 'zh' ? 'en' : 'zh';
   panel.speak(language);
   chooser.speak(language);
+  writeAddress('lang', language);
   save();
   ask();
 });

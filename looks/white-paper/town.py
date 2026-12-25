@@ -424,6 +424,10 @@ def crane():
         box("cab", (-0.36, 0.36), (-0.36, 0.36), (0.06, 0.42))
         sheet("step", rect(-0.42, 0.42, -0.42, 0.42), thick=0.04, at=(0, 0, 0.42))
         tabs([(0, -0.31, 0), (0, 0.31, 0), (0.31, 0, 90), (-0.31, 0, 90)], 0.46)
+        # The hole is on a tongue beside the cab. On top of the arm it was too near the signal's for a finger.
+        sheet("tongue", round_rect(0.36, 0.84, -0.22, 0.22, 0.08, 6), thick=0.04, at=(0, 0, 0.42))
+        box("prop", (0.72, 0.76), (-0.12, 0.12), (0, 0.42))
+        eye((0.62, 0, 0.46), r=0.2)
         for a in range(4):
             with group("leg", (0, 0, 0.46), 90 * a):
                 upright("side", rect(0, 1.8, -0.19, 0.19), [[(x, y - 0.19) for x, y in h] for h in truss(1.8, 0.38, 5)], 0.04, at=(0, 0, 0)).parent.rotation_euler = (0, -math.pi / 2, 0)
@@ -435,7 +439,6 @@ def crane():
             upright("jib", rect(0, reach + 0.62, 0, 0.26), truss(reach + 0.62, 0.26, 13), 0.035, at=(-0.6, side, 2.3))
         sheet("top", rect(-0.6, reach, -0.15, 0.15), [rect(x, x + 0.2, -0.07, 0.07) for x in [0.36 + 0.3 * i for i in range(8)]], 0.03, at=(0, 0, 2.56))
         box("weight", (-0.86, -0.5), (-0.2, 0.2), (2.14, 2.62))
-        eye((0, 0, 2.59), r=0.2)
         trolley = math.hypot(1.3 + 1.4, 2.54 - 2.9)
         box("trolley", (trolley - 0.12, trolley + 0.12), (-0.18, 0.18), (2.2, 2.29))
         rings("rope", [(0.014, 1.75), (0.014, 2.2)], 6)
@@ -458,7 +461,11 @@ def signal():
     with group("signal", s["at"]):
         sheet("foot", circle(0, 0, 0.24), thick=0.05)
         rings("post", [(0.06, 0), (0.045, 2.2)], 12, smooth=40)
-        eye((0, 0, 2.2), r=0.17)
+        # The hole is on a bracket half way up. On top of the mast it was too near the flour cart's for a finger.
+        with group("bracket", (0, 0, 1.3), 45):
+            sheet("bracket", round_rect(0.02, 0.62, -0.19, 0.19, 0.12, 8), thick=0.04, at=(0, 0, -0.04))
+            upright("gusset", [(0.04, -0.4), (0.04, -0.04), (0.5, -0.04)], [], 0.04)
+            eye((0.424, 0, 0), r=0.17)
     with group("arm", next(b["at"] for b in moment["boxes"] if b["piece"] == "arm"), s["faces"]):
         with group("tilt", rot=(0, -math.radians(moment["signal"]), 0)):
             outline = [(-0.16, -0.1), (0.62, -0.1), (0.62, -0.26), (1.1, 0), (0.62, 0.26), (0.62, 0.1), (-0.16, 0.1)]
@@ -472,9 +479,9 @@ def bridge():
     opened = moment["bridge"]
     with group("bridge", (x, y, 0)):
         for side in (-0.65, 0.65):
-            upright("post", [(-0.5, 0), (0.12, 0), (0.12, 1.62), (-0.12, 1.62)], [[(-0.28, 0.13), (-0.03, 0.13), (-0.03, 1.02)]], 0.09, at=(0, side, 0))
+            upright("post", [(-0.5, 0), (0.12, 0), (0.12, 1.27), (-0.12, 1.27)], [[(-0.28, 0.13), (-0.03, 0.13), (-0.03, 0.8)]], 0.09, at=(0, side, 0))
         # one screw, one hole
-        eye((0, 0.65, 1.62), r=0.17)
+        eye((0, 0.65, 1.27), r=0.17)
         with group("leaf", rot=(0, -math.radians(opened), 0)):
             long = x1 - x0
             slots = [rect(0.1 + i * 0.26, 0.1 + i * 0.26 + 0.13, -0.24, 0.24) for i in range(6)]
@@ -534,9 +541,9 @@ def flour():
         faces = [(k * sides + i, k * sides + (i + 1) % sides, (k + 1) * sides + (i + 1) % sides, (k + 1) * sides + i) for k in range(len(profile) - 1) for i in range(sides)]
         folded("sack", verts, faces, 0.02, bare())
         rings("string", [(0.135, 0.755), (0.135, 0.8)], 12, at=(-0.3, 0, 0))
-        sheet("deck", rect(0.18, 0.74, -0.4, 0.4), thick=0.04, at=(0, 0, 0.42))
-        tabs([(0.46, -0.32, 0), (0.46, 0.32, 0)], 0.46)
-        eye((0.46, 0.0, 0.46), r=0.2)
+        sheet("deck", rect(0.18, 0.74, -0.4, 0.4), thick=0.04, at=(0, 0, 0.48))
+        tabs([(0.46, -0.32, 0), (0.46, 0.32, 0)], 0.52)
+        eye((0.36, 0.0, 0.52), r=0.17)
 
 
 def boat():

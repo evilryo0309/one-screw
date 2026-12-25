@@ -45,6 +45,8 @@ export type Doing =
       readonly part?: PartId;
       /** Where the screw's tip is, when the finger carries it. */
       readonly tip?: { readonly x: number; readonly y: number };
+      /** Whether that screw is still, or again, over its own place. */
+      readonly home?: boolean;
     }
   | { readonly is: 'driving'; readonly from: number; readonly age: number }
   | {
@@ -100,7 +102,7 @@ export interface Game extends Kept {
   /** Real seconds that the hand has stood where it is, at rest or at the last moment of the film. */
   readonly stood: number;
   /** What the last touch asks the words to say, until time moves or the screw goes in. */
-  readonly answer: 'late' | 'use' | undefined;
+  readonly answer: 'late' | 'use' | 'miss' | undefined;
   /** Whether this ending is the one that saved the last accident. */
   readonly crowned: boolean;
   readonly told: Told;
@@ -336,7 +338,7 @@ function aim(game: Game, { x, y, mouse, places }: Touch, carries: boolean): Game
   const { screw } = places;
   const home = game.finger?.tap === 'screw' || (carries && Math.hypot(screw.x - x, screw.y - y) <= SLIDES);
   const part = home ? undefined : pick(places.parts, tip.x, tip.y, lit);
-  return { ...game, doing: { is: 'aiming', ...(part && { part }), ...(carries && { tip }) } };
+  return { ...game, doing: { is: 'aiming', ...(part && { part }), ...(carries && { tip, home }) } };
 }
 
 function move(game: Game, touch: Touch): Game {
@@ -364,6 +366,8 @@ function lift(game: Game, id: number, broken: boolean): Game {
   const { doing } = game;
   if (doing.is === 'aiming' && doing.part && !broken) return drive(bare, doing.part);
   if (doing.is === 'aiming' && finger.tap && !broken) return { ...rest(bare), answer: 'use' };
+  if (doing.is === 'aiming' && doing.tip && !doing.home && !broken)
+    return hear({ ...rest(bare), answer: 'miss' }, 'tink');
   if (doing.is === 'aiming' || doing.is === 'turning') return rest(bare);
   if (broken || !finger.tap) return bare;
   return finger.tap === 'hub' ? run(bare) : takeOut(bare);

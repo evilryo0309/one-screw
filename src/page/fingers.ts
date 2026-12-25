@@ -33,7 +33,10 @@ export function watchFingers(
 ): () => Pointer {
   let last: Pointer = { x: 0, y: 0, mouse: true };
   const touch = (event: PointerEvent): Touch => {
-    const { pointerId: id, clientX: x, clientY: y } = event;
+    // The page may have something above the game, and a look counts from the corner of its canvas.
+    const { left, top } = canvas.getBoundingClientRect();
+    const { pointerId: id } = event;
+    const [x, y] = [event.clientX - left, event.clientY - top];
     last = { x, y, mouse: event.pointerType === 'mouse' };
     return { id, ...last, dial: look.onDial(x, y), places: look.places() };
   };

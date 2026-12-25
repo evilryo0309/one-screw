@@ -6,12 +6,14 @@ interface LookFile {
   openLook(canvas: HTMLCanvasElement, layout: Layout): Promise<Look>;
 }
 interface First {
-  readonly place: number;
+  /** Missing for a look that only its address opens. */
+  readonly place?: number;
   readonly name: Readonly<Record<Language, string>>;
   readonly colour: string;
   readonly ink: Look['ink'];
 }
 export interface Choice extends First {
+  readonly place: number;
   /** Its folder, which is also its name in the address. */
   readonly id: string;
 }
@@ -23,7 +25,9 @@ const looks = import.meta.glob<LookFile>(['../*/look.ts', '!../play/look.ts']);
 export const CHOICES: readonly Choice[] = Object.entries(
   import.meta.glob<First>('../*/first.json', { eager: true, import: 'default' }),
 )
-  .map(([file, first]) => ({ ...first, id: file.split('/')[1] ?? '' }))
+  .flatMap(([file, { place, ...first }]) =>
+    place === undefined ? [] : [{ ...first, place, id: file.split('/')[1] ?? '' }],
+  )
   .sort((a, b) => a.place - b.place);
 
 export async function openLook(id: string, canvas: HTMLCanvasElement, layout: Layout): Promise<Look> {

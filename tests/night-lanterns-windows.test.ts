@@ -34,8 +34,10 @@ const WINDOWS = [
   [1024, 768],
   [1920, 1080],
 ] as const;
-/** The smallest phones are not named in docs/PLAY.md. There the hub alone sets how small the dial may be. */
-const least = (short: number): number => (short < 390 ? 60 : 70);
+/** docs/PLAY.md names 70 px for its four windows. In what is smaller, a small phone or a short window that also has a
+ * host's bar, the hub alone sets how small the dial may be. */
+const least = (width: number, height: number): number =>
+  Math.min(width, height) < 390 || (width < height && height < 664) ? 60 : 70;
 const moments = accidents.flatMap((accident) => {
   const { states, last } = filmOf(accident);
   return states.slice(0, last).map((state) => momentOf(layout, accident, state));
@@ -79,8 +81,8 @@ for (const [width, height] of WINDOWS) {
 
   test(`the dial and the screw stand clear of the words, of each other and of the edge at ${size}`, () => {
     assert.ok(dial.reach * 2 * HUB >= 44, `the hub is ${dial.reach * 2 * HUB} px`);
-    const short = Math.min(width, height);
-    if (short < 500) assert.ok(dial.reach >= least(short), `the dial's radius is ${dial.reach}`);
+    if (Math.min(width, height) < 500)
+      assert.ok(dial.reach >= least(width, height), `the dial's radius is ${dial.reach}`);
     for (let i = 0; i < 32; i++) {
       const [c, s] = [Math.cos((i * Math.PI) / 16), Math.sin((i * Math.PI) / 16)];
       const rim = plan.dial.middle.map(
@@ -100,7 +102,7 @@ for (const [width, height] of WINDOWS) {
 
   test(`the mark of a crash is plain at a glance, wherever it stands on the dial, at ${size}`, () => {
     // the smallest phones have the smaller dial
-    const wanted = least(Math.min(width, height)) < 70 ? 18 : 24;
+    const wanted = least(width, height) < 70 ? 18 : 24;
     const { middle, right, up } = plan.dial;
     for (let second = 0; second < ROUND; second += 0.5) {
       const { at, reach } = crashMark(second);

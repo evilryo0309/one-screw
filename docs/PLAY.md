@@ -12,7 +12,7 @@ Seconds in this page are town seconds, the ones on the dial, unless it says "rea
 2. It crashes. Everything stops, a red ring marks the spot, and the dial gets a red mark.
 3. The hand goes back 1 s by itself, the town goes back with it, and it crashes again. Once only. The words say **Turn time back**.
 4. The player turns the dial. The whole town follows the finger.
-5. The finger lifts and time stands still. A small screw hole shows on all seven parts. The words say **One screw. Stop one part.**
+5. The finger lifts and time stands still. A small screw hole shows on all seven parts. The words say **Stop one part. Everyone must arrive.**
 6. The player presses a part. It lights up and shows its name. The finger lifts, the screw goes in, and the town runs on by itself.
 7. The run ends, and one line says what the screw did.
 
@@ -48,6 +48,7 @@ Two runs exist at most: the accident left alone, and the player's own run with t
 | Press the town, screw on the table        | Time stops and the nearest part lights up, with its name above the finger. Slide to change it. Lift to put the screw in. Slide off to stop |
 | Drag the screw off the table              | The same, but the screw floats 56 px above the finger and its tip does the picking. A mouse carries it at the pointer                      |
 | Tap the screw on the table                | It stays there, and the words say how to use it                                                                                            |
+| Let the screw go beside every hole        | It goes back to the table with a tink, and the words say that it missed                                                                    |
 | Let the screw go where it lay             | It stays there. Within 16 px of its place it aims at nothing, also when a part passes right above it                                       |
 | Press the town at the crash itself        | "Too late", a tink, and the hand goes back 1 s and returns                                                                                 |
 | Tap the town, screw in it, time still     | The screw comes out, goes back to the table, and the hand swings to the moment it went in                                                  |
@@ -201,21 +202,24 @@ Each job shows on its building. The station, the bakery and the harbour light tu
 
 One line at a time, above the town. It never covers the town, and it has no full stop in Chinese.
 
-| Key    | When                                                                                                                                                                                                             | 中文                       | English                               |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------- |
-| `name` | The first opening                                                                                                                                                                                                | 一根螺絲                   | One Screw                             |
-| `turn` | At the first crash, until the dial is turned                                                                                                                                                                     | 把時間轉回去               | Turn time back                        |
-| `pick` | The first time the hand rests before the crash, until a screw goes in                                                                                                                                            | 只有一根螺絲，鎖住一個零件 | One screw. Stop one part.             |
-| `use`  | The screw on the table is tapped, not dragged                                                                                                                                                                    | 拖到零件上，或直接點零件   | Drag it onto a part, or tap the part. |
-| `late` | The town is pressed at the crash                                                                                                                                                                                 | 太晚了，再往回轉           | Too late. Turn back.                  |
-| `take` | 4 s real after the first ending that is not good, in place of its line. Also when the hand stands still before that ending with the screw in: after 1 s real, or after 4 s once the player has taken a screw out | 點一下小鎮，拿回螺絲       | Tap the town to take the screw back   |
-| `all`  | 3 s real after the third save, in place of its line                                                                                                                                                              | 三場都救回來了             | All three saved                       |
-| `next` | Button after a save, while one accident is not saved. It opens the first one like that                                                                                                                           | 下一場                     | Next                                  |
-| `fail` | The browser cannot draw                                                                                                                                                                                          | 這個瀏覽器畫不出小鎮       | This browser could not draw the town  |
+| Key     | When                                                                                                                                                                                                             | 中文                     | English                               |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------- |
+| `name`  | The first opening                                                                                                                                                                                                | 一根螺絲                 | One Screw                             |
+| `turn`  | At the first crash, until the dial is turned                                                                                                                                                                     | 把時間轉回去             | Turn time back                        |
+| `pick`  | The first time the hand rests before the crash, until a screw goes in                                                                                                                                            | 鎖住一個零件，讓大家都到 | Stop one part. Everyone must arrive.  |
+| `use`   | The screw on the table is tapped, not dragged                                                                                                                                                                    | 拖到零件上，或直接點零件 | Drag it onto a part, or tap the part. |
+| `miss`  | The screw was carried off and let go beside every hole                                                                                                                                                           | 沒對準零件，再試一次     | It missed every part. Try again.      |
+| `late`  | The town is pressed at the crash                                                                                                                                                                                 | 太晚了，再往回轉         | Too late. Turn back.                  |
+| `take`  | 4 s real after the first ending that is not good, in place of its line. Also when the hand stands still before that ending with the screw in: after 1 s real, or after 4 s once the player has taken a screw out | 點一下小鎮，拿回螺絲     | Tap the town to take the screw back   |
+| `all`   | 3 s real after the third save, in place of its line                                                                                                                                                              | 三場都救回來了           | All three saved                       |
+| `next`  | Button after a save, while one accident is not saved. It opens the first one like that                                                                                                                           | 下一場                   | Next                                  |
+| `lost`  | A file of the game does not arrive                                                                                                                                                                               | 小鎮沒有送到             | The town did not arrive               |
+| `again` | On the button below `lost`                                                                                                                                                                                       | 再試一次                 | Try again                             |
+| `fail`  | The browser cannot draw                                                                                                                                                                                          | 這個瀏覽器畫不出小鎮     | This browser could not draw the town  |
 
 `name`, `turn` and `pick` are for a newcomer, and so is `take` at an ending. None of these comes back once an accident is saved. `take` before the ending is for everyone, because a player who turns back and sees the screw still in the town has to know the way out. It never shows in a run that saved the town, and any touch that moves time takes it away.
 
-`use` and `late` answer a touch that did nothing. They stay until time moves, or until the next press on the town or the screw.
+`use`, `miss` and `late` answer a touch that did nothing. `miss` is for a screw that was carried away from its place and let go beside every hole. A finger that slides off a part without the screw has changed its mind, and hears nothing. The three stay until time moves, or until the next press on the town or the screw.
 
 ### Endings
 
@@ -255,17 +259,20 @@ The line comes from the part and the result, never from the number of the accide
 | mill   | 風車   | mill       |
 | signal | 號誌   | signal     |
 
-The language follows the browser: Chinese for any `zh`, English for the rest. A button changes it.
+The language follows the browser: Chinese for any `zh`, English for the rest. A button changes it, and the choice is kept. `?lang=` in the address, with `en`, `zh` or `zh-TW`, goes before both. The button writes the new language there, so a reload and a site that hosts the game agree with it.
 
 ## Where things sit on the page
 
-| Window                             | View       | Words and buttons                                                                                                                                         |
-| ---------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Taller than wide                   | `phone`    | Buttons in y 0 to 44, the words in one line in y 44 to 64                                                                                                 |
-| Wider than tall, under 500 px high | `sideways` | The top right corner: the buttons 264 x 44 px, and the words below them, 234 px wide and down to y 100. The words take a row for each phrase, two at most |
-| Wider than tall, the rest          | `desktop`  | The same corner                                                                                                                                           |
+| Window                             | View       | Words and buttons                                                                                                                                                                                   |
+| ---------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Taller than wide                   | `phone`    | Buttons in y 0 to 44, the words in one line in y 44 to 64                                                                                                                                           |
+| Wider than tall, under 500 px high | `sideways` | The top right corner: the buttons 264 x 44 px with the link to the notices left of them, and the words below them, 234 px wide and down to y 100. The words take a row for each phrase, two at most |
+| Wider than tall, the rest          | `desktop`  | The same corner                                                                                                                                                                                     |
 
 - The buttons are `1` `2` `3`, the looks, `中/EN` and sound, each 44 px or more. All three accidents are open from the start. The one on screen is marked, and a saved one shows a screw head.
+- **Notices**, 授權 in Chinese, is a link to the licences of the code by others. It opens in a new tab, so the try stays.
+- **A site that hosts the game may lay a bar over the top of the page.** It gives the bar's height in the CSS value `--bar`, and the canvas, the buttons and the words all begin below it. A look counts from the corner of its canvas and knows nothing of the bar.
+- **When the town does not arrive** the page says so and offers a button that loads it again. That holds for the models, for the look's code and for the page's own code. A browser that cannot draw gets `fail` and no button, because a second try would change nothing.
 - **Next** takes the empty place of the screw on the table, because the screw is in the town at that moment.
 - The name of a lit part sits above the finger and never leaves the screen.
 
@@ -275,11 +282,11 @@ The language follows the browser: Chinese for any `zh`, English for the rest. A 
 | ----- | ---------------- | -------- | -------------- |
 | 1     | `white-paper`    | 白紙     | White paper    |
 | 2     | `night-lanterns` | 夜燈     | Night lanterns |
-| 3     | `tin`            | 鐵皮玩具 | Tin toy        |
+|       | `tin`            | 鐵皮玩具 | Tin toy        |
 
-A new visitor sees the first one. `?look=<folder>` in the address goes before the player's own choice, and the choice goes before the first look.
+A new visitor sees the first one. `?look=<folder>` in the address goes before the player's own choice, and the choice goes before the first look. The tin toy has no place in the row and opens only by its address, because on a slowed phone it is ready after 6.4 s and the limit is 5 s. A visit that chose it earlier gets the first look.
 
-- **The palette button turns the row of buttons into three names.** Each stands on a card in the colour of its look, and the one on the page has a frame. So the names cover nothing that the buttons do not cover already. A tap on a name, a touch anywhere else, or Escape brings the buttons back.
+- **The palette button turns the row of buttons into two names.** Each stands on a card in the colour of its look, and the one on the page has a frame. So the names cover nothing that the buttons do not cover already. A tap on a name, a touch anywhere else, or Escape brings the buttons back.
 - **The try goes on.** The other look gets ready on a canvas of its own while the town still plays in the old one. Then it fades in at the same moment of the same run, with the same screw. The palette breathes until then. While the files are turned into a town, the page can stop for a moment.
 - **It never changes under a finger.** While one turns the dial or carries the screw, the new look waits until it lifts.
 - **Only a look that somebody asks for is downloaded.** The names and colours of all of them are in the page.
@@ -298,7 +305,7 @@ Made by code, no files. The sound starts when the first touch ends, because a ph
 | `strain`                     | A part is held while time moves      | Dry ticks                                                                      |
 | `drive`                      | The screw goes in                    | Three clicks and a thud                                                        |
 | `out`                        | The screw comes out                  | The three clicks, going up                                                     |
-| `tink`                       | Too late                             | One thin note                                                                  |
+| `tink`                       | Too late, or a screw that missed     | One thin note                                                                  |
 | `crash`                      | A crash                              | A tin clang. The purr stops                                                    |
 | `past`                       | The old crash moment passes safely   | One soft click                                                                 |
 | `station`, `bakery`, `light` | That job is done while the town runs | Three bells, the three notes of one chord                                      |
@@ -329,15 +336,15 @@ A look draws and measures. It decides nothing, writes no words, makes no sound a
 
 Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. It is ready when its models are loaded and everything has been drawn once. A thing that is first drawn in the middle of a game stops it for up to a second, because its shader programs are built then. `npm run play` names each program that comes late. A look is a folder beside `src/play/`, and `?look=<folder>` in the address opens it. [Looks](#looks) says which one opens without it. The script at the top of `index.html` decides that before any code is there, and `src/page/pick-look.ts` opens it.
 
-- **`first.json` beside `look.ts`** says what the page needs before the look itself has arrived. `place` is its place in the row of names, and 1 is for a new visitor. `name` is what the player reads. `colour` is the page's background and theme colour. `ink` is `dark` or `light`, for the letters on it. `early` names the files to fetch at once, and may be empty.
+- **`first.json` beside `look.ts`** says what the page needs before the look itself has arrived. `place` is its place in the row of names, and 1 is for a new visitor. A look without a place opens only by its address. `name` is what the player reads. `colour` is the page's background and theme colour. `ink` is `dark` or `light`, for the letters on it. `early` names the files to fetch at once, and may be empty.
 - **The loading bar counts only files that come through `fetch`,** as models do. A picture that comes as an `<img>` is not in it. When the last byte is there the bar stands at four fifths. It breathes all the time, and it goes when the town is built.
 - **Two pixels for each CSS pixel are enough.** [What was decided](#what-was-decided-and-why) says why.
 - **Only the change of `second` counts.** So a look may turn the hand, or turn the face under a still hand.
 - **`turned`** goes from 0, where the screw touches the part, to 1, where it is home.
-- **Keep free:** in a tall window the top 64 px, in a wide one the top right 264 x 44 px and 234 x 100 px. The dial and the screw need a place outside the town, and the screw's place must take a 44 px button.
+- **Keep free:** in a tall window the top 64 px, in a wide one the top right 340 x 44 px and 234 x 100 px. The dial and the screw need a place outside the town, and the screw's place must take a 44 px button.
 - **The dial** needs a radius of 70 px or more on a phone, so the hub is a target of 44 px or more. It may be only a part of the round. The scripts put their finger down and to the left of its middle, 206 degrees clockwise from the top at 0.75 of its radius, so the dial has to be open there.
 - **`holesOf` in `town/holes.ts` says where each screw hole is.** The bridge has its hole in a post, because in the open frame it came within a pixel of the tram's.
-- **The holes of signal and crane decide whether accident 3 can be played by touch.** The signal's is 1.0 up its mast and the crane's 0.45 up its cabin. So signal, crane, mill and flour cart are 40 px apart or more on the phone at every moment before a crash, and 43 px sideways. At the foot of the mast, the signal's hole would come within 18 px of the flour cart sideways.
+- **The holes of signal and crane decide whether accident 3 can be played by touch.** The signal's is 1.0 up its mast and the crane's 0.45 up its cabin. So signal, crane, mill and flour cart are 40 px apart or more on the phone at every moment before a crash, and 43 px sideways. At the foot of the mast, the signal's hole would come within 18 px of the flour cart sideways. White paper has holes of its own, on brackets that a finger can find, and keeps the same distances.
 - A look with its own cameras must hold in `npm run camera`, and pass check 11 below.
 
 ## Where the code goes
@@ -366,7 +373,7 @@ Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. I
 8. **A look that draws nothing.** A `Look` of a few lines, without three.js, plays all three accidents to a save. This proves that a look can be changed.
 9. **Clean borders.** No file in `src/rules/` or `src/play/` imports three.js, `src/page/` or a look, or uses `window`, `document`, `Date`, `performance` or `Math.random`.
 10. **Saving.** A broken entry, an unknown accident and a refused write each start an empty game.
-11. **A finger that misses.** 16 px off the hole in 16 directions still picks the right part, at every moment before a crash, at 390 x 844, 390 x 664, 844 x 390 and 1280 x 800. The one exception is tram against bridge while the tram is under it.
+11. **A finger that misses.** 16 px off the hole in 16 directions still picks the right part, at every moment before a crash, at 390 x 844, 390 x 664, 844 x 390 and 1280 x 800, and in the same windows with a host's bar of 44 px. The one exception is tram against bridge while the tram is under it.
 
 ### In a hidden browser, with `npm run play`
 
@@ -387,7 +394,11 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 22. **First colours.** Before the first picture the page has the background and theme colour of its look, and fetches early only the files of that look. The look takes those files before it makes its renderer.
 23. **The bar.** It fills as the files arrive, never goes back, and is gone when the town is there.
 24. **Two fingers.** A pinch makes the page larger and smaller again, also one that starts on the buttons. While a finger turns the dial or carries the screw, a second finger does not zoom. The last step, a page with nothing but the dial in it, runs only with the tin toy, because it needs a round dial with free table under it.
-25. **Looks.** In the middle of a try the look changes by touch, and accident, second, screw and run stay the same. The try can then be saved in the new look. Nothing of another look is downloaded before it is chosen. The choice survives a reload, `?look=` goes before it, a finger on the dial holds the change back, the last wish counts, and a look that does not arrive leaves the old one.
+25. **Looks.** In the middle of a try the look changes by touch, and accident, second, screw and run stay the same. The try can then be saved in the new look. Nothing of another look is downloaded before it is chosen. The choice survives a reload, `?look=` goes before it, the tin toy opens only that way, a finger on the dial holds the change back, the last wish counts, and a look that does not arrive leaves the old one.
+26. **A screw that misses.** Carried and let go beside every hole it goes back with `miss`. A good drop and a screw that is put back do not show it.
+27. **Under a host's bar.** With a bar of 44 px above the game every link in the bar can be hit, the canvas fills the rest of the window, and the first accident is saved by touch at all four sizes.
+28. **The language in the address.** `?lang=` goes before the choice of an earlier visit, and that before the browser. The button changes both.
+29. **A town that does not arrive.** With the models, the look's code or all code cut off, the page says so in both languages, and its button loads the game. A browser without WebGL gets `fail` and no button.
 
 Every picture that a script saves gets looked at. A check cannot see that a thing is ugly.
 

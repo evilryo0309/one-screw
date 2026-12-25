@@ -1,28 +1,29 @@
 <!doctype html>
+<!-- Code by others in this page and its licences: NOTICES.md -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" />
-    <meta
-      name="description"
-      content="A tin town runs into an accident. Turn time back and put one screw into one moving part."
-    />
+    <meta name="description" content="Turn time back and stop one part. Everyone must arrive." />
     <title>One Screw 一根螺絲</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/page/page.css" />
     <script>
       // vite.config.ts puts src/<look>/first.json of every look here, the one for a new visitor first.
       const looks = '%FIRST LOOKS%';
-      const chosen = () => {
+      const address = new URLSearchParams(location.search);
+      const kept = (() => {
         try {
-          return JSON.parse(localStorage.getItem('one-screw')).look;
-        } catch {}
-      };
+          return JSON.parse(localStorage.getItem('one-screw')) ?? {};
+        } catch {
+          return {};
+        }
+      })();
+      // The address opens any look. What a visitor has chosen counts only while that look is still in the row.
       const look =
-        [new URLSearchParams(location.search).get('look'), chosen()].find((name) =>
-          Object.hasOwn(looks, name),
-        ) ?? Object.keys(looks)[0];
+        [address.get('look'), looks[kept.look]?.place && kept.look].find((name) => Object.hasOwn(looks, name)) ??
+        Object.keys(looks)[0];
       const { colour = '', ink = 'dark', early } = looks[look];
       document.documentElement.dataset.look = look;
       document.documentElement.style.background = colour;
@@ -37,6 +38,23 @@
             href,
           }),
         );
+      // When the game's own code does not arrive, nothing else is there to say so. The words are those of words.ts.
+      const words = '%LOST WORDS%';
+      addEventListener(
+        'error',
+        ({ target }) => {
+          if (target.tagName !== 'SCRIPT' || target.type !== 'module') return;
+          const asked = [address.get('lang'), kept.language, navigator.language].find((tag) =>
+            /^(zh|en)\b/i.test(tag),
+          );
+          const language = /^zh/i.test(asked) ? 'zh' : 'en';
+          document.documentElement.lang = language === 'zh' ? 'zh-Hant' : 'en';
+          document.documentElement.dataset.line = 'lost';
+          document.getElementById('line').textContent = words.lost[language];
+          document.getElementById('again').textContent = words.again[language];
+        },
+        true,
+      );
     </script>
   </head>
   <body>
@@ -46,6 +64,7 @@
     <button id="next" type="button" hidden></button>
     <header>
       <div id="accidents"></div>
+      <a id="notices" href="./notices.html" target="_blank" rel="noopener">Notices</a>
       <div>
         <button id="look" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -68,6 +87,7 @@
     </header>
     <p id="line" role="status"></p>
     <progress id="loading" value="0"></progress>
+    <button id="again" type="button" onclick="location.reload()"></button>
     <span id="name" aria-hidden="true"></span>
     <script type="module" src="/src/page/main.ts"></script>
   </body>

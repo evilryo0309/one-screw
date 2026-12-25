@@ -101,7 +101,7 @@ export function openPanel(send: (event: GameEvent) => void): Panel {
     middle(
       name,
       Math.min(Math.max(x, wide), root.clientWidth - wide),
-      Math.min(Math.max(y, high), root.clientHeight - high),
+      Math.min(Math.max(y, high), root.clientHeight - name.offsetTop - high),
     );
   };
 
@@ -137,9 +137,11 @@ export function openPanel(send: (event: GameEvent) => void): Panel {
       byId('loading').ariaLabel = label('loading', to);
       dial.ariaLabel = label('dial', to);
       next.textContent = LINES.next[to];
+      byId('again').textContent = LINES.again[to];
       byId('language').textContent = to === 'zh' ? 'EN' : '中';
       byId('language').lang = to === 'zh' ? 'en' : 'zh-Hant';
       byId('language').ariaLabel = to === 'zh' ? 'English' : '中文';
+      byId('notices').textContent = to === 'zh' ? '授權' : 'Notices';
       byId('sound').ariaLabel = label('sound', to);
       for (const { part, made } of parts) made.ariaLabel = PART_NAMES[part][to];
       for (const [id, key] of [

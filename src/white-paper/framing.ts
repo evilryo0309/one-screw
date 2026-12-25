@@ -15,7 +15,7 @@ const LOW = 500;
 const LIES = 0.02;
 const FACE = 0.05;
 /** So far beside the open fan a finger still holds it, in fan radii. The screw's head begins above that. */
-const HOLDS = 0.2;
+const HOLDS = 0.18;
 /** The play code takes a finger for one on the dial up to 1.3 radii from its middle. */
 const OFF_THE_DIAL = 1.3;
 /** The screw's length in fan radii. */
@@ -195,12 +195,12 @@ export function holesOn(layout: Layout, moment: Moment): Record<PartId, Point> {
   const [hx, hy] = bridge.hinge;
   return {
     tram: tramHole(moment.tram),
-    flour: on(moment.flour, 0.46, RAIL + 0.47),
+    flour: on(moment.flour, 0.36, RAIL + 0.53),
     boat: on(moment.boat, 0.36, 1.08),
-    bridge: [hx, hy + 0.65, 1.63],
-    crane: [crane.at[0], crane.at[1], 2.6],
+    bridge: [hx, hy + 0.65, 1.28],
+    crane: [crane.at[0] + 0.62, crane.at[1], 0.47],
     mill: [mill.at[0], mill.at[1], MILL_HOLE],
-    signal: [signal.at[0], signal.at[1], 2.21],
+    signal: [signal.at[0] + 0.3, signal.at[1] + 0.3, 1.31],
   };
 }
 

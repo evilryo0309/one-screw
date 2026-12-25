@@ -37,7 +37,7 @@ export function openChooser(choices: readonly Choice[], choose: (id: string) => 
   };
   const open = (): void => {
     turn(true);
-    names.find(({ made }) => made.ariaPressed === 'true')?.made.focus();
+    (names.find(({ made }) => made.ariaPressed === 'true') ?? names[0])?.made.focus();
   };
   const close = (): void => {
     if (row.hidden) return;
