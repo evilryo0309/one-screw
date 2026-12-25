@@ -3,6 +3,7 @@
 blender --background --factory-startup --python town.py -- <out folder> <view>[@2x] ... [name=value] ...
 
 moment=<file> seconds=<where the dial stands> crash=<name in CRASHES, or none> amber=<part> show another moment.
+live=<file> writes the shapes for the browser instead, every part at rest. pack.mjs makes the model file from them.
 bounces=0 leaves out all bounced light. measure=1 prints how large each part is on the screen, and renders nothing.
 """
 import json
@@ -17,16 +18,22 @@ from mathutils import Vector
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
+import live  # noqa: E402
+import paper  # noqa: E402
 from paper import (  # noqa: E402
-    TAU, amber, arc, bare, box, circle, dark, eye, finer, folded, group, lacquer, page, painted, pleats, rect, red, ribbon,
-    rings, round_rect, shade, sheet, solid, upright, white,
+    TAU, amber, arc, bare, box, circle, dark, drawn, eye, finer, flap, folded, glass, group, lacquer, page, painted, pleats, rect, red, ribbon,
+    rings, round_rect, shade, sheet, solid, tracing, upright, white,
 )
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 options = dict(a.split("=") for a in args if "=" in a)
-out, *shots = [a for a in args if "=" not in a]
+out, *shots = [a for a in args if "=" not in a] or [None]
+paper.LIVE = "live" in options
 town = json.loads((HERE.parent.parent / "town" / "layout.json").read_text("utf8"))
 moment = json.loads((HERE / options.get("moment", "moment.json")).read_text("utf8"))
+if paper.LIVE:
+    moment = live.at_rest(moment)
+    options["crash"] = "none"
 views = json.loads((HERE / "views.json").read_text("utf8"))
 SECONDS = float(options.get("seconds", 12.72))
 # what drives (amber), what it hits (red), where they touch, and the cracks: way, length, width, bend
@@ -55,7 +62,9 @@ def wavy(t, seed):
 
 def beach(y, i):
     """The edge of one layer of the shore."""
-    return 5.5 + i * 0.5 + wavy(y, 0.4 + i * 0.22) + 0.01 * max(0, y) ** 2
+    # in a low window the game's buttons and its line stand on the land that closes the bay
+    out = min(max((y - 4.5) / 4.5, 0), 1)
+    return 5.5 + i * 0.5 + wavy(y, 0.4 + i * 0.22) + 0.01 * max(0, y) ** 2 + 4.5 * out**2 * (3 - 2 * out)
 
 
 LAYERS = 3
@@ -69,7 +78,21 @@ for i in range(LAYERS):
     shore = [(beach(y, i), y) for y in ys]
     sheet(f"east bank {i}", [(EAST - back, -15), *shore, (EAST - back, 15)], thick=STEP, mat=page(), at=(0, 0, top - STEP))
 box("deep", (-60, 60), (-60, 60), (WATER - 0.3, WATER - 0.06))
-sheet("sea", rect(4.5, 60, -40, 40), thick=0.03, mat=page(), at=(0, 0, WATER - 0.03))
+
+
+def sea():
+    """The same cuts as in the canal, in rows that swing with the shore and lie further apart out at sea."""
+    cuts = []
+    for row in range(8):
+        for k in range(-13, 14):
+            y0 = (k + (0.5 if row % 2 else 0)) * 1.24
+            x0 = 7.6 + row * 0.6 + 0.03 * row**2
+            line = [(x0 + 0.8 * wavy(y, 1.1), y, 0.026 * math.sin(math.pi * i / 10)) for i in range(11) for y in [y0 + 0.78 * (i / 10 - 0.5)]]
+            cuts.append([(x - w, y) for x, y, w in line] + [(x + w, y) for x, y, w in line[-2:0:-1]])
+    sheet("sea", rect(4.5, 60, -40, 40), cuts, thick=0.03, mat=page(), at=(0, 0, WATER - 0.03))
+
+
+sea()
 
 
 def lens(x, y, long, wide):
@@ -95,9 +118,13 @@ water()
 def hill(k):
     """The country behind the town, one contour higher at each step."""
     d = 0.72 * k
-    left = [(-7.15 - d + wavy(y, 1 + k * 0.3), y) for y in [-14 + 0.4 * i for i in range(43)]]
-    corner = arc(-6.3 - d * 0.35, 3.3 + d * 0.35, 0.85 + d * 0.65, 180, 90, 14)
-    back = [(x, 4.15 + d + wavy(x, 2.2 + k * 0.35) * 0.9) for x in [-6.1 - d * 0.35 + 0.35 * i for i in range(1, 17)]]
+    # on the phone the game's buttons and its line stand on the wide step
+    west = (0, 0.55, 1.1, 3.8, 4.6)[k]
+    left = [(-7.15 - west + wavy(y, 1 + k * 0.3), y) for y in [-14 + 0.4 * i for i in range(43)]]
+    bend = 0.85 + d * 0.65
+    middle = -7.15 - west + bend
+    corner = arc(middle, 3.3 + d * 0.35, bend, 180, 90, 14)
+    back = [(x, 4.15 + d + wavy(x, 2.2 + k * 0.35) * 0.9) for x in [middle + 0.2 + 0.35 * i for i in range(1, 30)]]
     end = -0.75 - k * 0.42
     back = [p for p in back if p[0] < end - 0.9]
     turn = arc(end - 0.8, back[-1][1] + 0.8, 0.8, -90, 0, 10)
@@ -133,6 +160,49 @@ for x, y, faces in ((-4.4, 3.42, 90), (4.2, 3.22, 90), (-3.82, -0.8, 180)):
         upright("buffer", rect(-0.42, 0.42, 0, 0.3), [rect(-0.3, 0.3, 0.12, 0.2)], 0.05, at=(0, 0, 0), faces=90)
 
 
+def print_plan():
+    """What the plan says about itself: how far the crane reaches, where the houses go, which way is north, how long a metre is."""
+    c = town["crane"]["at"]
+    # only on dry land
+    reach = circle(c[0], c[1], 2.824, 160)
+    drawn([p for p in [*reach[20:], *reach[:21]] if p[0] < 0.5], dash=(0.12, 0.08))
+    drawn(circle(c[0], c[1], 0.68, 40), closed=True)
+    drawn(circle(*town["mill"]["at"][:2], 1.12, 60), dash=(0.09, 0.06), closed=True)
+    for name, (x0, x1, y0, y1) in (("bakery", (-0.84, 0.96, -1.14, 1.14)), ("beach hotel", (-0.92, 0.92, -0.84, 0.86)), ("boat house", (-1.1, 0.74, -0.64, 0.64))):
+        x, y, _ = next(b["at"] for b in town["buildings"] if b["id"] == name)
+        drawn(rect(x + x0, x + x1, y + y0, y + y1), dash=(0.09, 0.06), closed=True)
+    # the frame of the sheet, with a mark at every two metres
+    south, west = -6.3, -11.0
+    drawn([(west, south), (WEST - 0.35, south)], 0.03)
+    drawn([(west, south - 0.32), (WEST - 0.35, south - 0.32)])
+    for i in range(6):
+        x = WEST - 0.35 - 2 * i
+        drawn([(x, south), (x, south - 0.32)])
+    # a scale of three metres
+    x0, y0 = -2.85, -5.0
+    for i in range(3):
+        for k in (0, 1):
+            drawn([(x0 + i, y0 + 0.05 * k), (x0 + i + 1, y0 + 0.05 * k)], 0.01)
+        if i % 2 == 0:
+            drawn([(x0 + i, y0 + 0.025), (x0 + i + 1, y0 + 0.025)], 0.05)
+        drawn([(x0 + i, y0), (x0 + i, y0 + 0.12)], 0.01)
+    drawn([(x0 + 3, y0), (x0 + 3, y0 + 0.12)], 0.01)
+    # north
+    cx, cy, r = -4.05, -5.2, 0.62
+    drawn(circle(cx, cy, r, 60), closed=True)
+    drawn(circle(cx, cy, r * 0.88, 60), 0.008, closed=True)
+    for i in range(8):
+        a = TAU * i / 8
+        far, near = (r * 1.32 if i == 2 else r * 1.0) if i % 2 == 0 else r * 0.62, r * 0.17
+        tip = (cx + far * math.cos(a), cy + far * math.sin(a))
+        sides = [(cx + near * math.cos(a + q), cy + near * math.sin(a + q)) for q in (-TAU / 8, TAU / 8)]
+        drawn([sides[0], tip, sides[1]], 0.01)
+        drawn([(cx, cy), tip], 0.01)
+
+
+print_plan()
+
+
 GROUND = [o for o in bpy.data.objects if o.type == "MESH"]
 
 # ---------------------------------------------------------------- houses
@@ -151,6 +221,23 @@ def tree(x, y, r, z=0.0, turn=20):
 def wall(name, w, h, holes, at, faces, gable=0.0):
     top = [(w / 2, h), (0, h + gable), (-w / 2, h)] if gable else [(w / 2, h), (-w / 2, h)]
     return upright(name, [(-w / 2, 0), (w / 2, 0), *top], holes, 0.04, at=at, faces=faces)
+
+
+def feet(x0, x1, y0, y1, z, along=(1, 1, 1, 1)):
+    """The tabs that a standing box is glued to the page with. South, east, north and west."""
+    for (x, y, long, turn), many in zip(((0.5 * (x0 + x1), y0, x1 - x0, 180), (x1, 0.5 * (y0 + y1), y1 - y0, 270), (0.5 * (x0 + x1), y1, x1 - x0, 0), (x0, 0.5 * (y0 + y1), y1 - y0, 90)), along):
+        for i in range(many):
+            off = (i + 0.5 - many / 2) * long / many
+            a = math.radians(turn)
+            flap("foot", long / many * 0.72, 0.085, (x + off * math.cos(a), y + off * math.sin(a), z), (0, 0, a))
+
+
+def tabs(at, z):
+    """How a card thing is held together: a tab of one sheet stands out of a slot in the next. Each is x, y and where it faces."""
+    for x, y, turn in at:
+        with group("tab", (x, y, z), turn):
+            sheet("slot", rect(-0.115, 0.115, -0.03, 0.03), thick=0.003, mat=shade(), at=(0, 0, 0.0))
+            box("tab", (-0.095, 0.095), (-0.017, 0.017), (0, 0.032))
 
 
 def arch(x, w, y0, y1):
@@ -174,13 +261,15 @@ def curl(at, turns, r, tall, wide=0.09):
 
 
 def bakery():
-    with group("bakery", HOUSE["bakery"]["at"]):
+    with painted("ruled"), group("bakery", HOUSE["bakery"]["at"]):
         plinth(-0.7, 0.82, -1.0, 1.0)
         doors = [arch(x, 0.3, 0.0 if x == 0 else 0.28, 0.72) for x in (-0.52, 0, 0.52)]
         wall("east", 1.7, 0.95, doors, (0.55, 0, 0.03), 90)
         wall("west", 1.7, 0.95, [], (-0.55, 0, 0.03), 90)
         for y in (-0.85, 0.85):
             wall("end", 1.1, 0.95, [arch(-0.22, 0.24, 0.3, 0.72), arch(0.22, 0.24, 0.3, 0.72)], (0, y, 0.03), 0)
+        box("room", (-0.5, 0.5), (-0.8, 0.8), (0.04, 0.8), glass())
+        feet(-0.57, 0.57, -0.87, 0.87, 0.03, (1, 0, 1, 2))
         # three folds of roof, like an oven's three loaves
         roof = []
         for k in range(3):
@@ -195,15 +284,28 @@ def bakery():
         curl((-0.3, 0.32, 1.9), 2.6, 0.2, 0.75)
 
 
+def lantern(at, r, tall):
+    """A globe of pleated tracing paper between two rings of card."""
+    n, rows, verts = 24, 8, []
+    for k in range(rows + 1):
+        t = k / rows
+        out = r * (0.42 + 0.58 * math.sin(math.pi * (0.12 + 0.76 * t))) * (1 if k % 2 else 0.93)
+        verts += [(out * math.cos(TAU * i / n), out * math.sin(TAU * i / n), tall * t) for i in range(n)]
+    solid("globe", verts, [(k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n, k * n + n + i) for k in range(rows) for i in range(n)], tracing(), at, edge=0)
+    sheet("ring", circle(0, 0, r * 0.72, 24), [circle(0, 0, r * 0.3, 16)], 0.03, at=(at[0], at[1], at[2] + tall - 0.01))
+
+
 def station():
-    with group("station", HOUSE["station"]["at"]):
+    with painted("squared"), group("station", HOUSE["station"]["at"]):
         plinth(-0.9, 0.9, -0.46, 0.46)
         sheet("platform", round_rect(-0.82, 0.82, -0.36, 0.4, 0.05), thick=0.1)
         for x in (-0.6, 0.02, 0.6):
             for y in (-0.26, 0.28):
                 box("post", (x - 0.02, x + 0.02), (y - 0.02, y + 0.02), (0.1, 0.8))
+        box("pane", (-0.58, 0.0), (0.075, 0.085), (0.1, 0.6), glass())
         upright("back", rect(-0.6, 0.02, 0, 0.68), [arch(-0.42, 0.2, 0, 0.42), arch(-0.14, 0.2, 0.18, 0.42)], 0.03, at=(0, 0.05, 0.1))
         sheet("roof", round_rect(-0.78, 0.78, -0.42, 0.44, 0.05), [circle(0.32, 0.0, 0.27)], 0.045, at=(0, 0, 0.8))
+        lantern((0.32, 0.0, 0.62), 0.22, 0.5)
 
 
 def boat_house():
@@ -229,20 +331,20 @@ def light():
                 for a in (-108, 0):
                     r = (0.2 - (z + h / 2) * 0.094) * math.cos(TAU / 20) + 0.002
                     with group("window", (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z), a + 90):
-                        sheet("window", arch(0, 0.075, 0, h), thick=0.01, mat=shade(), rot=(math.radians(95), 0, 0))
+                        sheet("window", arch(0, 0.075, 0, h), thick=0.01, mat=glass(), rot=(math.radians(95), 0, 0))
         sheet("gallery", circle(0, 0, 0.23), thick=0.03, at=(0, 0, 1.0))
         rail = [(0.215 * math.cos(TAU * i / 40), 0.215 * math.sin(TAU * i / 40)) for i in range(40)]
         for x, y in rail[::4]:
             box("rod", (x - 0.007, x + 0.007), (y - 0.007, y + 0.007), (1.03, 1.12))
-        rings("lamp", [(0.085, 1.03), (0.085, 1.22)], 10, shade())
+        rings("lamp", [(0.1, 1.03), (0.1, 1.24)], 10, glass())
         for i in range(10):
-            box("fin", (0.07, 0.1), (-0.008, 0.008), (1.03, 1.22), rot=(0, 0, i * TAU / 10))
-        verts = [(0, 0, 1.4)] + [(q * math.cos(TAU * i / 20), q * math.sin(TAU * i / 20), 1.21) for i, q in enumerate([0.17, 0.13] * 10)]
+            box("fin", (0.085, 0.115), (-0.008, 0.008), (1.03, 1.24), rot=(0, 0, i * TAU / 10))
+        verts = [(0, 0, 1.42)] + [(q * math.cos(TAU * i / 20), q * math.sin(TAU * i / 20), 1.23) for i, q in enumerate([0.17, 0.13] * 10)]
         folded("cap", verts, [(0, 1 + i, 1 + (i + 1) % 20) for i in range(20)], 0.016)
 
 
 def hotel():
-    with group("beach hotel", HOUSE["beach hotel"]["at"]):
+    with painted("squared"), group("beach hotel", HOUSE["beach hotel"]["at"]):
         plinth(-0.78, 0.78, -0.7, 0.72)
         floors = ((-0.6, 0.6, -0.55, 0.55, 0.0), (-0.6, 0.36, -0.36, 0.55, 0.34), (-0.6, 0.12, -0.17, 0.55, 0.68))
         for x0, x1, y0, y1, z in floors:
@@ -261,10 +363,13 @@ def hotel():
             box("north", (x0, x1), (y1 - 0.04, y1), (z, z + 0.3))
 
 
-bakery()
-station()
+# the three that wait for something, each with a lamp of its own
+LAMPED = {}
+for name, build in (("bakery", bakery), ("station", station), ("light", light)):
+    before = set(bpy.data.objects)
+    build()
+    LAMPED[name] = set(bpy.data.objects) - before
 boat_house()
-light()
 hotel()
 
 
@@ -275,6 +380,7 @@ def mill():
     m = town["mill"]
     with group("mill", m["at"]):
         sheet("terrace", circle(0, 0, 0.98, 8), thick=0.05)
+        tabs([(0.83 * math.cos(TAU * (i + 0.5) / 8), 0.83 * math.sin(TAU * (i + 0.5) / 8), 45 * i + 112.5) for i in range(8)], 0.05)
         rings("tower", [(0.76, 0.05), (0.5, 2.3)], 8, turn=TAU / 16)
         rings("walk", [(0.72, 0.86), (0.86, 0.9), (0.86, 0.94), (0.7, 0.94)], 8, turn=TAU / 16)
         rings("cap", [(0.6, 2.3), (0.6, 2.38), (0.4, 2.72), (0.2, 2.93)], 8, turn=TAU / 16)
@@ -317,6 +423,7 @@ def crane():
         sheet("base", circle(0, 0, 0.56), thick=0.06)
         box("cab", (-0.36, 0.36), (-0.36, 0.36), (0.06, 0.42))
         sheet("step", rect(-0.42, 0.42, -0.42, 0.42), thick=0.04, at=(0, 0, 0.42))
+        tabs([(0, -0.31, 0), (0, 0.31, 0), (0.31, 0, 90), (-0.31, 0, 90)], 0.46)
         for a in range(4):
             with group("leg", (0, 0, 0.46), 90 * a):
                 upright("side", rect(0, 1.8, -0.19, 0.19), [[(x, y - 0.19) for x, y in h] for h in truss(1.8, 0.38, 5)], 0.04, at=(0, 0, 0)).parent.rotation_euler = (0, -math.pi / 2, 0)
@@ -401,6 +508,7 @@ def tram():
         for x in (-0.55, -0.18, 0.18, 0.55):
             box("seat", (x - 0.03, x + 0.03), (-0.36, 0.36), (0.18, 0.62), mat)
         sheet("roof", plan(-0.03, 0.36), thick=0.07, mat=mat, at=(0, 0, 0.83), edge=0.012)
+        tabs([(x, y, 0) for x in (-0.54, 0, 0.54) for y in (-0.38, 0.38)], 0.9)
         slots = [rect(x - 0.09, x + 0.09, -0.12, 0.12) for x in (-0.5, 0.5)]
         sheet("light", round_rect(-0.68, 0.68, -0.24, 0.24, 0.2), [*slots, circle(0, 0, 0.11, 32)], 0.1, mat, at=(0, 0, 0.9), edge=0.01)
         sheet("hole", circle(0, 0, 0.14, 32), thick=0.008, mat=dark(), at=(0, 0, 0.9))
@@ -427,6 +535,7 @@ def flour():
         folded("sack", verts, faces, 0.02, bare())
         rings("string", [(0.135, 0.755), (0.135, 0.8)], 12, at=(-0.3, 0, 0))
         sheet("deck", rect(0.18, 0.74, -0.4, 0.4), thick=0.04, at=(0, 0, 0.42))
+        tabs([(0.46, -0.32, 0), (0.46, 0.32, 0)], 0.46)
         eye((0.46, 0.0, 0.46), r=0.2)
 
 
@@ -499,9 +608,9 @@ def shade_from_sun(x, y, r=0.32, tilt=(8, -10)):
         folded("shade", verts, [(0, 1 + i, 1 + (i + 1) % 16) for i in range(16)], 0.016)
 
 
-for x, y, r in ((-3.0, 0.35, 0.34), (3.0, 0.75, 0.34), (-6.1, -2.75, 0.34)):
+for x, y, r in ((-3.0, 0.35, 0.34), (3.0, 0.75, 0.34), (-6.1, -2.75, 0.34), (3.35, 5.5, 0.5), (4.35, 5.05, 0.36)):
     tree(x, y, r, turn=random.uniform(0, 80))
-for x, y, r, k in ((-4.1, 5.05, 0.5, 1), (-3.2, 5.2, 0.66, 1), (-7.75, 0.45, 0.46, 0), (-7.95, 1.35, 0.6, 1), (-7.7, -2.5, 0.4, 0)):
+for x, y, r, k in ((-4.1, 5.05, 0.5, 1), (-3.2, 5.2, 0.66, 1), (-7.3, 0.4, 0.42, 0), (-7.3, -2.5, 0.36, 0)):
     tree(x, y, r, 0.085 * (k + 1), random.uniform(0, 80))
 for x, y, f in ((-3.6, -1.6, 40), (-3.38, -1.72, 60), (-0.45, -2.75, 45), (-4.98, -0.45, 50), (3.35, -1.95, 30), (5.1, 1.2, 50), (5.3, 1.35, 35)):
     person(x, y, f, 0.42 + random.uniform(-0.05, 0.03))
@@ -579,9 +688,9 @@ if HIT:
 
 def screw():
     """The one thing here that is not paper."""
-    n, tall, pitch = 40, 0.86, 0.115
+    n, tall, pitch = 24 if paper.LIVE else 40, 0.86, 0.115
     verts, faces = [], []
-    rows = int(tall / pitch * 14)
+    rows = int(tall / pitch * (10 if paper.LIVE else 14))
     for k in range(rows + 1):
         z = tall * k / rows
         point = min(1.0, 0.12 + z / 0.26)
@@ -738,6 +847,17 @@ scene.view_settings.view_transform = "Standard"
 scene.view_settings.look = "None"
 scene.view_settings.exposure = float(options.get("exposure", 0))
 scene.render.image_settings.file_format = "PNG"
+
+if paper.LIVE:
+    town_things = set().union(*made.values())
+    before = set(bpy.data.objects)
+    screw()
+    made["screw"] = set(bpy.data.objects) - before
+    made["ground"] = set(GROUND)
+    made |= LAMPED
+    made["houses"] = before - town_things - made["ground"].union(*LAMPED.values())
+    live.write(options["live"], made)
+    sys.exit()
 
 for shot in shots:
     name, _, factor = shot.partition("@")
