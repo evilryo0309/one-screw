@@ -392,7 +392,8 @@ async function sound(): Promise<void> {
   await page.waitForTimeout(200);
   const touched = await heard();
   assert.deepEqual(touched.contexts, ['running'], 'a browser allows sound at the end of the first touch');
-  await player.turnTo(5);
+  // One move ticks once at most, and on a short dial two moves go from 9 to 5.
+  for (const second of [5, 9, 5]) await player.turnTo(second);
   assert.ok((await heard()).started > touched.started + 2, 'the dial ticks');
   await player.press('#sound');
   await page.waitForTimeout(200);
