@@ -48,6 +48,7 @@ Two runs exist at most: the accident left alone, and the player's own run with t
 | Press the town, screw on the table        | Time stops and the nearest part lights up, with its name above the finger. Slide to change it. Lift to put the screw in. Slide off to stop |
 | Drag the screw off the table              | The same, but the screw floats 56 px above the finger and its tip does the picking. A mouse carries it at the pointer                      |
 | Tap the screw on the table                | It stays there, and the words say how to use it                                                                                            |
+| Let the screw go where it lay             | It stays there. Within 16 px of its place it aims at nothing, also when a part passes right above it                                       |
 | Press the town at the crash itself        | "Too late", a tink, and the hand goes back 1 s and returns                                                                                 |
 | Tap the town, screw in it, time still     | The screw comes out, goes back to the table, and the hand swings to the moment it went in                                                  |
 | Tap the placed screw at any time          | The same                                                                                                                                   |
@@ -317,7 +318,7 @@ Each look has one file that exports `openLook(canvas, layout): Promise<Look>`. I
 - **Only the change of `second` counts.** So a look may turn the hand, or turn the face under a still hand.
 - **`turned`** goes from 0, where the screw touches the part, to 1, where it is home.
 - **Keep free:** in a tall window the top 64 px, in a wide one the top right 234 x 100 px. The dial and the screw need a place outside the town, and the screw's place must take a 44 px button.
-- **The dial** needs a radius of 70 px or more on a phone, so the hub is a target of 44 px or more.
+- **The dial** needs a radius of 70 px or more on a phone, so the hub is a target of 44 px or more. It may be only a part of the round. The scripts put their finger down and to the left of its middle, 206 degrees clockwise from the top at 0.75 of its radius, so the dial has to be open there.
 - **`holesOf` in `town/holes.ts` says where each screw hole is.** The bridge has its hole in a post, because in the open frame it came within a pixel of the tram's.
 - **The holes of signal and crane decide whether accident 3 can be played by touch.** The signal's is 1.0 up its mast and the crane's 0.45 up its cabin. So signal, crane, mill and flour cart are 40 px apart or more on the phone at every moment before a crash, and 43 px sideways. At the foot of the mast, the signal's hole would come within 18 px of the flour cart sideways.
 - A look with its own cameras must hold in `npm run camera`, and pass check 11 below.
@@ -367,7 +368,7 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 21. **Quiet.** No error, no warning, no request to any other address, and no shader program that is built after the start.
 22. **First colours.** Before the first picture the page has the background and theme colour of its look, and fetches early only the files of that look. The look takes those files before it makes its renderer.
 23. **The bar.** It fills as the files arrive, never goes back, and is gone when the town is there.
-24. **Two fingers.** A pinch makes the page larger and smaller again, also one that starts on the buttons. While a finger turns the dial or carries the screw, a second finger does not zoom.
+24. **Two fingers.** A pinch makes the page larger and smaller again, also one that starts on the buttons. While a finger turns the dial or carries the screw, a second finger does not zoom. The last step, a page with nothing but the dial in it, runs only with the tin toy, because it needs a round dial with free table under it.
 
 Every picture that a script saves gets looked at. A check cannot see that a thing is ugly.
 

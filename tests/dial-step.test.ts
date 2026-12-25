@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { turned } from '../src/play/dial.ts';
-import { learnDial, THERE } from '../tools/dial-step.ts';
+import { learnDial, THERE, TOUCHES_DOWN } from '../tools/dial-step.ts';
 
 const LAST = 12.72;
 
@@ -20,7 +20,7 @@ function dialOf(sweep: number, start: number) {
 /** Turns the hand as tools/browser-player.ts does, and returns the moves it took. */
 function movesTo(want: number, from: number, secondAt: (degrees: number) => number): number {
   const next = learnDial();
-  let [hand, angle] = [from, 0.4];
+  let [hand, angle] = [from, TOUCHES_DOWN];
   const at = () => ({ second: secondAt((angle * 180) / Math.PI), far: 0.75 });
   for (let moves = 0; moves < 60; moves++) {
     const gap = want - Number(hand.toFixed(2));

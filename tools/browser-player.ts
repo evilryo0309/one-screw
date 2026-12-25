@@ -1,6 +1,6 @@
 import type { Page } from 'playwright-core';
 import type { PartId } from '../src/rules/town.ts';
-import { learnDial, THERE } from './dial-step.ts';
+import { learnDial, THERE, TOUCHES_DOWN } from './dial-step.ts';
 
 export type With = 'touch' | 'mouse' | 'keys';
 
@@ -121,10 +121,12 @@ export class BrowserPlayer {
     if (this.with === 'keys') return this.#nudgeTo(seconds);
     const { x, y, r } = await this.middleOf('#dial');
     const step = learnDial();
-    let angle = 0.4;
+    let angle = TOUCHES_DOWN;
     const at = (): [number, number] => [x + Math.sin(angle) * r * 0.75, y - Math.cos(angle) * r * 0.75];
     await this.finger('down', ...at());
     await this.frames();
+    const { state } = await this.seen();
+    if (state !== 'turning') throw new Error(`the look has no dial at ${at().map(Math.round)}: the page is ${state}`);
     for (let i = 0; i < 200; i++) {
       const gap = seconds - (await this.seen()).seconds;
       if (Math.abs(gap) < THERE) break;

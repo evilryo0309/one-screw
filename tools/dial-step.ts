@@ -1,5 +1,10 @@
 /** One move goes no further than this, in radians, because a longer one would pass through the middle of the dial. */
 const LONGEST = 0.5;
+/**
+ * Where the finger comes down, in radians clockwise from the top. A look may draw only a part of the round and put
+ * something else beside it. Down and to the left of the middle every look has its dial.
+ */
+export const TOUCHES_DOWN = 3.6;
 /** Seconds. The hand is there: the page shows hundredths, and a tick of the town is two of them. */
 export const THERE = 0.011;
 /** Seconds. A smaller move says little, because the page rounds what it shows. */
