@@ -89,6 +89,28 @@ test('a mouse carries the screw at its pointer', () => {
   assert.equal(player.state, 'driving');
 });
 
+test('a screw that has not left its place goes into nothing, also when a part stands right above it', () => {
+  const player = ready().turnTo(6.5);
+  const { x, y } = player.spot('tram');
+  const home = { x, y: y + 56, reach: 44 };
+  const { places } = player.look;
+  player.look.places = () => ({ ...places(), screw: home });
+  player.tap(home.x + 12, home.y);
+  assert.deepEqual([player.state, player.now.screw, player.line], ['resting', { on: 'table' }, 'use']);
+
+  const back = player.down(home.x, home.y);
+  player.move(back, home.x + 90, home.y).move(back, home.x, home.y);
+  assert.equal(player.now.lit, undefined);
+  player.up(back);
+  assert.equal(player.state, 'resting');
+
+  const away = player.down(home.x, home.y);
+  player.move(away, home.x + 20, home.y);
+  assert.equal(player.now.lit, 'tram');
+  player.up(away);
+  assert.equal(player.state, 'driving');
+});
+
 test('at the crash it is too late: the hand shows the way back, and nothing goes in', () => {
   for (const touch of ['part', 'screw'] as const) {
     const player = ready();

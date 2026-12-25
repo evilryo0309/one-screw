@@ -48,6 +48,7 @@ Two runs exist at most: the accident left alone, and the player's own run with t
 | Press the town, screw on the table        | Time stops and the nearest part lights up, with its name above the finger. Slide to change it. Lift to put the screw in. Slide off to stop |
 | Drag the screw off the table              | The same, but the screw floats 56 px above the finger and its tip does the picking. A mouse carries it at the pointer                      |
 | Tap the screw on the table                | It stays there, and the words say how to use it                                                                                            |
+| Let the screw go where it lay             | It stays there. Within 16 px of its place it aims at nothing, also when a part passes right above it                                       |
 | Press the town at the crash itself        | "Too late", a tink, and the hand goes back 1 s and returns                                                                                 |
 | Tap the town, screw in it, time still     | The screw comes out, goes back to the table, and the hand swings to the moment it went in                                                  |
 | Tap the placed screw at any time          | The same                                                                                                                                   |
