@@ -70,11 +70,13 @@ const slowed = (rate: number) => async (page: Page) => {
   });
   await session.send('Emulation.setCPUThrottlingRate', { rate });
 };
+/** Chrome slows the processor by pauses. A few frames take a whole pause, so the mean tells more than the slowest. */
 const share = (values: readonly number[]): string => {
   const sorted = [...values].sort((a, b) => a - b);
   const at = (part: number): string =>
     (sorted[Math.floor((sorted.length - 1) * part)] ?? Number.NaN).toFixed(1);
-  return `half under ${at(0.5)}, 95% under ${at(0.95)}, slowest ${at(1)} ms (${sorted.length})`;
+  const mean = sorted.reduce((sum, value) => sum + value, 0) / sorted.length;
+  return `mean ${mean.toFixed(1)}, half under ${at(0.5)}, 95% under ${at(0.95)}, slowest ${at(1)} ms (${sorted.length})`;
 };
 
 const TRIES = 4;

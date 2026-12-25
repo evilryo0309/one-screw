@@ -286,7 +286,7 @@ void main() {
     if (dot(fromAxis, fromAxis) > 0.0) {
       shine = steel(n, eye, between);
       seen *= 0.4;
-      near *= 0.0;
+      near = vec3(0.0);
     }
     light += colour * lightOf(own.rgb) * paint.a * shine;
     // worn metal takes the light of the lamps round it, and not only their picture

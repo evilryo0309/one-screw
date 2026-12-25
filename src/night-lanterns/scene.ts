@@ -35,7 +35,7 @@ import type { Shown } from '../play/look.ts';
 import night from './assets/night.json' with { type: 'json' };
 import type { Assets, Seen } from './assets.ts';
 import { type Dial, handMatrix } from './clock.ts';
-import { crashOf } from './crash.ts';
+import { crashOf, type Glow } from './crash.ts';
 import { beams, COVERS, halos, LIGHTENS, put, putHalo, squares, standsOff } from './glows.ts';
 import { burning, HOUSES, type House } from './houses.ts';
 import { piecesOf, placesIn } from './pieces.ts';
@@ -74,8 +74,8 @@ function halosOfPieces(): InstancedBufferGeometry {
   night.halos.forEach(({ piece, at, size, rgb, strength }, i) => {
     // the flat deck would cut its halo in two, and every other lamp must stay hidden behind its own part
     const off = piece === 'leaf' ? standsOff(size) : undefined;
-    const glow = { place: at, size: [size, size], turn: 0, streak: false, rgb, strength, off } as unknown;
-    putHalo(shape, i, indexOf(piece), glow as Parameters<typeof putHalo>[3]);
+    const glow = { place: at, size: [size, size], turn: 0, streak: false, rgb, strength, off };
+    putHalo(shape, i, indexOf(piece), glow as unknown as Glow);
   });
   return shape;
 }
@@ -279,19 +279,15 @@ export class Town {
   /** Puts the town in front of another camera. */
   stand(plan: Plan, seen: Seen): void {
     this.#seenFrom = plan;
-    const { still, paint, wet, sea, veil, dial } = { ...seen, dial: plan.dial };
     const all = this.#all;
-    all.still.value = still;
-    all.paint.value = paint;
-    all.wet.value = wet;
-    all.sea.value = sea;
-    all.veil.value = veil;
+    for (const name of ['still', 'paint', 'wet', 'sea', 'veil'] as const) all[name].value = seen[name];
     all.houseLight.value = HOUSES.map((house) => seen[house === 'harbour light' ? 'harbour-light' : house]);
     HOUSES.forEach((house, i) => {
       all.houseRect.value[i]?.set(...plan.houses[house]);
     });
     const { at, lookAt } = plan.view;
     all.ahead.value.set(lookAt[0] - at[0], at[1] - lookAt[1]).normalize();
+    const { dial } = plan;
     const [right, up] = [inScene(dial.right), inScene(dial.up)];
     const out = right.clone().cross(up).normalize();
     this.#dial.matrix.makeBasis(right, up, out).setPosition(inScene(dial.middle));
@@ -353,14 +349,7 @@ export class Town {
 
   /** Draws everything there is, once, so that nothing has to be built in the middle of a game. */
   warm(camera: PerspectiveCamera): void {
-    for (const thing of [
-      this.#ways.quay,
-      this.#ways.west,
-      this.#ring,
-      this.#sparks,
-      this.#coldGlow,
-      this.#edge,
-    ])
+    for (const thing of [this.#ways.quay, this.#ways.west, this.#ring, this.#sparks, this.#edge])
       thing.visible = true;
     this.draw(camera);
   }
@@ -425,7 +414,7 @@ export class Town {
       return;
     }
     const { flash, glows } = crashOf(at, age);
-    spark.value.copy(new Vector4(...inScene([...at, 0.75]).toArray(), flash));
+    spark.value.set(...inScene([...at, 0.75]).toArray(), flash);
     hush.value.set(...at, HUSHED.by * Math.min(age / HUSHED.seconds, 1));
     this.#ring.position.copy(inScene([...at, 0.04]));
     glows.forEach((glow, i) => {
