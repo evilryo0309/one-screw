@@ -13,10 +13,10 @@ A small harbour town after rain, lit only by its own lamps. There is no tray and
 
 ## The idea
 
-- **What moves carries lamps.** Tram: a string of bulbs and lit windows. Flour cart: peony pink, with one headlamp and a hoop lantern. Boat: red, green and a white mast lamp. Bridge: turquoise bulbs. Crane: a white lamp that shines on whatever hangs from the hook. Mill: sails with bulbs along the edges. Street lamps are smaller and dimmer.
+- **What moves carries lamps.** Tram: a string of bulbs and lit windows. Flour cart: peony pink, with one headlamp and a hoop lantern. Boat: red, green and a white mast lamp. Bridge: turquoise bulbs, and a turquoise frame of light under the leaf, which shows only when the bridge is up. Crane: a white lamp that shines on whatever hangs from the hook. Mill: sails with bulbs along the edges. Street lamps are smaller and dimmer.
 - **Every colour has one job.** Cold white and blue are you and the screw. Red is the crash. Amber is the town. Peony is the flour cart and its way: the arm of the signal and the arrows between the rails wear it too.
 - **A house burns low until its cart has come.** The bakery waits for the flour cart, the station for the tram, the lighthouse for the crate on the boat. The one that waits in vain blinks. With reduced motion it shines at half strength.
-- **Only the dial is a large area of amber.** The red band on it is the time already run. The red bead in its rim is the crash, the blue bead is your screw.
+- **Only the dial is a large area of amber.** The red band on it is the time already run. The red lamp with a white star on its rim is the crash, 24 px across on a phone and 18 px on the smallest ones. The blue bead is your screw.
 - **Wet stone and water say every light twice.** That is half of the mood.
 - **The crash is a small star of light** where the two parts touch, with a red ring on the stones round it, and the rest of the town burns lower. Behind a cart the ring only glimmers, so it never hides what hit what.
 
@@ -81,7 +81,7 @@ node looks/night-lanterns/print-places.ts "the second lift" 12.72 > looks/night-
 blender --background --factory-startup --python looks/night-lanterns/build.py -- phone looks/night-lanterns/moment.json phone@2x.png 2 96
 ```
 
-Add `raster` at the end for the version without traced light. `kit.py` holds shapes, wet paint and lamps, `harbour.py` the town, `build.py` one drawn moment, `develop.py` the step from light to picture. `views.json` holds the three cameras, with the place of the clock house and the screw's post in each.
+Add `raster` at the end for the version without traced light. `kit.py` holds shapes, wet paint and lamps, `harbour.py` the town, `build.py` one drawn moment, `develop.py` the step from light to picture. `views.json` holds the three cameras, with the place of the clock house and the screw's post in each. Nothing else floats beside the screw, because it would look as if it could be used.
 
 What the page loads:
 
@@ -104,3 +104,5 @@ The page's pictures: `npx vite build && node looks/night-lanterns/live.ts <folde
 - In a short upright window, 390 x 664, the town is smaller and has empty water at both sides.
 - Beside the drawn picture: the flour cart's long pink smear on the wet stones is weaker, and the water in the two wide views is calmer.
 - On the desktop, a far window is cut by the right edge.
+- The blue bead of your screw on the dial is still small, about 8 px on a phone.
+- The pictures drawn in Blender (`phone.png`, `sideways.png`, `desktop.png`) are older than the star on the dial, the frame under the bridge and the open water beside the screw. They still show a rowing boat there.

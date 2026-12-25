@@ -1026,7 +1026,6 @@ def stage(view, eye):
     clock = view["clock"]
     clock_house(clock["at"], clock["faces"], clock["size"], clock["tilt"])
     screw((*view["post"]["at"], SEA), eye, view["post"]["size"])
-    rowing_boat(*view["boat"], lit=False)
 
 
 def standing():
