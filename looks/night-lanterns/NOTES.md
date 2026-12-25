@@ -70,7 +70,7 @@ Two earlier tries on the busy machine gave 18.8 and 19.5 ms for the running town
 
 The two tools do not agree on the slowed processor: the game's check says 16.9 ms and `speed.ts` says 33.3 ms for 95% of the frames. The game's check keeps the best of up to six runs and `speed.ts` the best of four, on a machine whose load changes. So 60 frames a second at 4 times slower is reached in the best run and not proven for every run.
 
-The first visit is 2020 KB upright, 1995 KB sideways and 2235 KB on the desktop, with the page's own code in it. The limit is 3 MB. No phone's graphics card was measured.
+The first visit is 2031 KB upright, 2008 KB sideways and 2249 KB on the desktop, with the page's own code in it. The limit is 3 MB. No phone's graphics card was measured.
 
 ## Make it again
 
@@ -105,4 +105,6 @@ The page's pictures: `npx vite build && node looks/night-lanterns/live.ts <folde
 - Beside the drawn picture: the flour cart's long pink smear on the wet stones is weaker, and the water in the two wide views is calmer.
 - On the desktop, a far window is cut by the right edge.
 - The blue bead of your screw on the dial is still small, about 8 px on a phone.
-- The pictures drawn in Blender (`phone.png`, `sideways.png`, `desktop.png`) are older than the star on the dial, the frame under the bridge and the open water beside the screw. They still show a rowing boat there.
+- The pictures drawn in Blender (`phone.png`, `sideways.png`, `desktop.png`) are older than the star on the dial, the frame under the bridge and the open water beside the screw. They still show a rowing boat there. So do the `beside-*.jpg` sheets in `live/`, which set the page of that time beside them.
+- In the two wide views a flat bridge shows its turquoise frame in the water below it. A lifted one is told by its upright leaf and by the frame on it.
+- Two rowing boats still lie at the far side of the town. On the desktop one of them is close behind the arm of the signal.
