@@ -2,14 +2,14 @@
 
 A town cut and folded from white card, on the plan it was drawn on. There is no tray and no table. A low sun draws everything.
 
-| Colour | What it means                                                                                                                |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Cream  | The seven parts that move and can take the screw, and what they carry. Houses are white, some on ruled or squared paper      |
-| Black  | The hole for the screw, one on each of the seven. Live also the arrows for the cart's next way and the strokes at a strain   |
-| Amber  | Yours: the dial, the screw and the part under your finger                                                                    |
-| Red    | The accident: the page tears and is red below, and the thing hit is red. A house whose job was never done has a red light on |
-| Blue   | Live only: the flag on the fan at the second of the screw                                                                    |
-| Yellow | Live only: the light in a house that was served                                                                              |
+| Colour | What it means                                                                                                                                                                |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cream  | The seven parts that move and can take the screw, and what they carry. Houses are white, some on ruled or squared paper. Live it is a deeper buff than in the drawn pictures |
+| Black  | The hole for the screw, one on each of the seven. Live also the arrows for the cart's next way and the strokes at a strain                                                   |
+| Amber  | Yours: the dial, the screw and the part under your finger                                                                                                                    |
+| Red    | The accident: the page tears and is red below, and the thing hit is red. A house whose job was never done has a red light on                                                 |
+| Blue   | Live only: the flag on the fan at the second of the screw                                                                                                                    |
+| Yellow | Live only: the light in a house that was served                                                                                                                              |
 
 In a crash the thing that drives is amber and the thing it hits is red.
 
@@ -70,13 +70,15 @@ The page draws every light itself, so two things are weaker than in the drawn pi
 
 `?look=white-paper` opens it. The code is in `src/white-paper`.
 
-| File                         | What it shows                                                                    |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `live-moments.jpg`           | Eight moments on the phone: two crashes, a new one, a screw carried, a saved run |
-| `live-beside-drawn.jpg`      | The first crash, at 12.7 s on the phone, drawn on the left and live on the right |
-| `live-desktop.jpg`           | The desktop: a strain, two crashes and a saved run                               |
-| `live-desktop-late-boat.jpg` | The late boat on the desktop, with the camera made for it                        |
-| `live-sideways.jpg`          | The phone held sideways: a strain, two crashes and a saved run                   |
+| File                         | What it shows                                                                                   |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `live-moments.jpg`           | Eight moments on the phone: two crashes, a new one, a screw carried, a saved run                |
+| `live-beside-drawn.jpg`      | The first crash, at 12.7 s on the phone, drawn on the left and live on the right                |
+| `live-desktop.jpg`           | The desktop: a strain, two crashes and a saved run                                              |
+| `live-desktop-late-boat.jpg` | The late boat on the desktop, with the camera made for it                                       |
+| `live-sideways.jpg`          | The phone held sideways: a strain, two crashes and a saved run                                  |
+| `live-before-after.jpg`      | Before and after the last changes: 390 x 844, then 390 x 664, where the screw stood on the tram |
+| `live-before-after-wide.jpg` | The same on the phone held sideways and on the desktop, before on the left                      |
 
 ### Shadows that do not crawl
 
@@ -101,6 +103,8 @@ The usual shadow map looks from the sun. Its texels turn with the sun, so every 
 
 ### Rules that are easy to break
 
+- **The screw stays 60 px or more from every hole.** The play code gives a finger within 44 px of the screw to the screw. With less room a tap on the tram takes hold of the screw instead. In a short window, such as a phone that shows the bars of its browser, the camera steps back until the words, the town, that gap, the screw and the fan fit below each other.
+- **The movers' card is far from white and from amber.** `white-paper-papers.test.ts` measures both. A deeper card is easier to find and harder to tell from a lit part.
 - **The dial ends where the fan ends.** Beside it the page is no dial, because the screw and the tram at its station lie closer to the pin than the rim of the fan does. `framing.ts` says so to the play code.
 - **A screw in the mill needs room.** It is the highest thing in the town. The camera moves up the page until the screw's head is clear of the game's words in every window, and the fan stays where it was.
 - **One plain terrace lies under the words.** A hill step behind them makes them hard to read. `hill` in `town.py` keeps the steps away from there for every tall window.
@@ -108,20 +112,20 @@ The usual shadow map looks from the sun. Its texels turn with the sun, so every 
 
 ### Measured
 
-On a laptop with an RTX 4070 and a small Intel Arc chip, in headless Chrome. The processor was at 91 to 100% with other work all the time. No real phone was used.
+On a laptop with an RTX 4070 and a small Intel Arc chip, in headless Chrome. The PC did other work at the same time. No real phone was used.
 
 | What                                              | Phone upright | Phone sideways | Desktop |
 | ------------------------------------------------- | ------------- | -------------- | ------- |
 | First visit                                       | 0.50 MB       | 0.50 MB        | 0.50 MB |
-| Ready at 10 Mbit/s                                | 2.0 s         | 1.2 s          | 1.5 s   |
-| Town running, 95% of the pictures come within     | 17.1 ms       | 17.0 ms        | 17.1 ms |
-| Ready, processor 4 times slower                   | 3.1 s         |                |         |
-| 4 times slower, dial turning, half and 95% within | 16.7, 33.3 ms |                |         |
-| 4 times slower, town running, half and 95% within | 16.8, 33.8 ms |                |         |
+| Ready at 10 Mbit/s                                | 1.3 s         | 1.2 s          | 1.2 s   |
+| Town running, 95% of the pictures come within     | 17.2 ms       | 16.9 ms        | 16.8 ms |
+| Ready, processor 4 times slower                   | 3.0 s         |                |         |
+| 4 times slower, dial turning, half and 95% within | 16.7, 18.1 ms |                |         |
+| 4 times slower, town running, half and 95% within | 16.7, 33.4 ms |                |         |
 | RTX 4070, all passes of one picture               | 0.91 ms       |                | 0.97 ms |
 | Small Intel chip, all passes of one picture       | 11.6 ms       |                | 12.3 ms |
 
-`npm run play` measures the first six rows and `speed.ts` the last two. Its check of an even pace fails in some runs on a full machine, where 95% of the pictures come within 19.5 ms. An empty page and the tin toy do the same in the same minutes. Shadows that turn with the sun are not what costs the most. On the small chip the new shadow map for each picture takes 1.7 ms, the bounced light 0.9 and the page itself 5.6.
+`npm run play` measures the first six rows and `speed.ts` the last two. The first six rows are the worse of two runs. In the better one the slowed phone was ready in 2.6 s, and 95% of its pictures came within 17.0 ms on the dial and 16.8 ms in a run. Its check of an even pace fails in some runs on a full machine, where 95% of the pictures come within 19.5 ms. An empty page and the tin toy do the same in the same minutes. Shadows that turn with the sun are not what costs the most. On the small chip the new shadow map for each picture takes 1.7 ms, the bounced light 0.9 and the page itself 5.6.
 
 ### Make it again
 
@@ -135,9 +139,12 @@ node looks/white-paper/trial/passes.ts chip=low
 npm run play -- <out folder> look=white-paper
 ```
 
-`src/white-paper/views.json` holds the live cameras. `npm run camera -- src/white-paper/views.json` holds for both.
+`src/white-paper/views.json` holds the live cameras for the upright phone and the desktop. `npm run camera -- src/white-paper/views.json` holds for both.
+
+The camera for a phone held sideways is worked out in `framing.ts`, so the file does not have it. Given to the same check, everything in it holds but one line: the plan's slab of ground runs off the screen. This look draws no slab. Its page goes on past the screen. In a window of 390 x 664 the plan's boxes are 36 to 43 px for five of the parts, under the 44 px the check asks for. A finger still has 44 px around each hole there.
 
 ### Still open
 
-- On an upright phone a tap on the screw from about second 6 to second 12 puts it into the tram, which drives past above it. Only the play code can change that. The change is ready and waits for its owner.
+- `npm run play` says `FAIL sound: the dial ticks`. The dial does tick: a slow finger from 9 s to 1 s makes 23 clicks. The script gets across this short fan in two or three moves, each move clicks once, and the check wants more than two. `ASKS.md` has the change for it.
+- The screw is orange card and does not look like metal.
 - The tear's edge is a little rough on the desktop.
