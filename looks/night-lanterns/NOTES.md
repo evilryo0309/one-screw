@@ -59,11 +59,16 @@ Two earlier tries on the busy machine gave 18.8 and 19.5 ms for the running town
 
 `speed.ts` looks into one frame. Best of four runs:
 
-|                     | Processor as it is | 4 times slower |
-| ------------------- | ------------------ | -------------- |
-| Script, mean        | 1.5 ms             | 7.9 ms         |
-| Script, 95% within  | 2.7 ms             | 20.1 ms        |
-| Graphics card, mean | 1.9 ms             | 2.3 ms         |
+|                            | Processor as it is | 4 times slower |
+| -------------------------- | ------------------ | -------------- |
+| Frame to frame, mean       | 16.7 ms            | 18.2 ms        |
+| Frame to frame, 95% within | 16.8 ms            | 33.3 ms        |
+| Frame to frame, slowest    | 17.5 ms            | 81.6 ms        |
+| Script, mean               | 1.5 ms             | 7.9 ms         |
+| Script, 95% within         | 2.7 ms             | 20.1 ms        |
+| Graphics card, mean        | 1.9 ms             | 2.3 ms         |
+
+The two tools do not agree on the slowed processor: the game's check says 16.9 ms and `speed.ts` says 33.3 ms for 95% of the frames. The game's check keeps the best of up to six runs and `speed.ts` the best of four, on a machine whose load changes. So 60 frames a second at 4 times slower is reached in the best run and not proven for every run.
 
 The first visit is 2020 KB upright, 1995 KB sideways and 2235 KB on the desktop, with the page's own code in it. The limit is 3 MB. No phone's graphics card was measured.
 
