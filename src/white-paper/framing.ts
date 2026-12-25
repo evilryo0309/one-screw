@@ -189,6 +189,9 @@ const on = ({ at, faces }: Standing, along: number, z: number): Point => [
   at[2] + z,
 ];
 
+/** A place at a height, so far from where a part stands. */
+const beside = (at: Point, faces: number, along: number, z: number): Point => on({ at, faces }, along, z);
+
 /** The black hole that looks/white-paper/town.py punches into each part, in the layout's metres. */
 export function holesOn(layout: Layout, moment: Moment): Record<PartId, Point> {
   const { bridge, crane, mill, signal } = layout;
@@ -198,9 +201,9 @@ export function holesOn(layout: Layout, moment: Moment): Record<PartId, Point> {
     flour: on(moment.flour, 0.36, RAIL + 0.53),
     boat: on(moment.boat, 0.36, 1.08),
     bridge: [hx, hy + 0.65, 1.28],
-    crane: [crane.at[0] + 0.62, crane.at[1], 0.47],
+    crane: beside(crane.at, 30, 0.62, 0.47),
     mill: [mill.at[0], mill.at[1], MILL_HOLE],
-    signal: [signal.at[0] + 0.3, signal.at[1] + 0.3, 1.31],
+    signal: beside(signal.at, 11, 0.7, 1.06),
   };
 }
 
