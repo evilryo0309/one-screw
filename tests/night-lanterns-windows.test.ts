@@ -59,6 +59,16 @@ for (const [width, height] of WINDOWS) {
   const size = `${width} x ${height}`;
   const { view, plan, dial, screw } = standsIn(width, height);
 
+  test(`the button to the next accident, which lies on the screw, leaves the dial free at ${size}`, () => {
+    // as wide as its words are in Chinese
+    const [halfWide, halfHigh] = [48, 23];
+    const across = Math.max(Math.abs(dial.x - screw.x) - halfWide, 0);
+    const down = Math.max(Math.abs(dial.y - screw.y) - halfHigh, 0);
+    const free = Math.hypot(across, down) - dial.reach;
+    assert.ok(free >= 1, `${free.toFixed(1)} px`);
+    assert.ok(screw.x >= halfWide && screw.y + halfHigh <= height, `${screw.x}, ${screw.y}`);
+  });
+
   test(`the dial and the screw stand clear of the words, of each other and of the edge at ${size}`, () => {
     assert.ok(dial.reach * 2 * HUB >= 44, `the hub is ${dial.reach * 2 * HUB} px`);
     const short = Math.min(width, height);
