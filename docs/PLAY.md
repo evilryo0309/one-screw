@@ -365,7 +365,7 @@ The page writes its state on the root element as `data-state`, `data-accident`, 
 19. **Reload.** Saved accidents, language and sound come back.
 20. **Weight and speed.** 3 MB or less in all, playable within 5 s at 10 Mbit/s. On the phone, sideways and on the desktop, no frame takes more than 50 ms while the dial turns, the first touch of the page included, or while a run plays. 95% of them take 25 ms or less on the dial and 17 ms or less in a run. Other work on the PC makes a page slower and never faster, so the best of three counts.
 21. **Quiet.** No error, no warning, no request to any other address, and no shader program that is built after the start.
-22. **First colours.** Before the first picture the page has the background and theme colour of its look, and fetches early only the files of that look.
+22. **First colours.** Before the first picture the page has the background and theme colour of its look, and fetches early only the files of that look. The look takes those files before it makes its renderer.
 23. **The bar.** It fills as the files arrive, never goes back, and is gone when the town is there.
 24. **Two fingers.** A pinch makes the page larger and smaller again, also one that starts on the buttons. While a finger turns the dial or carries the screw, a second finger does not zoom.
 

@@ -34,6 +34,8 @@ panel.speak(language);
 panel.hear(speaker.on);
 panel.write({ key: 'name' });
 const bar = document.querySelector('progress') as HTMLProgressElement;
+// The files of the look are asked for first, so that they arrive meanwhile.
+setTimeout(() => speaker.open());
 const look = await fillWhile(bar, () => openLook(canvas, layout)).catch((error: unknown) => {
   panel.write({ key: 'fail' });
   throw error;

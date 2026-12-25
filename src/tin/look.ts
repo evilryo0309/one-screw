@@ -3,7 +3,7 @@ import { spotsOf } from '../../town/holes.ts';
 import type { Layout, View } from '../../town/layout.ts';
 import type { Moment } from '../../town/moment.ts';
 import type { Look } from '../play/look.ts';
-import { loadAssets } from './assets.ts';
+import { assetsOf, fetchFiles } from './assets.ts';
 import { EXPOSURE } from './colours.ts';
 import { frame, inScene } from './framing.ts';
 import { buildScene } from './scene.ts';
@@ -16,10 +16,12 @@ const SHARPEST = 2;
 
 /** The town as a printed tin toy on a wooden table. */
 export async function openLook(canvas: HTMLCanvasElement, layout: Layout): Promise<Look> {
+  // The page already fetches the town, and to make the renderer takes long on a slow phone.
+  const files = fetchFiles();
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = EXPOSURE;
-  const town = buildScene(layout, await loadAssets(renderer), renderer);
+  const town = buildScene(layout, assetsOf(await files, renderer), renderer);
   const camera = new PerspectiveCamera(24, 1, 4, 120);
   const still = new Still(renderer);
   let seen: { readonly view: View; readonly laid: Laid; readonly focus: number };

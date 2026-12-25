@@ -145,8 +145,29 @@ async function firstColours(): Promise<void> {
     { colour, theme, ink },
     { colour: `rgb(${channels.join(', ')})`, theme: wanted.colour, ink: wanted.ink },
   );
-  assert.equal(models.length, (wanted.early ?? []).length, 'files that are asked for before any code runs');
+  const early: string[] = wanted.early ?? [];
+  assert.equal(models.length, early.length, 'files that are asked for before any code runs');
   await context.close();
+  if (!early.length) return;
+
+  const { page: started } = await open('first', 'phone', {}, (page: Page) =>
+    page.addInitScript(() => {
+      const order: string[] = [];
+      Object.assign(window, { order });
+      const { fetch } = window;
+      window.fetch = (...what) => {
+        order.push('file');
+        return fetch(...what);
+      };
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...what: [string]) {
+        order.push('drawing');
+        return getContext.apply(this, what);
+      } as typeof getContext;
+    }),
+  );
+  const order = await started.evaluate(() => (window as unknown as { order: string[] }).order);
+  assert.equal(order[0], 'file', 'the look takes its early files before it does anything slow');
 }
 
 /** 23: the bar follows the files as they arrive, and goes when the town is there. */

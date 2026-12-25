@@ -69,10 +69,7 @@ const LOUDNESS = 0.55;
 const TEETH = 11;
 const PURRS = 0.1;
 
-/**
- * Makes every sound of the game by code. No browser lets it sound before the first touch, but it is made with the page:
- * to open the loudspeaker stops the page for up to 0.2 s, and while the town loads nobody sees that.
- */
+/** Makes every sound of the game by code. No browser lets it sound before the first touch. */
 export class Speaker {
   #on: boolean;
   #woken = false;
@@ -83,6 +80,10 @@ export class Speaker {
 
   constructor(on: boolean) {
     this.#on = on;
+  }
+
+  /** Stops the page for up to 0.2 s. While the town loads nobody sees that. */
+  open(): void {
     try {
       this.#open();
     } catch (error) {
