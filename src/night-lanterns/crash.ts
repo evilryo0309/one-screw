@@ -8,6 +8,8 @@ export interface Glow {
   readonly streak: boolean;
   readonly rgb: readonly [number, number, number];
   readonly strength: number;
+  /** How far it is drawn nearer to the eye, in metres. */
+  readonly off?: number;
 }
 
 const HIGH = 0.62;
@@ -22,7 +24,7 @@ export function crashOf(
   const burst = 1 + 2.2 * Math.exp(-age * 7);
   const flown = 1 - Math.exp(-(age + 0.06) * 6);
   const middle: Point = [x, y, HIGH];
-  const star = { place: middle, rgb: [1, 0.7, 0.34], strength: 14 * burst } as const;
+  const star = { place: middle, rgb: [1, 0.7, 0.34], strength: 14 * burst, off: 2.6 } as const;
   const glows: Glow[] = [
     { ...star, size: [0.42, 0.13], turn: 0.35, streak: true },
     { ...star, size: [0.28, 0.13], turn: 0.35 + Math.PI / 2, streak: true },

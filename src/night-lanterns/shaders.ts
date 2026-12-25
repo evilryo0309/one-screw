@@ -220,6 +220,8 @@ ${THROWN}
 /** A side that faces a lamp gets less than the ground under it. */
 const float OTHERS = 0.6;
 const vec3 SKY = vec3(0.020, 0.075, 0.250);
+/** What all the lamps together send up from the streets, to things that hang too high for any one of them. */
+const vec3 STREETS = vec3(0.34, 0.17, 0.10);
 const vec3 MOONLIGHT = vec3(0.052, 0.076, 0.115);
 const vec3 MOON = normalize(vec3(-0.62, 0.72, -0.52));
 
@@ -233,8 +235,9 @@ vec3 steel(vec3 n, vec3 eye, vec3 between) {
   vec3 up = normalize(axis);
   float high = dot(fromAxis, up);
   // fine rings round the axis draw the light on the flat out into a bow tie
-  float along = dot(normalize(cross(n, fromAxis)), between);
-  float top = 0.10 + 1.05 * pow(max(1.0 - along * along, 0.0), 14.0);
+  vec3 lamp = cross(up, normalize(cross(eye, up) + 0.5 * between));
+  float along = dot(normalize(cross(up, fromAxis)), normalize(lamp));
+  float top = 0.26 + 1.15 * pow(along * along, 4.0);
   // a thread is a stack of thin discs, but shines like the rod that it was cut from
   vec3 faces = high < 0.0 ? normalize(fromAxis - up * high) : n;
   float across = dot(faces, normalize(cross(eye, up)));
@@ -267,10 +270,12 @@ void main() {
     near += vec3(1.0, 0.46, 0.13) * dot(lightOf(houses), vec3(burns[0], burns[1], burns[2]));
     near *= exp(-max(at.y - 0.5, 0.0) * 0.9) * (0.62 + 0.38 * n.y);
     vec3 falls = lightOf(own.rgb) + near + SKY * own.a * (0.6 + 0.4 * n.y) + MOONLIGHT * max(dot(n, MOON), 0.0) * own.a;
+    falls += STREETS * smoothstep(0.7, 1.8, at.y) * (0.75 - 0.25 * n.y);
     falls += suddenOn(at, n);
 #ifndef MIRRORED
     vec4 thrown = thrownOn(at, n);
     falls += thrown.rgb * thrown.a * OTHERS;
+    near += thrown.rgb * thrown.a * OTHERS;
 #endif
     vec3 eye = normalize(at - cameraPosition);
     float edge = pow(1.0 - max(dot(n, -eye), 0.0), 5.0);
@@ -281,8 +286,11 @@ void main() {
     if (dot(fromAxis, fromAxis) > 0.0) {
       shine = steel(n, eye, between);
       seen *= 0.4;
+      near *= 0.0;
     }
     light += colour * lightOf(own.rgb) * paint.a * shine;
+    // worn metal takes the light of the lamps round it, and not only their picture
+    light += colour * near * paint.a * 1.8;
     light += colour * falls * (1.0 - paint.a) + seen * mix(vec3(kind.y * (0.04 + 0.5 * edge)), colour, paint.a);
   }
   light *= hushed(at);
@@ -305,8 +313,8 @@ varying float streak;
 ${HUSH}
 void main() {
   vec4 place = pieces[int(centre.w + 0.5)] * vec4(centre.xyz, 1.0);
-  rgb = tint.rgb * tint.a * hushed(place.xyz);
-  place.xyz += normalize(cameraPosition - place.xyz) * (0.12 + shape.w * 2.5);
+  rgb = tint.rgb * hushed(place.xyz);
+  place.xyz += normalize(cameraPosition - place.xyz) * tint.a;
   vec4 seen = viewMatrix * place;
   float c = cos(shape.z);
   float s = sin(shape.z);

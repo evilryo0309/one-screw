@@ -36,7 +36,7 @@ import night from './assets/night.json' with { type: 'json' };
 import type { Assets, Seen } from './assets.ts';
 import { type Dial, handMatrix } from './clock.ts';
 import { crashOf } from './crash.ts';
-import { beams, COVERS, halos, LIGHTENS, put, putHalo, squares } from './glows.ts';
+import { beams, COVERS, halos, LIGHTENS, put, putHalo, squares, standsOff } from './glows.ts';
 import { burning, HOUSES, type House } from './houses.ts';
 import { piecesOf, placesIn } from './pieces.ts';
 import { inScene, matrixOf, onGround, type Pool } from './placing.ts';
@@ -72,7 +72,9 @@ const rect = (x: Range, y: Range): Vector4 => new Vector4(x[0], y[0], x[1] - x[0
 function halosOfPieces(): InstancedBufferGeometry {
   const shape = halos(night.halos.length);
   night.halos.forEach(({ piece, at, size, rgb, strength }, i) => {
-    const glow = { place: at, size: [size, size], turn: 0, streak: false, rgb, strength } as unknown;
+    // the flat deck would cut its halo in two, and every other lamp must stay hidden behind its own part
+    const off = piece === 'leaf' ? standsOff(size) : undefined;
+    const glow = { place: at, size: [size, size], turn: 0, streak: false, rgb, strength, off } as unknown;
     putHalo(shape, i, indexOf(piece), glow as Parameters<typeof putHalo>[3]);
   });
   return shape;
@@ -365,15 +367,16 @@ export class Town {
 
   #coldLight(screw: Shown['screw'], hole: readonly [number, number, number] | undefined): void {
     const wide = this.#matrices[indexOf('screw')]?.getMaxScaleOnAxis() ?? 1;
-    const size = (screw.on === 'table' ? 1.15 : 1.5) * wide;
+    const size = (screw.on === 'table' ? 1.15 : 1.0) * wide;
     putHalo(this.#coldGlow.geometry, 0, indexOf('screw'), {
       // behind the steel, so that it stands out dark and bright against its own light
-      place: [0, 0, screw.on === 'table' ? -0.4 : -1.2],
+      place: [0, 0, screw.on === 'table' ? -0.7 : 0],
+      off: screw.on === 'table' ? 0.12 : -wide,
       size: [size, size],
       turn: 0,
       streak: false,
       rgb: [0.45, 0.7, 1],
-      strength: screw.on === 'table' ? 0.16 : 0.36,
+      strength: screw.on === 'table' ? 0.08 : 0.7,
     });
     const cold = this.#all.cold.value;
     if (!hole) {

@@ -48,15 +48,18 @@ export function put(shape: BufferGeometry, name: string, at: number, values: rea
 export const halos = (count: number): InstancedBufferGeometry =>
   squares(count, { centre: 4, tint: 4, shape: 4 });
 
+/** How far a halo is drawn nearer to the eye than its lamp, in metres. */
+export const standsOff = (halfWide: number): number => 0.12 + halfWide;
+
 /** `piece` is the number of the piece that the glow hangs on. */
 export function putHalo(
   shape: BufferGeometry,
   at: number,
   piece: number,
-  { place, size, turn, streak, rgb, strength }: Glow,
+  { place, size, turn, streak, rgb, strength, off = 0.12 }: Glow,
 ): void {
   put(shape, 'centre', at, [...swapped(place), piece]);
-  put(shape, 'tint', at, [...rgb, strength]);
+  put(shape, 'tint', at, [...rgb.map((part) => part * strength), off]);
   put(shape, 'shape', at, [...size, turn, streak ? 1 : 0]);
 }
 

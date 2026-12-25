@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dialSpot, onDial } from '../src/night-lanterns/clock.ts';
 import { frame, viewFor } from '../src/night-lanterns/framing.ts';
+import { standsOff } from '../src/night-lanterns/glows.ts';
 import { planOf } from '../src/night-lanterns/plans.ts';
 import { HUB } from '../src/play/dial.ts';
 import { filmOf } from '../src/play/film.ts';
@@ -41,6 +42,18 @@ function standsIn(width: number, height: number) {
 /** docs/PLAY.md, "What a look must offer": what the page keeps for its buttons and its words. */
 const isKept = (width: number, height: number, x: number, y: number): boolean =>
   height > width ? y < 64 : x > width - 234 && y < 100;
+
+test('a halo is a flat card, and no camera sees it cut into the stones under its lamp', () => {
+  // seven tenths of the way out a halo has a fiftieth of its light left
+  const wide = 0.95;
+  for (const name of ['phone', 'sideways', 'desktop'] as const) {
+    const { at, lookAt } = planOf(layout, name).view;
+    const long = Math.hypot(at[0] - lookAt[0], at[1] - lookAt[1], at[2] - lookAt[2]);
+    const steep = Math.asin((at[2] - lookAt[2]) / long);
+    const lowest = standsOff(wide) * Math.sin(steep) - 0.7 * wide * Math.cos(steep);
+    assert.ok(lowest >= 0, `${name}: ${lowest.toFixed(2)} m`);
+  }
+});
 
 for (const [width, height] of WINDOWS) {
   const size = `${width} x ${height}`;
