@@ -62,7 +62,9 @@ def wavy(t, seed):
 
 def beach(y, i):
     """The edge of one layer of the shore."""
-    return 5.5 + i * 0.5 + wavy(y, 0.4 + i * 0.22) + 0.01 * max(0, y) ** 2
+    # in a low window the game's buttons and its line stand on the land that closes the bay
+    out = min(max((y - 4.5) / 4.5, 0), 1)
+    return 5.5 + i * 0.5 + wavy(y, 0.4 + i * 0.22) + 0.01 * max(0, y) ** 2 + 4.5 * out**2 * (3 - 2 * out)
 
 
 LAYERS = 3
@@ -116,8 +118,8 @@ water()
 def hill(k):
     """The country behind the town, one contour higher at each step."""
     d = 0.72 * k
-    # on the phone the game writes its line between the second step and the third
-    west = (0, 0.72, 1.85, 2.45, 3.1)[k]
+    # on the phone the game's buttons and its line stand on the wide step
+    west = (0, 0.72, 1.85, 3.35, 4.0)[k]
     left = [(-7.15 - west + wavy(y, 1 + k * 0.3), y) for y in [-14 + 0.4 * i for i in range(43)]]
     corner = arc(-6.3 - d * 0.35, 3.3 + d * 0.35, 0.85 + d * 0.65, 180, 90, 14)
     back = [(x, 4.15 + d + wavy(x, 2.2 + k * 0.35) * 0.9) for x in [-6.1 - d * 0.35 + 0.35 * i for i in range(1, 17)]]
