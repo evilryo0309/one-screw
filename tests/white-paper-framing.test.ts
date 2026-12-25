@@ -14,10 +14,15 @@ import { project, tapSize } from '../town/tap.ts';
 const WINDOWS = [
   [390, 844],
   [390, 664],
+  [360, 640],
   [844, 390],
   [1280, 800],
   [1920, 1080],
 ] as const;
+/** The play code takes a finger that comes down nearer than this, in fan radii, as one on the dial. */
+const DIAL_ENDS = 1.3;
+/** Half the width of the smallest place that a finger can hit. */
+const FINGER = 22;
 const PARTS: readonly PartId[] = ['tram', 'flour', 'boat', 'bridge', 'crane', 'mill', 'signal'];
 const moments = accidents.map((accident) =>
   play(layout, accident).states.map((s) => momentOf(layout, accident, s)),
@@ -60,6 +65,32 @@ for (const [width, height] of WINDOWS) {
       }
   });
 
+  test(`${name}: a finger beside either end of the fan holds the hand there`, () => {
+    for (const [end, beside] of [
+      [0, -0.6],
+      [20, 20.6],
+    ] as const) {
+      const { second, far } = onDial(frame, ...frame.onFan(beside, 0.8));
+      assert.ok(Math.abs(second - end) < 1.5 && far < DIAL_ENDS, `${second}, ${far}`);
+    }
+  });
+
+  test(`${name}: a finger on the screw or on any part is not on the dial`, () => {
+    const isOff = (what: string, { x, y }: { x: number; y: number }) => {
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4;
+        const { far } = onDial(frame, x + Math.cos(angle) * FINGER, y + Math.sin(angle) * FINGER);
+        assert.ok(far > DIAL_ENDS, `${what} at ${x.toFixed()}, ${y.toFixed()}: ${far.toFixed(2)}`);
+      }
+    };
+    for (const run of moments)
+      for (const moment of run.filter((_, tick) => tick % 25 === 0)) {
+        const { screw, parts } = spotsIn(layout, frame, moment);
+        isOff('the screw', screw);
+        for (const part of PARTS) isOff(part, parts[part]);
+      }
+  });
+
   test(`${name}: the dial, the screw and every hole take a finger, and every hole is on the screen`, () => {
     for (const run of moments)
       for (const moment of [run[0], run.at(-1)]) {
@@ -85,7 +116,11 @@ for (const [width, height] of WINDOWS) {
   });
 }
 
-for (const [width, height] of [WINDOWS[0], WINDOWS[2], WINDOWS[3]])
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+  [1280, 800],
+] as const)
   test(`${width} x ${height}: the camera shows every crash and every part`, () => {
     const { view } = frameFor(layout, width, height);
     for (const accident of accidents) {

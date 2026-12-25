@@ -5,7 +5,7 @@ import { LEAST_TAP, project, rayAt } from '../../town/tap.ts';
 import type { Look, Spot } from '../play/look.ts';
 import type { PartId, Point } from '../rules/town.ts';
 import { RIM } from './fan.ts';
-import { type FanPlan, handAt, LEANS, secondAt } from './sun.ts';
+import { besideFan, type FanPlan, handAt, LEANS, secondAt } from './sun.ts';
 import own from './views.json' with { type: 'json' };
 
 const DEGREE = Math.PI / 180;
@@ -14,6 +14,10 @@ const LOW = 500;
 /** The card lies on the page, and a finger touches the top of the folds. In metres and in fan radii. */
 const LIES = 0.02;
 const FACE = 0.05;
+/** So far beside the open fan a finger still holds it, in fan radii. The screw's head begins above that. */
+const HOLDS = 0.2;
+/** The play code takes a finger for one on the dial up to 1.3 radii from its middle. */
+const OFF_THE_DIAL = 1.3;
 /** The screw's length in fan radii. */
 export const SCREW = 0.6;
 /** The hole in the cap of the mill is higher on the screen than anything else that takes the screw. */
@@ -109,13 +113,15 @@ export function frameFor(layout: Layout, width: number, height: number): Frame {
   };
 }
 
-/** The second under a pixel, and its distance from the pin in fan radii. */
+/** The second under a pixel, and its distance from the pin in fan radii. Beside the fan the page is no dial. */
 export function onDial({ view, fan }: Frame, px: number, py: number): { second: number; far: number } {
   const [x, y] = onPage(view, px, py, fan.at[2] + FACE * fan.size);
   const [dx, dy] = [x - fan.at[0], y - fan.at[1]];
+  const angle = Math.atan2(dy, dx) / DEGREE - fan.plan.right;
+  const far = Math.hypot(dx, dy) / fan.size;
   return {
-    second: secondAt(fan.plan, Math.atan2(dy, dx) / DEGREE - fan.plan.right),
-    far: Math.hypot(dx, dy) / fan.size,
+    second: secondAt(fan.plan, angle),
+    far: besideFan(fan.plan, angle, far) > HOLDS ? far + OFF_THE_DIAL : far,
   };
 }
 

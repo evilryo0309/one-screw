@@ -23,17 +23,29 @@ export interface FanPlan {
 export const handAt = ({ start, sweep }: FanPlan, seconds: number): number =>
   start - (sweep * seconds) / SECONDS;
 
+/** How far an angle is from the middle of the fan, in degrees, from -180 to 180. Later seconds are above 0. */
+function offMiddle({ start, sweep }: FanPlan, angle: number): number {
+  const off = start - sweep / 2 - angle;
+  return off - 360 * Math.round(off / 360);
+}
+
 /**
  * The second whose hand points along an angle. Off the fan it goes on past both ends, and behind the pin the two ends
  * are 40 s apart. The play code takes 20 s for one round, so a finger that passes there makes no jump.
  */
-export function secondAt({ start, sweep }: FanPlan, angle: number): number {
-  const half = sweep / 2;
-  const turned = start - half - angle;
-  const off = turned - 360 * Math.round(turned / 360);
-  if (Math.abs(off) <= half) return SECONDS / 2 + (off / sweep) * SECONDS;
+export function secondAt(plan: FanPlan, angle: number): number {
+  const half = plan.sweep / 2;
+  const off = offMiddle(plan, angle);
+  if (Math.abs(off) <= half) return SECONDS / 2 + (off / plan.sweep) * SECONDS;
   const past = (Math.abs(off) - half) / (180 - half);
   return SECONDS / 2 + Math.sign(off) * (SECONDS / 2) * (1 + past);
+}
+
+/** How far beside the open fan a finger is, when it is this far from the pin. */
+export function besideFan(plan: FanPlan, angle: number, far: number): number {
+  const past = Math.abs(offMiddle(plan, angle)) - plan.sweep / 2;
+  if (past <= 0) return 0;
+  return past < 90 ? far * Math.sin(past * DEGREE) : far;
 }
 
 /** The top of a screw 1 m long, seen from its foot, in the layout's axes. */
