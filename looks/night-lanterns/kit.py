@@ -11,6 +11,8 @@ from mathutils import Matrix, Vector
 TAU = math.tau
 Q = math.pi / 2
 FOG = (0.008, 0.027, 0.092)
+"""Few triangles, for a page."""
+coarse = False
 _stack = []
 _mats = {}
 _halos = []
@@ -168,6 +170,7 @@ def wet(name, rgb, rough=0.5, metal=0.0, film=0.45, mottle=0.25, grain=9.0, floo
               coat_rough=n.smooth(n.noise(3.0, 3), 0.35, 0.65, (0.05, 0.28)), normal=n.bump(n.noise(grain * 2, 3), 0.12, 0.02))
         if floor:
             n.set(glow=floor, glow_rgb=colour.outputs[0])
+        n.mat["rgb"], n.mat["metal"], n.mat["film"], n.mat["floor"] = rgb, metal, film, floor
         _mats[name] = n.mat
     return _mats[name]
 
@@ -200,6 +203,7 @@ def glow(name, rgb, seen, cast=None):
     if name not in _mats:
         n = Nodes(name)
         n.set(base=(0, 0, 0), rough=0.3, glow=shining(n, seen, cast or seen), glow_rgb=rgb)
+        n.mat["lamp"], n.mat["rgb"], n.mat["cast"] = seen, rgb, cast or seen
         _mats[name] = n.mat
     return _mats[name]
 
@@ -210,6 +214,7 @@ def pane(name, rgb, seen, cast, uneven=0.6):
         n = Nodes(name)
         patch = n.smooth(n.noise(2.6, 2, 0.5, n.coords(kind="Object")), 0.30, 0.68, (1 - uneven, 1.15))
         n.set(base=(0.01, 0.01, 0.01), rough=0.08, glow=n.math("MULTIPLY", patch, shining(n, seen, cast)), glow_rgb=rgb)
+        n.mat["lamp"], n.mat["rgb"], n.mat["cast"] = seen, rgb, cast
         _mats[name] = n.mat
     return _mats[name]
 
@@ -269,7 +274,7 @@ def only_seen(thing):
 def finish(bm, name, mat, bevel=0.0, segments=2, angle=32):
     if bevel:
         edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(28)]
-        bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=segments, profile=0.6, affect="EDGES")
+        bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=1 if coarse else segments, profile=0.6, affect="EDGES")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     data = bpy.data.meshes.new(name)
     bm.to_mesh(data)
@@ -302,6 +307,8 @@ def box(name, x, y, z, mat, bevel=0.012, taper=1.0):
 
 
 def lathe(name, profile, mat, at=(0, 0, 0), seg=48, start=0.0, rot=None):
+    if coarse and seg > 8:
+        seg = max(8, seg // 2)
     bm = bmesh.new()
     rings = []
     for r, z in profile:
@@ -335,7 +342,7 @@ def drum(name, r, z, mat, at=(0, 0, 0), seg=40, bevel=0.012, rot=None, top=None)
 
 
 def ball(name, r, at, mat, squash=1.0, seg=20):
-    rows = 10
+    rows = 5 if coarse else 10
     return lathe(name, [(r * math.sin(math.pi * i / rows), -r * squash * math.cos(math.pi * i / rows)) for i in range(rows + 1)], mat, at, seg)
 
 
@@ -348,6 +355,8 @@ def circle(cx, cy, r, n=96):
 
 
 def rrect(x, y, r, n=8):
+    if coarse:
+        n = max(3, n // 2)
     (x0, x1), (y0, y1) = x, y
     return (arc(x1 - r, y0 + r, r, -Q, 0, n) + arc(x1 - r, y1 - r, r, 0, Q, n)
             + arc(x0 + r, y1 - r, r, Q, 2 * Q, n) + arc(x0 + r, y0 + r, r, 2 * Q, 3 * Q, n))
@@ -362,7 +371,7 @@ def plate(name, outlines, z, mat, bevel=0.012, segments=2):
     curve.fill_mode = "BOTH"
     curve.extrude = (hi - lo) / 2 - b
     curve.bevel_depth = b
-    curve.bevel_resolution = segments
+    curve.bevel_resolution = 0 if coarse else segments
     curve.offset = -b
     for points in outlines:
         spline = curve.splines.new("POLY")
@@ -379,7 +388,7 @@ def wire(name, points, r, mat, closed=False, resolution=3):
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions = "3D"
     curve.bevel_depth = r
-    curve.bevel_resolution = resolution
+    curve.bevel_resolution = 0 if coarse else resolution
     curve.use_fill_caps = True
     spline = curve.splines.new("POLY")
     spline.points.add(len(points) - 1)
@@ -492,6 +501,7 @@ def beam(at, to, long, r0, r1, rgb, strength, seg=48):
     thing.location = at
     thing.rotation_euler = Vector(to).to_track_quat("X", "Z").to_euler()
     thing.color = (*rgb, strength)
+    thing["beam"] = (long, r0, r1)
     return only_seen(thing)
 
 
@@ -510,11 +520,48 @@ def card(name, at, eye, wide, high, rgb, strength, shape, turn=0.0, nearer=0.12)
     return only_seen(thing)
 
 
+def turn_lamps(house, k):
+    """Everything that shines in one group, brighter or darker by one factor."""
+    family = {house, *house.children_recursive}
+    for thing in family:
+        if thing.type == "LIGHT":
+            thing.data.energy *= k
+        elif "beam" in thing:
+            thing.color[3] *= k
+        for slot in thing.material_slots:
+            mat = slot.material
+            if "lamp" in mat:
+                slot.link = "OBJECT"
+                slot.material = _dimmed(mat, k)
+    for i, (parent, at, size, rgb, strength) in enumerate(_halos):
+        if parent in family:
+            _halos[i] = (parent, at, size, rgb, strength * k)
+
+
+def _dimmed(mat, k):
+    name = f"{mat.name} x {k}"
+    if name not in _mats:
+        dim = mat.copy()
+        tree = dim.node_tree
+        strength = tree.nodes["Principled BSDF"].inputs["Emission Strength"]
+        times = tree.nodes.new("ShaderNodeMath")
+        times.operation = "MULTIPLY"
+        times.inputs[1].default_value = k
+        tree.links.new(strength.links[0].from_socket, times.inputs[0])
+        tree.links.new(times.outputs[0], strength)
+        dim["lamp"] *= k
+        _mats[name] = dim
+    return _mats[name]
+
+
 def face_camera(eye):
+    """Draws every halo. Returns each card with what it hangs on, its place there, its size, colour and strength."""
     bpy.context.view_layer.update()
+    drawn = []
     for parent, at, size, rgb, strength in _halos:
         place = parent.matrix_world @ at if parent else at
-        card("halo", place, eye, size * 2, size * 2, rgb, strength, "halo")
+        drawn.append((card("halo", place, eye, size * 2, size * 2, rgb, strength, "halo"), parent, at, size, rgb, strength))
+    return drawn
 
 
 # ---------------------------------------------------------------- numerals bent from wire
