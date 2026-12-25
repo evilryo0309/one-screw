@@ -77,11 +77,12 @@ export function knocksOf({ end, moment, calm }: Shown): Partial<Record<PartId, M
   );
 }
 
+const landed = ({ crane }: Moment): boolean => crane.crate[2] <= 0;
+
 /** The pieces of one moving part now. A sack on the cart is the cart's, and a crate on the boat the boat's. */
-function piecesOf({ mill, crane }: Moment, part: PartId): readonly PieceName[] {
-  if (part === 'flour' && mill.sack === 1) return ['flour', 'sack'];
-  const landed = crane.crate[2] <= 0;
-  return part === (landed ? 'boat' : 'crane') ? [...PARTS[part], 'crate'] : PARTS[part];
+function piecesOf(moment: Moment, part: PartId): readonly PieceName[] {
+  if (part === 'flour' && moment.mill.sack === 1) return ['flour', 'sack'];
+  return part === (landed(moment) ? 'boat' : 'crane') ? [...PARTS[part], 'crate'] : PARTS[part];
 }
 
 /** Where every piece stands in one picture, in the layout's axes. */
@@ -127,5 +128,7 @@ export function papersOf({ end, lit, moment }: Shown): Record<PieceName, Paper> 
   for (const [i, part] of end?.crash?.parts.entries() ?? [])
     for (const piece of part === 'crane' ? (['crate'] as const) : piecesOf(moment, part))
       papers[piece] = i ? 'red' : 'amber';
+  // An amber boat under an amber crate is one lump.
+  if (landed(moment)) papers.crate = 'cream';
   return papers;
 }

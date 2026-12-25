@@ -146,14 +146,16 @@ test('the part under the finger is amber', () => {
   assert.deepEqual([papers.signal, papers.arm, papers.mill], ['amber', 'amber', 'cream']);
 });
 
-test("a crate that lies on the boat is the boat's: it lights up with the boat, not with the crane", () => {
+test('a crate that lies on the boat keeps its own card, so that the boat reads as a boat with a load', () => {
   const hanging = papersOf({ ...shownAt(0, 0), lit: 'crane' });
   assert.deepEqual([hanging.crane, hanging.jib, hanging.crate], ['amber', 'amber', 'amber']);
   const landed = shownAt(0, 12);
   const crane = papersOf({ ...landed, lit: 'crane' });
   assert.deepEqual([crane.crane, crane.jib, crane.crate], ['amber', 'amber', 'cream']);
   const boat = papersOf({ ...landed, lit: 'boat' });
-  assert.deepEqual([boat.boat, boat.crate, boat.jib], ['amber', 'amber', 'cream']);
+  assert.deepEqual([boat.boat, boat.crate, boat.jib], ['amber', 'cream', 'cream']);
+  const late = papersOf({ ...landed, end: { age: 1, crash: { parts: ['boat', 'bridge'], at: [0, 0] } } });
+  assert.deepEqual([late.boat, late.crate, late.leaf], ['amber', 'cream', 'red']);
 });
 
 test('what rides on a part is knocked and shaken with it', () => {
